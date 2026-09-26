@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as LlmDashboardRouteImport } from './routes/llm-dashboard'
 import { Route as LlmObservabilityRouteImport } from './routes/llm-observability'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -47,6 +48,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmDashboardRoute = LlmDashboardRouteImport.update({
+  id: '/llm-dashboard',
+  path: '/llm-dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmObservabilityRoute = LlmObservabilityRouteImport.update({
@@ -172,6 +178,7 @@ const AuthenticatedAppDeploymentsIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/llm-dashboard': typeof LlmDashboardRoute
   '/llm-observability': typeof LlmObservabilityRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/llm-dashboard': typeof LlmDashboardRoute
   '/llm-observability': typeof LlmObservabilityRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/llm-dashboard': typeof LlmDashboardRoute
   '/llm-observability': typeof LlmObservabilityRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -252,6 +261,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/llm-dashboard'
     | '/llm-observability'
     | '/pricing'
     | '/sitemap.xml'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/llm-dashboard'
     | '/llm-observability'
     | '/pricing'
     | '/sitemap.xml'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/llm-dashboard'
     | '/llm-observability'
     | '/pricing'
     | '/sitemap.xml'
@@ -331,6 +343,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  LlmDashboardRoute: typeof LlmDashboardRoute
   LlmObservabilityRoute: typeof LlmObservabilityRoute
   PricingRoute: typeof PricingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -358,6 +371,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llm-dashboard': {
+      id: '/llm-dashboard'
+      path: '/llm-dashboard'
+      fullPath: '/llm-dashboard'
+      preLoaderRoute: typeof LlmDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llm-observability': {
@@ -586,6 +606,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  LlmDashboardRoute: LlmDashboardRoute,
   LlmObservabilityRoute: LlmObservabilityRoute,
   PricingRoute: PricingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
