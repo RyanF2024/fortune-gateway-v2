@@ -1,0 +1,100 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Panel, SectionHeading } from "@/components/gateway/primitives";
+import { pricingTiers } from "@/lib/gateway-data";
+
+export const Route = createFileRoute("/pricing")({
+  head: () => ({
+    meta: [
+      { title: "Pricing — FORTUNE//GATEWAY" },
+      {
+        name: "description",
+        content: "Gateway plans from Free to Assure, plus BYOK and gateway-managed provider billing. Internal tenants pay $0 platform fees.",
+      },
+      { property: "og:title", content: "Pricing — FORTUNE//GATEWAY" },
+      { property: "og:description", content: "Plans from Free to Assure. Platform fees separate from AI provider costs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Pricing,
+});
+
+function Pricing() {
+  return (
+    <div className="min-h-screen bg-void">
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <Link to="/" className="font-mono text-xs tracking-[0.22em]">
+            FORTUNE<span className="text-runtime">//</span>GATEWAY
+          </Link>
+          <Link
+            to="/app"
+            className="rounded-sm border border-runtime/60 bg-runtime/10 px-3 py-1.5 font-mono text-[11px] tracking-[0.14em] text-runtime uppercase"
+          >
+            Build your gateway →
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+        <SectionHeading
+          eyebrow="pricing"
+          title="Platform fees and AI costs are never mixed."
+          subtitle="You always see what Gateway charges and what your providers charged, separately."
+        />
+
+        <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {pricingTiers.map((t) => (
+            <div key={t.name} className={`panel flex flex-col p-5 ${t.highlight ? "border-runtime/60" : ""}`}>
+              <div className="rule-heading text-muted-foreground">{t.name}</div>
+              <div className="mt-3 font-mono text-3xl">{t.price}</div>
+              <div className="mono-label mt-1">{t.cadence}</div>
+              <p className="mt-4 text-sm">{t.line}</p>
+              <ul className="mt-4 flex-1 space-y-1.5">
+                {t.features.map((f) => (
+                  <li key={f} className="font-mono text-[11px] text-muted-foreground">
+                    — {f}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/app"
+                className={`mt-5 rounded-sm px-3 py-2 text-center font-mono text-[11px] tracking-[0.14em] uppercase ${
+                  t.highlight ? "bg-runtime text-primary-foreground" : "border border-border hover:bg-graphite"
+                }`}
+              >
+                {t.cta}
+              </Link>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <Panel title="Platform fees">
+            <p className="text-sm text-muted-foreground">
+              Charged per plan for gateways, retention, improvement and assurance capability. Internal FORTUNE tenants
+              are billed at $0.
+            </p>
+          </Panel>
+          <Panel title="BYOK">
+            <p className="text-sm text-muted-foreground">
+              Bring your own provider keys. Gateway records consumption and cost without touching provider billing.
+            </p>
+          </Panel>
+          <Panel title="Gateway-managed">
+            <p className="text-sm text-muted-foreground">
+              Gateway holds provider credentials and passes through metered provider cost alongside the platform fee.
+            </p>
+          </Panel>
+        </div>
+
+        <Panel title="Founder" className="mt-6">
+          <p className="text-sm text-muted-foreground">
+            A limited founder tier exists for early design partners: Pro capability, Assure preview access and direct
+            input into the improvement and assurance roadmap.
+          </p>
+        </Panel>
+      </main>
+    </div>
+  );
+}
