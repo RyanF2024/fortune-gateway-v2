@@ -4,6 +4,7 @@ import { pricingTiers } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/pricing" }],
     meta: [
       { title: "Pricing — FORTUNE//GATEWAY" },
       {
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/pricing")({
       { property: "og:title", content: "Pricing — FORTUNE//GATEWAY" },
       { property: "og:description", content: "Plans from Free to Assure. Platform fees separate from AI provider costs." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://fortune-gateway-app.lovable.app/pricing" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),

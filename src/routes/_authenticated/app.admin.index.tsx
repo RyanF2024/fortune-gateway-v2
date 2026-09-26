@@ -4,6 +4,13 @@ import { Metric, Panel } from "@/components/gateway/primitives";
 import { fmtDate, issuesQuery, sessionsQuery, signupsQuery } from "@/lib/admin-queries";
 
 export const Route = createFileRoute("/_authenticated/app/admin/")({
+  head: () => ({
+    meta: [
+      { title: "Admin overview — FORTUNE//GATEWAY" },
+      { name: "description", content: "Sign-ups, active sessions and AI chat issues at a glance." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: AdminOverview,
 });
 

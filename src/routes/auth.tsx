@@ -5,12 +5,14 @@ import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/auth" }],
     meta: [
       { title: "Sign in — FORTUNE//GATEWAY" },
       { name: "description", content: "Sign in or create an account to access the FORTUNE//GATEWAY control plane." },
       { property: "og:title", content: "Sign in — FORTUNE//GATEWAY" },
       { property: "og:description", content: "Access the AI execution and assurance control plane." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://fortune-gateway-app.lovable.app/auth" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
