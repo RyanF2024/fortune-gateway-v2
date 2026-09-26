@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      deployment_events: {
+        Row: {
+          created_at: string
+          deployment_id: string
+          id: string
+          level: string
+          message: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          deployment_id: string
+          id?: string
+          level?: string
+          message: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          deployment_id?: string
+          id?: string
+          level?: string
+          message?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deployment_events_deployment_id_fkey"
+            columns: ["deployment_id"]
+            isOneToOne: false
+            referencedRelation: "deployments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deployments: {
         Row: {
           canary_percent: number
@@ -21,10 +56,13 @@ export type Database = {
           eval_gate: boolean
           gateway_id: string
           id: string
+          last_run_at: string
           organisation_id: string
           provider_id: string
           rollout: string
+          run_count: number
           status: string
+          updated_at: string
           user_id: string
         }
         Insert: {
@@ -33,10 +71,13 @@ export type Database = {
           eval_gate?: boolean
           gateway_id: string
           id?: string
+          last_run_at?: string
           organisation_id: string
           provider_id: string
           rollout?: string
+          run_count?: number
           status?: string
+          updated_at?: string
           user_id?: string
         }
         Update: {
@@ -45,10 +86,13 @@ export type Database = {
           eval_gate?: boolean
           gateway_id?: string
           id?: string
+          last_run_at?: string
           organisation_id?: string
           provider_id?: string
           rollout?: string
+          run_count?: number
           status?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -322,6 +366,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      rerun_deployment: { Args: { _id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

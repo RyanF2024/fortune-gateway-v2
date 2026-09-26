@@ -9,6 +9,7 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     items: [
       { label: "Control Tower", to: "/app" },
       { label: "Setup wizard", to: "/app/setup" },
+      { label: "Deployments", to: "/app/deployments" },
       { label: "Deployment wizard", to: "/app/deploy" },
     ],
   },
@@ -25,7 +26,6 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     items: [
       { label: "Improve", to: "/app/improve" },
       { label: "Assure", to: "/app/assure" },
-      { label: "Deployment", to: "/app/deployments" },
     ],
   },
   {
