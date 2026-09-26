@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Panel } from "@/components/gateway/primitives";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/app/setup")({
   head: () => ({
@@ -75,25 +76,46 @@ function SetupWizard() {
   const [error, setError] = useState<string | null>(null);
   const [launched, setLaunched] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw);
-        setConfig({ ...DEFAULTS, ...saved.config });
-        setStep(saved.step ?? 0);
-        setLaunched(!!saved.launched);
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      const uid = u.user?.id ?? null;
+      setUserId(uid);
+      if (uid) {
+        const { data } = await supabase
+          .from("setup_wizard_progress")
+          .select("config, step, launched")
+          .eq("user_id", uid)
+          .maybeSingle();
+        if (data) {
+          setConfig({ ...DEFAULTS, ...((data.config as Partial<Config>) ?? {}) });
+          setStep(Math.min(Math.max(data.step, 0), STEPS.length - 1));
+          setLaunched(data.launched);
+        }
       }
-    } catch {
-      /* ignore */
-    }
-    setLoaded(true);
+      localStorage.removeItem(STORAGE_KEY);
+      setLoaded(true);
+    })();
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify({ config, step, launched }));
-  }, [config, step, launched, loaded]);
+    if (!loaded || !userId) return;
+    setSaveState("saving");
+    const t = setTimeout(async () => {
+      const { error } = await supabase.from("setup_wizard_progress").upsert({
+        user_id: userId,
+        config: config as never,
+        step,
+        launched,
+        updated_at: new Date().toISOString(),
+      });
+      setSaveState(error ? "error" : "saved");
+    }, 600);
+    return () => clearTimeout(t);
+  }, [config, step, launched, loaded, userId]);
 
   const set = <K extends keyof Config>(k: K, v: Config[K]) => {
     setConfig((c) => ({ ...c, [k]: v }));
