@@ -178,13 +178,27 @@ function Landing() {
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
           <SectionHeading eyebrow="architecture" title="One gateway. Four control planes." />
           <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {planes.map((p) => (
-              <div key={p.name} className="panel p-5">
-                <StatusCapsule tone={p.tone}>{p.name}</StatusCapsule>
-                <h3 className="mt-4 text-lg font-medium">{p.line}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{p.body}</p>
-              </div>
-            ))}
+            {planes.map((p) => {
+              const card = (
+                <div className="panel h-full p-5">
+                  <StatusCapsule tone={p.tone}>{p.name}</StatusCapsule>
+                  <h3 className="mt-4 text-lg font-medium">{p.line}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{p.body}</p>
+                  {p.name === "OBSERVATION" ? (
+                    <p className="mt-3 font-mono text-[11px] tracking-[0.14em] text-runtime uppercase">
+                      LLM observability →
+                    </p>
+                  ) : null}
+                </div>
+              );
+              return p.name === "OBSERVATION" ? (
+                <Link key={p.name} to="/llm-observability" className="block">
+                  {card}
+                </Link>
+              ) : (
+                <div key={p.name}>{card}</div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -254,9 +268,14 @@ function Landing() {
           FORTUNE<span className="text-runtime">//</span>GATEWAY
         </div>
         <p className="mono-label">Execute. Observe. Improve. Assure.</p>
-        <Link to="/pricing" className="mono-label hover:text-foreground">
-          Pricing
-        </Link>
+        <div className="flex gap-6">
+          <Link to="/llm-observability" className="mono-label hover:text-foreground">
+            LLM observability
+          </Link>
+          <Link to="/pricing" className="mono-label hover:text-foreground">
+            Pricing
+          </Link>
+        </div>
       </footer>
     </div>
   );
