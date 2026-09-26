@@ -128,6 +128,9 @@ function LlmObservability() {
           <div className="mt-10">
             <DataTable columns={traceColumns} rows={traceRows} />
             <p className="mono-label mt-3">demo environment — sample executions</p>
+            <Link to="/llm-dashboard" className="mt-4 inline-block font-mono text-[11px] tracking-[0.14em] text-runtime uppercase">
+              Open the live LLM dashboard →
+            </Link>
           </div>
         </div>
       </section>
