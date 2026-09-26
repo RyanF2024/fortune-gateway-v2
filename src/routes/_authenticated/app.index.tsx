@@ -12,6 +12,7 @@ import {
 } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/_authenticated/app/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Control Tower — FORTUNE//GATEWAY" },

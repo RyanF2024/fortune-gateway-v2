@@ -7,6 +7,7 @@ import { Panel } from "@/components/gateway/primitives";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/app/troubleshoot")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Troubleshoot — FORTUNE//GATEWAY" },

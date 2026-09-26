@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   head: () => ({
     links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/auth" }],
     meta: [

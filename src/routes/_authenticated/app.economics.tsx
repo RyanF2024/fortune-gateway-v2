@@ -4,6 +4,7 @@ import { DataTable, Metric, Panel } from "@/components/gateway/primitives";
 import { economicsBreakdown, providers } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/_authenticated/app/economics")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Economics — FORTUNE//GATEWAY" },

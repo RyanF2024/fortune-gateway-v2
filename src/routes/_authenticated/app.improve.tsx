@@ -4,6 +4,7 @@ import { Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { lineage, toneClass } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/_authenticated/app/improve")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Why did it change? — FORTUNE//GATEWAY" },
