@@ -273,6 +273,9 @@ function Landing() {
           <Link to="/llm-observability" className="mono-label hover:text-foreground">
             LLM observability
           </Link>
+          <Link to="/llm-dashboard" className="mono-label hover:text-foreground">
+            Live dashboard
+          </Link>
           <Link to="/pricing" className="mono-label hover:text-foreground">
             Pricing
           </Link>
