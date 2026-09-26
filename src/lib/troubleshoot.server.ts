@@ -21,6 +21,7 @@ export async function handleTroubleshoot(request: Request) {
   if (!token) return new Response("Unauthorized", { status: 401 });
   const sb = createClient(process.env["SUPABASE_URL"]!, process.env["SUPABASE_PUBLISHABLE_KEY"]!, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
   });
   const { data: claims, error: authError } = await sb.auth.getClaims(token);
   if (authError || !claims?.claims?.sub) return new Response("Unauthorized", { status: 401 });
@@ -36,6 +37,26 @@ export async function handleTroubleshoot(request: Request) {
     return new Response("Invalid request", { status: 400 });
   }
 
+  const userId = claims.claims.sub as string;
+  const last = [...messages].reverse().find((m) => m.role === "user");
+  const prompt = (last?.parts ?? [])
+    .map((p) => (p.type === "text" ? p.text : ""))
+    .join(" ")
+    .slice(0, 4000);
+  const started = Date.now();
+  let logged = false;
+  const log = async (status: "ok" | "error" | "aborted", extra: { response_excerpt?: string; error?: string }) => {
+    if (logged) return;
+    logged = true;
+    await sb.from("troubleshoot_logs").insert({
+      user_id: userId,
+      prompt,
+      status,
+      duration_ms: Date.now() - started,
+      ...extra,
+    });
+  };
+
   const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));
   const provider = createOpenAI({
     baseURL: "https://ai.gateway.lovable.dev/v1",
@@ -49,6 +70,12 @@ export async function handleTroubleshoot(request: Request) {
     system: SYSTEM,
     messages: await convertToModelMessages(messages),
     abortSignal: request.signal,
+    onFinish: ({ text }) => log("ok", { response_excerpt: text.slice(0, 1500) }),
+    onError: ({ error }) => {
+      const e = error as { statusCode?: number; message?: string };
+      void log("error", { error: `${e?.statusCode ?? ""} ${e?.message ?? String(error)}`.trim().slice(0, 1000) });
+    },
+    onAbort: () => log("aborted", {}),
     providerOptions: {
       openai: {
         forceReasoning: true,
