@@ -42,9 +42,11 @@ export function AppShell({
   title,
   subtitle,
   children,
+  live = false,
 }: {
   title: string;
   subtitle?: string;
+  live?: boolean;
   children: ReactNode;
 }) {
   return (
