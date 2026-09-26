@@ -6,7 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 const NAV: { group: string; items: { label: string; to: string }[] }[] = [
   {
     group: "control",
-    items: [{ label: "Control Tower", to: "/app" }],
+    items: [
+      { label: "Control Tower", to: "/app" },
+      { label: "Setup wizard", to: "/app/setup" },
+    ],
   },
   {
     group: "runtime",
