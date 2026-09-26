@@ -10,25 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppRouteImport } from './routes/app'
 import { Route as PricingRouteImport } from './routes/pricing'
-import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as AppAssureRouteImport } from './routes/app.assure'
-import { Route as AppDeploymentsRouteImport } from './routes/app.deployments'
-import { Route as AppEconomicsRouteImport } from './routes/app.economics'
-import { Route as AppFabricRouteImport } from './routes/app.fabric'
-import { Route as AppGovernanceRouteImport } from './routes/app.governance'
-import { Route as AppImproveRouteImport } from './routes/app.improve'
-import { Route as AppRuntimeRouteImport } from './routes/app.runtime'
+import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppAssureRouteImport } from './routes/_authenticated/app.assure'
+import { Route as AuthenticatedAppDeploymentsRouteImport } from './routes/_authenticated/app.deployments'
+import { Route as AuthenticatedAppEconomicsRouteImport } from './routes/_authenticated/app.economics'
+import { Route as AuthenticatedAppFabricRouteImport } from './routes/_authenticated/app.fabric'
+import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authenticated/app.governance'
+import { Route as AuthenticatedAppImproveRouteImport } from './routes/_authenticated/app.improve'
+import { Route as AuthenticatedAppRuntimeRouteImport } from './routes/_authenticated/app.runtime'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -36,92 +31,100 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
+const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
+  id: '/_authenticated/app',
+  path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AppAssureRoute = AppAssureRouteImport.update({
+const AuthenticatedAppAssureRoute = AuthenticatedAppAssureRouteImport.update({
   id: '/assure',
   path: '/assure',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AppDeploymentsRoute = AppDeploymentsRouteImport.update({
-  id: '/deployments',
-  path: '/deployments',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEconomicsRoute = AppEconomicsRouteImport.update({
-  id: '/economics',
-  path: '/economics',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppFabricRoute = AppFabricRouteImport.update({
+const AuthenticatedAppDeploymentsRoute =
+  AuthenticatedAppDeploymentsRouteImport.update({
+    id: '/deployments',
+    path: '/deployments',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppEconomicsRoute =
+  AuthenticatedAppEconomicsRouteImport.update({
+    id: '/economics',
+    path: '/economics',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppFabricRoute = AuthenticatedAppFabricRouteImport.update({
   id: '/fabric',
   path: '/fabric',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AppGovernanceRoute = AppGovernanceRouteImport.update({
-  id: '/governance',
-  path: '/governance',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppImproveRoute = AppImproveRouteImport.update({
+const AuthenticatedAppGovernanceRoute =
+  AuthenticatedAppGovernanceRouteImport.update({
+    id: '/governance',
+    path: '/governance',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppImproveRoute = AuthenticatedAppImproveRouteImport.update({
   id: '/improve',
   path: '/improve',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AppRuntimeRoute = AppRuntimeRouteImport.update({
+const AuthenticatedAppRuntimeRoute = AuthenticatedAppRuntimeRouteImport.update({
   id: '/runtime',
   path: '/runtime',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
   '/pricing': typeof PricingRoute
-  '/app/assure': typeof AppAssureRoute
-  '/app/deployments': typeof AppDeploymentsRoute
-  '/app/economics': typeof AppEconomicsRoute
-  '/app/fabric': typeof AppFabricRoute
-  '/app/governance': typeof AppGovernanceRoute
-  '/app/improve': typeof AppImproveRoute
-  '/app/runtime': typeof AppRuntimeRoute
-  '/app/': typeof AppIndexRoute
+  '/app': typeof AuthenticatedAppRouteWithChildren
+  '/app/assure': typeof AuthenticatedAppAssureRoute
+  '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
+  '/app/economics': typeof AuthenticatedAppEconomicsRoute
+  '/app/fabric': typeof AuthenticatedAppFabricRoute
+  '/app/governance': typeof AuthenticatedAppGovernanceRoute
+  '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/pricing': typeof PricingRoute
-  '/app/assure': typeof AppAssureRoute
-  '/app/deployments': typeof AppDeploymentsRoute
-  '/app/economics': typeof AppEconomicsRoute
-  '/app/fabric': typeof AppFabricRoute
-  '/app/governance': typeof AppGovernanceRoute
-  '/app/improve': typeof AppImproveRoute
-  '/app/runtime': typeof AppRuntimeRoute
-  '/app': typeof AppIndexRoute
+  '/app/assure': typeof AuthenticatedAppAssureRoute
+  '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
+  '/app/economics': typeof AuthenticatedAppEconomicsRoute
+  '/app/fabric': typeof AuthenticatedAppFabricRoute
+  '/app/governance': typeof AuthenticatedAppGovernanceRoute
+  '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/app': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/app': typeof AppRouteWithChildren
   '/pricing': typeof PricingRoute
-  '/app/assure': typeof AppAssureRoute
-  '/app/deployments': typeof AppDeploymentsRoute
-  '/app/economics': typeof AppEconomicsRoute
-  '/app/fabric': typeof AppFabricRoute
-  '/app/governance': typeof AppGovernanceRoute
-  '/app/improve': typeof AppImproveRoute
-  '/app/runtime': typeof AppRuntimeRoute
-  '/app/': typeof AppIndexRoute
+  '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
+  '/_authenticated/app/deployments': typeof AuthenticatedAppDeploymentsRoute
+  '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
+  '/_authenticated/app/fabric': typeof AuthenticatedAppFabricRoute
+  '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
+  '/_authenticated/app/improve': typeof AuthenticatedAppImproveRoute
+  '/_authenticated/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/app'
     | '/pricing'
+    | '/app'
     | '/app/assure'
     | '/app/deployments'
     | '/app/economics'
@@ -145,22 +148,22 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/app'
     | '/pricing'
-    | '/app/assure'
-    | '/app/deployments'
-    | '/app/economics'
-    | '/app/fabric'
-    | '/app/governance'
-    | '/app/improve'
-    | '/app/runtime'
-    | '/app/'
+    | '/_authenticated/app'
+    | '/_authenticated/app/assure'
+    | '/_authenticated/app/deployments'
+    | '/_authenticated/app/economics'
+    | '/_authenticated/app/fabric'
+    | '/_authenticated/app/governance'
+    | '/_authenticated/app/improve'
+    | '/_authenticated/app/runtime'
+    | '/_authenticated/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRoute: typeof AppRouteWithChildren
   PricingRoute: typeof PricingRoute
+  AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -172,13 +175,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/pricing': {
       id: '/pricing'
       path: '/pricing'
@@ -186,93 +182,101 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/': {
-      id: '/app/'
+    '/_authenticated/app': {
+      id: '/_authenticated/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/app/': {
+      id: '/_authenticated/app/'
       path: '/'
       fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/assure': {
-      id: '/app/assure'
+    '/_authenticated/app/assure': {
+      id: '/_authenticated/app/assure'
       path: '/assure'
       fullPath: '/app/assure'
-      preLoaderRoute: typeof AppAssureRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppAssureRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/deployments': {
-      id: '/app/deployments'
+    '/_authenticated/app/deployments': {
+      id: '/_authenticated/app/deployments'
       path: '/deployments'
       fullPath: '/app/deployments'
-      preLoaderRoute: typeof AppDeploymentsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppDeploymentsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/economics': {
-      id: '/app/economics'
+    '/_authenticated/app/economics': {
+      id: '/_authenticated/app/economics'
       path: '/economics'
       fullPath: '/app/economics'
-      preLoaderRoute: typeof AppEconomicsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppEconomicsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/fabric': {
-      id: '/app/fabric'
+    '/_authenticated/app/fabric': {
+      id: '/_authenticated/app/fabric'
       path: '/fabric'
       fullPath: '/app/fabric'
-      preLoaderRoute: typeof AppFabricRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppFabricRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/governance': {
-      id: '/app/governance'
+    '/_authenticated/app/governance': {
+      id: '/_authenticated/app/governance'
       path: '/governance'
       fullPath: '/app/governance'
-      preLoaderRoute: typeof AppGovernanceRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppGovernanceRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/improve': {
-      id: '/app/improve'
+    '/_authenticated/app/improve': {
+      id: '/_authenticated/app/improve'
       path: '/improve'
       fullPath: '/app/improve'
-      preLoaderRoute: typeof AppImproveRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppImproveRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
-    '/app/runtime': {
-      id: '/app/runtime'
+    '/_authenticated/app/runtime': {
+      id: '/_authenticated/app/runtime'
       path: '/runtime'
       fullPath: '/app/runtime'
-      preLoaderRoute: typeof AppRuntimeRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthenticatedAppRuntimeRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
   }
 }
 
-interface AppRouteChildren {
-  AppAssureRoute: typeof AppAssureRoute
-  AppDeploymentsRoute: typeof AppDeploymentsRoute
-  AppEconomicsRoute: typeof AppEconomicsRoute
-  AppFabricRoute: typeof AppFabricRoute
-  AppGovernanceRoute: typeof AppGovernanceRoute
-  AppImproveRoute: typeof AppImproveRoute
-  AppRuntimeRoute: typeof AppRuntimeRoute
-  AppIndexRoute: typeof AppIndexRoute
+interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
+  AuthenticatedAppDeploymentsRoute: typeof AuthenticatedAppDeploymentsRoute
+  AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
+  AuthenticatedAppFabricRoute: typeof AuthenticatedAppFabricRoute
+  AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
+  AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRoute
+  AuthenticatedAppRuntimeRoute: typeof AuthenticatedAppRuntimeRoute
+  AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
 }
 
-const AppRouteChildren: AppRouteChildren = {
-  AppAssureRoute: AppAssureRoute,
-  AppDeploymentsRoute: AppDeploymentsRoute,
-  AppEconomicsRoute: AppEconomicsRoute,
-  AppFabricRoute: AppFabricRoute,
-  AppGovernanceRoute: AppGovernanceRoute,
-  AppImproveRoute: AppImproveRoute,
-  AppRuntimeRoute: AppRuntimeRoute,
-  AppIndexRoute: AppIndexRoute,
+const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppAssureRoute: AuthenticatedAppAssureRoute,
+  AuthenticatedAppDeploymentsRoute: AuthenticatedAppDeploymentsRoute,
+  AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
+  AuthenticatedAppFabricRoute: AuthenticatedAppFabricRoute,
+  AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
+  AuthenticatedAppImproveRoute: AuthenticatedAppImproveRoute,
+  AuthenticatedAppRuntimeRoute: AuthenticatedAppRuntimeRoute,
+  AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
 }
 
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+const AuthenticatedAppRouteWithChildren =
+  AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRoute: AppRouteWithChildren,
   PricingRoute: PricingRoute,
+  AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
