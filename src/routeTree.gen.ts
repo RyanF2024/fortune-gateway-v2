@@ -10,8 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as ApiTroubleshootRouteImport } from './routes/api/troubleshoot'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAssureRouteImport } from './routes/_authenticated/app.assure'
 import { Route as AuthenticatedAppDeploymentsRouteImport } from './routes/_authenticated/app.deployments'
@@ -20,10 +23,20 @@ import { Route as AuthenticatedAppFabricRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authenticated/app.governance'
 import { Route as AuthenticatedAppImproveRouteImport } from './routes/_authenticated/app.improve'
 import { Route as AuthenticatedAppRuntimeRouteImport } from './routes/_authenticated/app.runtime'
+import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_authenticated/app.troubleshoot'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -32,8 +45,13 @@ const PricingRoute = PricingRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
-  id: '/_authenticated/app',
+  id: '/app',
   path: '/app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiTroubleshootRoute = ApiTroubleshootRouteImport.update({
+  id: '/api/troubleshoot',
+  path: '/api/troubleshoot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
@@ -79,11 +97,19 @@ const AuthenticatedAppRuntimeRoute = AuthenticatedAppRuntimeRouteImport.update({
   path: '/runtime',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppTroubleshootRoute =
+  AuthenticatedAppTroubleshootRouteImport.update({
+    id: '/troubleshoot',
+    path: '/troubleshoot',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
+  '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -91,11 +117,14 @@ export interface FileRoutesByFullPath {
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
+  '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -103,13 +132,17 @@ export interface FileRoutesByTo {
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
   '/_authenticated/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -117,14 +150,17 @@ export interface FileRoutesById {
   '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/_authenticated/app/improve': typeof AuthenticatedAppImproveRoute
   '/_authenticated/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/_authenticated/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/pricing'
     | '/app'
+    | '/api/troubleshoot'
     | '/app/assure'
     | '/app/deployments'
     | '/app/economics'
@@ -132,11 +168,14 @@ export interface FileRouteTypes {
     | '/app/governance'
     | '/app/improve'
     | '/app/runtime'
+    | '/app/troubleshoot'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/pricing'
+    | '/api/troubleshoot'
     | '/app/assure'
     | '/app/deployments'
     | '/app/economics'
@@ -144,12 +183,16 @@ export interface FileRouteTypes {
     | '/app/governance'
     | '/app/improve'
     | '/app/runtime'
+    | '/app/troubleshoot'
     | '/app'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
+    | '/auth'
     | '/pricing'
     | '/_authenticated/app'
+    | '/api/troubleshoot'
     | '/_authenticated/app/assure'
     | '/_authenticated/app/deployments'
     | '/_authenticated/app/economics'
@@ -157,13 +200,16 @@ export interface FileRouteTypes {
     | '/_authenticated/app/governance'
     | '/_authenticated/app/improve'
     | '/_authenticated/app/runtime'
+    | '/_authenticated/app/troubleshoot'
     | '/_authenticated/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
-  AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+  ApiTroubleshootRoute: typeof ApiTroubleshootRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -173,6 +219,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -187,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/troubleshoot': {
+      id: '/api/troubleshoot'
+      path: '/api/troubleshoot'
+      fullPath: '/api/troubleshoot'
+      preLoaderRoute: typeof ApiTroubleshootRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app/': {
@@ -245,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRuntimeRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/troubleshoot': {
+      id: '/_authenticated/app/troubleshoot'
+      path: '/troubleshoot'
+      fullPath: '/app/troubleshoot'
+      preLoaderRoute: typeof AuthenticatedAppTroubleshootRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -256,6 +330,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
   AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRoute
   AuthenticatedAppRuntimeRoute: typeof AuthenticatedAppRuntimeRoute
+  AuthenticatedAppTroubleshootRoute: typeof AuthenticatedAppTroubleshootRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
 }
 
@@ -267,16 +342,30 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
   AuthenticatedAppImproveRoute: AuthenticatedAppImproveRoute,
   AuthenticatedAppRuntimeRoute: AuthenticatedAppRuntimeRoute,
+  AuthenticatedAppTroubleshootRoute: AuthenticatedAppTroubleshootRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =
   AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
-  AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+  ApiTroubleshootRoute: ApiTroubleshootRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

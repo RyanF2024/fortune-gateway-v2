@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { StatusCapsule } from "./primitives";
+import { supabase } from "@/integrations/supabase/client";
 
 const NAV: { group: string; items: { label: string; to: string }[] }[] = [
   {
@@ -52,6 +53,12 @@ export function AppShell({
           <StatusCapsule tone="verified" pulse>
             system healthy
           </StatusCapsule>
+          <button
+            onClick={() => supabase.auth.signOut()}
+            className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground"
+          >
+            Sign out
+          </button>
         </div>
       </header>
 
