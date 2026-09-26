@@ -11,7 +11,7 @@ import {
   recentExecutions,
 } from "@/lib/gateway-data";
 
-export const Route = createFileRoute("/app/")({
+export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({
     meta: [
       { title: "Control Tower — FORTUNE//GATEWAY" },

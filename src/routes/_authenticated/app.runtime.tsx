@@ -4,7 +4,7 @@ import { GatewayRail } from "@/components/gateway/GatewayRail";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { agents, providers, recentExecutions } from "@/lib/gateway-data";
 
-export const Route = createFileRoute("/app/runtime")({
+export const Route = createFileRoute("/_authenticated/app/runtime")({
   head: () => ({
     meta: [
       { title: "Runtime — FORTUNE//GATEWAY" },
