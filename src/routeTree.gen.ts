@@ -30,6 +30,8 @@ import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
 import { Route as AuthenticatedAppAdminSessionsRouteImport } from './routes/_authenticated/app.admin.sessions'
 import { Route as AuthenticatedAppAdminSignupsRouteImport } from './routes/_authenticated/app.admin.signups'
+import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_authenticated/app.deployments.index'
+import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -142,6 +144,18 @@ const AuthenticatedAppAdminSignupsRoute =
     path: '/signups',
     getParentRoute: () => AuthenticatedAppAdminRoute,
   } as any)
+const AuthenticatedAppDeploymentsIndexRoute =
+  AuthenticatedAppDeploymentsIndexRouteImport.update({
+    id: '/deployments/',
+    path: '/deployments/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppDeploymentsIdRoute =
+  AuthenticatedAppDeploymentsIdRouteImport.update({
+    id: '/deployments/$id',
+    path: '/deployments/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -163,7 +177,9 @@ export interface FileRoutesByFullPath {
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/admin/': typeof AuthenticatedAppAdminIndexRoute
+  '/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -183,7 +199,9 @@ export interface FileRoutesByTo {
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/admin': typeof AuthenticatedAppAdminIndexRoute
+  '/app/deployments': typeof AuthenticatedAppDeploymentsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -207,7 +225,9 @@ export interface FileRoutesById {
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/_authenticated/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/_authenticated/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/_authenticated/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/_authenticated/app/admin/': typeof AuthenticatedAppAdminIndexRoute
+  '/_authenticated/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -231,7 +251,9 @@ export interface FileRouteTypes {
     | '/app/admin/issues'
     | '/app/admin/sessions'
     | '/app/admin/signups'
+    | '/app/deployments/$id'
     | '/app/admin/'
+    | '/app/deployments/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -251,7 +273,9 @@ export interface FileRouteTypes {
     | '/app/admin/issues'
     | '/app/admin/sessions'
     | '/app/admin/signups'
+    | '/app/deployments/$id'
     | '/app/admin'
+    | '/app/deployments'
   id:
     | '__root__'
     | '/'
@@ -274,7 +298,9 @@ export interface FileRouteTypes {
     | '/_authenticated/app/admin/issues'
     | '/_authenticated/app/admin/sessions'
     | '/_authenticated/app/admin/signups'
+    | '/_authenticated/app/deployments/$id'
     | '/_authenticated/app/admin/'
+    | '/_authenticated/app/deployments/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -434,6 +460,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminSignupsRouteImport
       parentRoute: typeof AuthenticatedAppAdminRoute
     }
+    '/_authenticated/app/deployments/': {
+      id: '/_authenticated/app/deployments/'
+      path: '/deployments'
+      fullPath: '/app/deployments/'
+      preLoaderRoute: typeof AuthenticatedAppDeploymentsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/deployments/$id': {
+      id: '/_authenticated/app/deployments/$id'
+      path: '/deployments/$id'
+      fullPath: '/app/deployments/$id'
+      preLoaderRoute: typeof AuthenticatedAppDeploymentsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -468,6 +508,8 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppSetupRoute: typeof AuthenticatedAppSetupRoute
   AuthenticatedAppTroubleshootRoute: typeof AuthenticatedAppTroubleshootRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppDeploymentsIdRoute: typeof AuthenticatedAppDeploymentsIdRoute
+  AuthenticatedAppDeploymentsIndexRoute: typeof AuthenticatedAppDeploymentsIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -482,6 +524,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppSetupRoute: AuthenticatedAppSetupRoute,
   AuthenticatedAppTroubleshootRoute: AuthenticatedAppTroubleshootRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppDeploymentsIdRoute: AuthenticatedAppDeploymentsIdRoute,
+  AuthenticatedAppDeploymentsIndexRoute: AuthenticatedAppDeploymentsIndexRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =
