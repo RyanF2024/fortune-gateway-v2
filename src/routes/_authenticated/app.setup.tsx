@@ -127,7 +127,7 @@ function SetupWizard() {
     setError(null);
   };
 
-  const current = STEPS[step];
+  const current = STEPS[step] ?? STEPS[0];
 
   return (
     <AppShell title="Setup wizard" subtitle="Walk through your deployment step by step. Progress is saved on this device.">
