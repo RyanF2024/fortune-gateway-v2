@@ -16,6 +16,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as ApiTroubleshootRouteImport } from './routes/api/troubleshoot'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/app.admin'
 import { Route as AuthenticatedAppAssureRouteImport } from './routes/_authenticated/app.assure'
 import { Route as AuthenticatedAppDeploymentsRouteImport } from './routes/_authenticated/app.deployments'
 import { Route as AuthenticatedAppEconomicsRouteImport } from './routes/_authenticated/app.economics'
@@ -57,6 +58,11 @@ const ApiTroubleshootRoute = ApiTroubleshootRouteImport.update({
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppAdminRoute = AuthenticatedAppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppAssureRoute = AuthenticatedAppAssureRouteImport.update({
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/api/troubleshoot': typeof ApiTroubleshootRoute
+  '/app/admin': typeof AuthenticatedAppAdminRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
+  '/app/admin': typeof AuthenticatedAppAdminRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/api/troubleshoot': typeof ApiTroubleshootRoute
+  '/_authenticated/app/admin': typeof AuthenticatedAppAdminRoute
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
   '/_authenticated/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/app'
     | '/api/troubleshoot'
+    | '/app/admin'
     | '/app/assure'
     | '/app/deployments'
     | '/app/economics'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/pricing'
     | '/api/troubleshoot'
+    | '/app/admin'
     | '/app/assure'
     | '/app/deployments'
     | '/app/economics'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/_authenticated/app'
     | '/api/troubleshoot'
+    | '/_authenticated/app/admin'
     | '/_authenticated/app/assure'
     | '/_authenticated/app/deployments'
     | '/_authenticated/app/economics'
@@ -263,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/admin': {
+      id: '/_authenticated/app/admin'
+      path: '/admin'
+      fullPath: '/app/admin'
+      preLoaderRoute: typeof AuthenticatedAppAdminRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/assure': {
       id: '/_authenticated/app/assure'
       path: '/assure'
@@ -323,6 +342,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRoute
   AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
   AuthenticatedAppDeploymentsRoute: typeof AuthenticatedAppDeploymentsRoute
   AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
@@ -335,6 +355,7 @@ interface AuthenticatedAppRouteChildren {
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppAdminRoute: AuthenticatedAppAdminRoute,
   AuthenticatedAppAssureRoute: AuthenticatedAppAssureRoute,
   AuthenticatedAppDeploymentsRoute: AuthenticatedAppDeploymentsRoute,
   AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
