@@ -25,6 +25,10 @@ import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppImproveRouteImport } from './routes/_authenticated/app.improve'
 import { Route as AuthenticatedAppRuntimeRouteImport } from './routes/_authenticated/app.runtime'
 import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_authenticated/app.troubleshoot'
+import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authenticated/app.admin.index'
+import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
+import { Route as AuthenticatedAppAdminSessionsRouteImport } from './routes/_authenticated/app.admin.sessions'
+import { Route as AuthenticatedAppAdminSignupsRouteImport } from './routes/_authenticated/app.admin.signups'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -109,6 +113,30 @@ const AuthenticatedAppTroubleshootRoute =
     path: '/troubleshoot',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAdminIndexRoute =
+  AuthenticatedAppAdminIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
+const AuthenticatedAppAdminIssuesRoute =
+  AuthenticatedAppAdminIssuesRouteImport.update({
+    id: '/issues',
+    path: '/issues',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
+const AuthenticatedAppAdminSessionsRoute =
+  AuthenticatedAppAdminSessionsRouteImport.update({
+    id: '/sessions',
+    path: '/sessions',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
+const AuthenticatedAppAdminSignupsRoute =
+  AuthenticatedAppAdminSignupsRouteImport.update({
+    id: '/signups',
+    path: '/signups',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -116,7 +144,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/api/troubleshoot': typeof ApiTroubleshootRoute
-  '/app/admin': typeof AuthenticatedAppAdminRoute
+  '/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -126,13 +154,16 @@ export interface FileRoutesByFullPath {
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
+  '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/app/admin/': typeof AuthenticatedAppAdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/pricing': typeof PricingRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
-  '/app/admin': typeof AuthenticatedAppAdminRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -142,6 +173,10 @@ export interface FileRoutesByTo {
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
+  '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/app/admin': typeof AuthenticatedAppAdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,7 +186,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/api/troubleshoot': typeof ApiTroubleshootRoute
-  '/_authenticated/app/admin': typeof AuthenticatedAppAdminRoute
+  '/_authenticated/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
   '/_authenticated/app/deployments': typeof AuthenticatedAppDeploymentsRoute
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
@@ -161,6 +196,10 @@ export interface FileRoutesById {
   '/_authenticated/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/_authenticated/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/_authenticated/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
+  '/_authenticated/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/_authenticated/app/admin/': typeof AuthenticatedAppAdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -180,13 +219,16 @@ export interface FileRouteTypes {
     | '/app/runtime'
     | '/app/troubleshoot'
     | '/app/'
+    | '/app/admin/issues'
+    | '/app/admin/sessions'
+    | '/app/admin/signups'
+    | '/app/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/pricing'
     | '/api/troubleshoot'
-    | '/app/admin'
     | '/app/assure'
     | '/app/deployments'
     | '/app/economics'
@@ -196,6 +238,10 @@ export interface FileRouteTypes {
     | '/app/runtime'
     | '/app/troubleshoot'
     | '/app'
+    | '/app/admin/issues'
+    | '/app/admin/sessions'
+    | '/app/admin/signups'
+    | '/app/admin'
   id:
     | '__root__'
     | '/'
@@ -214,6 +260,10 @@ export interface FileRouteTypes {
     | '/_authenticated/app/runtime'
     | '/_authenticated/app/troubleshoot'
     | '/_authenticated/app/'
+    | '/_authenticated/app/admin/issues'
+    | '/_authenticated/app/admin/sessions'
+    | '/_authenticated/app/admin/signups'
+    | '/_authenticated/app/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -338,11 +388,58 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppTroubleshootRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/admin/': {
+      id: '/_authenticated/app/admin/'
+      path: '/'
+      fullPath: '/app/admin/'
+      preLoaderRoute: typeof AuthenticatedAppAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
+    '/_authenticated/app/admin/issues': {
+      id: '/_authenticated/app/admin/issues'
+      path: '/issues'
+      fullPath: '/app/admin/issues'
+      preLoaderRoute: typeof AuthenticatedAppAdminIssuesRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
+    '/_authenticated/app/admin/sessions': {
+      id: '/_authenticated/app/admin/sessions'
+      path: '/sessions'
+      fullPath: '/app/admin/sessions'
+      preLoaderRoute: typeof AuthenticatedAppAdminSessionsRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
+    '/_authenticated/app/admin/signups': {
+      id: '/_authenticated/app/admin/signups'
+      path: '/signups'
+      fullPath: '/app/admin/signups'
+      preLoaderRoute: typeof AuthenticatedAppAdminSignupsRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
   }
 }
 
+interface AuthenticatedAppAdminRouteChildren {
+  AuthenticatedAppAdminIssuesRoute: typeof AuthenticatedAppAdminIssuesRoute
+  AuthenticatedAppAdminSessionsRoute: typeof AuthenticatedAppAdminSessionsRoute
+  AuthenticatedAppAdminSignupsRoute: typeof AuthenticatedAppAdminSignupsRoute
+  AuthenticatedAppAdminIndexRoute: typeof AuthenticatedAppAdminIndexRoute
+}
+
+const AuthenticatedAppAdminRouteChildren: AuthenticatedAppAdminRouteChildren = {
+  AuthenticatedAppAdminIssuesRoute: AuthenticatedAppAdminIssuesRoute,
+  AuthenticatedAppAdminSessionsRoute: AuthenticatedAppAdminSessionsRoute,
+  AuthenticatedAppAdminSignupsRoute: AuthenticatedAppAdminSignupsRoute,
+  AuthenticatedAppAdminIndexRoute: AuthenticatedAppAdminIndexRoute,
+}
+
+const AuthenticatedAppAdminRouteWithChildren =
+  AuthenticatedAppAdminRoute._addFileChildren(
+    AuthenticatedAppAdminRouteChildren,
+  )
+
 interface AuthenticatedAppRouteChildren {
-  AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRoute
+  AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRouteWithChildren
   AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
   AuthenticatedAppDeploymentsRoute: typeof AuthenticatedAppDeploymentsRoute
   AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
@@ -355,7 +452,7 @@ interface AuthenticatedAppRouteChildren {
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
-  AuthenticatedAppAdminRoute: AuthenticatedAppAdminRoute,
+  AuthenticatedAppAdminRoute: AuthenticatedAppAdminRouteWithChildren,
   AuthenticatedAppAssureRoute: AuthenticatedAppAssureRoute,
   AuthenticatedAppDeploymentsRoute: AuthenticatedAppDeploymentsRoute,
   AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
