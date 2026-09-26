@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      setup_wizard_progress: {
+        Row: {
+          config: Json
+          launched: boolean
+          step: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config?: Json
+          launched?: boolean
+          step?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          launched?: boolean
+          step?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       troubleshoot_logs: {
         Row: {
           created_at: string
