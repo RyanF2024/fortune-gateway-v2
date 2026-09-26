@@ -34,14 +34,14 @@ function AdminLayout() {
 
   if (status.isLoading)
     return (
-      <AppShell title="Admin">
+      <AppShell live title="Admin">
         <p className="mono-label">checking access…</p>
       </AppShell>
     );
 
   if (!status.data?.isAdmin) {
     return (
-      <AppShell title="Admin" subtitle="Restricted to platform administrators.">
+      <AppShell live title="Admin" subtitle="Restricted to platform administrators.">
         <Panel>
           {status.data?.adminExists ? (
             <p className="text-sm text-muted-foreground">
@@ -71,7 +71,7 @@ function AdminLayout() {
   }
 
   return (
-    <AppShell title="Admin" subtitle="Platform administration — live data.">
+    <AppShell live title="Admin" subtitle="Platform administration — live data.">
       <div className="flex flex-col gap-4 md:flex-row">
         <aside className="panel shrink-0 p-2 md:w-48" aria-label="Admin navigation">
           <div className="mono-label px-2 py-2">admin</div>

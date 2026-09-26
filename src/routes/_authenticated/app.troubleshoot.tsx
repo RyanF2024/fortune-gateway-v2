@@ -49,7 +49,7 @@ function TroubleshootPage() {
   }
 
   return (
-    <AppShell title="Troubleshoot" subtitle="Describe a setup or deployment issue — Lovable AI suggests actionable steps.">
+    <AppShell live title="Troubleshoot" subtitle="Describe a setup or deployment issue — Lovable AI suggests actionable steps.">
       <div className="space-y-4">
         {messages.length === 0 && (
           <Panel>

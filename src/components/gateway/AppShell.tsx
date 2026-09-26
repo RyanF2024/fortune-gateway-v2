@@ -29,7 +29,12 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     items: [
       { label: "Fabric", to: "/app/fabric" },
       { label: "Governance", to: "/app/governance" },
+      { label: "Troubleshoot", to: "/app/troubleshoot" },
     ],
+  },
+  {
+    group: "admin",
+    items: [{ label: "Admin", to: "/app/admin" }],
   },
 ];
 
@@ -88,7 +93,11 @@ export function AppShell({
               <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
               {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
             </div>
-            <span className="mono-label text-attention">demo environment</span>
+            {live ? (
+              <span className="mono-label text-verified">live data</span>
+            ) : (
+              <span className="mono-label text-attention">demo environment</span>
+            )}
           </div>
 
           <nav className="mb-6 flex gap-2 overflow-x-auto lg:hidden">
