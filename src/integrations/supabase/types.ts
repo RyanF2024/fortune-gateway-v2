@@ -20,7 +20,10 @@ export type Database = {
           duration_ms: number | null
           error: string | null
           id: string
+          issue_state: string
           prompt: string
+          resolved_at: string | null
+          resolved_by: string | null
           response_excerpt: string | null
           status: string
           user_id: string
@@ -30,7 +33,10 @@ export type Database = {
           duration_ms?: number | null
           error?: string | null
           id?: string
+          issue_state?: string
           prompt: string
+          resolved_at?: string | null
+          resolved_by?: string | null
           response_excerpt?: string | null
           status: string
           user_id: string
@@ -40,7 +46,10 @@ export type Database = {
           duration_ms?: number | null
           error?: string | null
           id?: string
+          issue_state?: string
           prompt?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
           response_excerpt?: string | null
           status?: string
           user_id?: string
@@ -96,6 +105,10 @@ export type Database = {
           last_sign_in_at: string
           provider: string
         }[]
+      }
+      admin_set_issue_state: {
+        Args: { _id: string; _state: string }
+        Returns: undefined
       }
       claim_first_admin: { Args: never; Returns: boolean }
       has_role: {
