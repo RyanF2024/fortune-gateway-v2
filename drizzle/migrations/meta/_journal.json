@@ -22,6 +22,13 @@
       "when": 1790443783149,
       "tag": "0002_setup_wizard_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790443861911,
+      "tag": "0003_orgs_providers_gateways_deployments",
+      "breakpoints": true
     }
   ]
 }

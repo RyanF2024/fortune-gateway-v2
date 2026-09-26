@@ -14,6 +14,186 @@ export type Database = {
   }
   public: {
     Tables: {
+      deployments: {
+        Row: {
+          canary_percent: number
+          created_at: string
+          eval_gate: boolean
+          gateway_id: string
+          id: string
+          organisation_id: string
+          provider_id: string
+          rollout: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          canary_percent?: number
+          created_at?: string
+          eval_gate?: boolean
+          gateway_id: string
+          id?: string
+          organisation_id: string
+          provider_id: string
+          rollout?: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          canary_percent?: number
+          created_at?: string
+          eval_gate?: boolean
+          gateway_id?: string
+          id?: string
+          organisation_id?: string
+          provider_id?: string
+          rollout?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deployments_gateway_id_fkey"
+            columns: ["gateway_id"]
+            isOneToOne: false
+            referencedRelation: "gateways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deployments_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deployments_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gateways: {
+        Row: {
+          budget_cap: number
+          created_at: string
+          fallback: boolean
+          id: string
+          max_cost_per_request: number
+          name: string
+          organisation_id: string
+          pii_redaction: boolean
+          provider_id: string | null
+          strategy: string
+          user_id: string
+        }
+        Insert: {
+          budget_cap?: number
+          created_at?: string
+          fallback?: boolean
+          id?: string
+          max_cost_per_request?: number
+          name: string
+          organisation_id: string
+          pii_redaction?: boolean
+          provider_id?: string | null
+          strategy?: string
+          user_id?: string
+        }
+        Update: {
+          budget_cap?: number
+          created_at?: string
+          fallback?: boolean
+          id?: string
+          max_cost_per_request?: number
+          name?: string
+          organisation_id?: string
+          pii_redaction?: boolean
+          provider_id?: string | null
+          strategy?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gateways_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gateways_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organisations: {
+        Row: {
+          created_at: string
+          environment: string
+          id: string
+          name: string
+          region: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          environment?: string
+          id?: string
+          name: string
+          region?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          id?: string
+          name?: string
+          region?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      providers: {
+        Row: {
+          created_at: string
+          id: string
+          key_ref: string
+          organisation_id: string
+          provider: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key_ref: string
+          organisation_id: string
+          provider: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_ref?: string
+          organisation_id?: string
+          provider?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "providers_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       setup_wizard_progress: {
         Row: {
           config: Json
