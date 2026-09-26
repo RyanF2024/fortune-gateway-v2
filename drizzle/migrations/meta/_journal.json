@@ -29,6 +29,13 @@
       "when": 1790443861911,
       "tag": "0003_orgs_providers_gateways_deployments",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790444167819,
+      "tag": "0004_deployment_events_and_runs",
+      "breakpoints": true
     }
   ]
 }
