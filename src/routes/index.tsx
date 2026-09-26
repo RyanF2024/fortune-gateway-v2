@@ -7,6 +7,7 @@ import { publicTelemetry, pricingTiers } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/" }],
     meta: [
       { title: "FORTUNE//GATEWAY — AI execution, intelligence, improvement and assurance" },
       {
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/")({
         content: "Execute. Observe. Improve. Assure. The control plane between your AI applications and the models they use.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://fortune-gateway-app.lovable.app/" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),

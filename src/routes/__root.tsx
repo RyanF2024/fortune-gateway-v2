@@ -78,7 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "FORTUNE//GATEWAY" },
+      { title: "FORTUNE//GATEWAY — AI Control Plane" },
       {
         name: "description",
         content: "AI execution, intelligence, improvement and assurance control plane.",
