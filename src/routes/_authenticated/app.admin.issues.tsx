@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fmtDate, issuesQuery, signupsQuery } from "@/lib/admin-queries";
 
 export const Route = createFileRoute("/_authenticated/app/admin/issues")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Admin chat issues — FORTUNE//GATEWAY" },

@@ -6,6 +6,7 @@ import { Panel, SectionHeading, StatusCapsule } from "@/components/gateway/primi
 import { publicTelemetry, pricingTiers } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/" }],
     meta: [

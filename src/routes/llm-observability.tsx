@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { DataTable, Panel, SectionHeading, StatusCapsule } from "@/components/gateway/primitives";
 
 export const Route = createFileRoute("/llm-observability")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/llm-observability" }],
     meta: [

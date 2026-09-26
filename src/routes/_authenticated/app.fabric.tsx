@@ -4,6 +4,7 @@ import { GatewayFabric } from "@/components/gateway/GatewayFabric";
 import { Panel } from "@/components/gateway/primitives";
 
 export const Route = createFileRoute("/_authenticated/app/fabric")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Fabric — FORTUNE//GATEWAY" },

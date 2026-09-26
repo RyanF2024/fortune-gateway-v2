@@ -5,6 +5,7 @@ import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives
 import { agents, providers, recentExecutions } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/_authenticated/app/runtime")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Runtime — FORTUNE//GATEWAY" },

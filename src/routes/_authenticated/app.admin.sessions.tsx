@@ -4,6 +4,7 @@ import { DataTable, Panel } from "@/components/gateway/primitives";
 import { fmtDate, sessionsQuery } from "@/lib/admin-queries";
 
 export const Route = createFileRoute("/_authenticated/app/admin/sessions")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Admin sessions — FORTUNE//GATEWAY" },

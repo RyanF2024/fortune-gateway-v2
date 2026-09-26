@@ -3,6 +3,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 
 export const Route = createFileRoute("/_authenticated/app/governance")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Governance — FORTUNE//GATEWAY" },

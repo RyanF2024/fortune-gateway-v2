@@ -3,6 +3,7 @@ import { Panel, SectionHeading } from "@/components/gateway/primitives";
 import { pricingTiers } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/pricing")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/pricing" }],
     meta: [

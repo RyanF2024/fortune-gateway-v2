@@ -4,6 +4,7 @@ import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/pr
 import { agents } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/_authenticated/app/assure")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Assurance — FORTUNE//GATEWAY" },

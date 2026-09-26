@@ -4,6 +4,7 @@ import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives
 import { fmtDate, signupsQuery } from "@/lib/admin-queries";
 
 export const Route = createFileRoute("/_authenticated/app/admin/signups")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Admin sign-ups — FORTUNE//GATEWAY" },

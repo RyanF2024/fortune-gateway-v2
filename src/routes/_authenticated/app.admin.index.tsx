@@ -4,6 +4,7 @@ import { Metric, Panel } from "@/components/gateway/primitives";
 import { fmtDate, issuesQuery, sessionsQuery, signupsQuery } from "@/lib/admin-queries";
 
 export const Route = createFileRoute("/_authenticated/app/admin/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Admin overview — FORTUNE//GATEWAY" },

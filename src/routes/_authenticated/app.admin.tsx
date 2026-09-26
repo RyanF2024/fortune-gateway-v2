@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { adminStatusQuery } from "@/lib/admin-queries";
 
 export const Route = createFileRoute("/_authenticated/app/admin")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Admin — FORTUNE//GATEWAY" },

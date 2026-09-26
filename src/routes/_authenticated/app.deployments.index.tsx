@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { statusTone } from "@/lib/deployment-status";
 
 export const Route = createFileRoute("/_authenticated/app/deployments/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Deployments — FORTUNE//GATEWAY" },
