@@ -24,6 +24,7 @@ type Config = {
   region: string;
   provider: string;
   keyRef: string;
+  gatewayName: string;
   strategy: "deterministic" | "cost" | "latency";
   fallback: boolean;
   maxCostPerRequest: string;
@@ -40,6 +41,7 @@ const DEFAULTS: Config = {
   region: "eu-west",
   provider: "",
   keyRef: "",
+  gatewayName: "",
   strategy: "deterministic",
   fallback: true,
   maxCostPerRequest: "0.05",
@@ -65,6 +67,7 @@ function validate(step: number, c: Config): string | null {
   if (step === 0 && c.orgName.trim().length < 2) return "Enter an organisation name (at least 2 characters).";
   if (step === 1 && !c.provider) return "Pick a provider.";
   if (step === 1 && c.keyRef.trim().length < 3) return "Enter a name for the stored key (the key itself is never shown here).";
+  if (step === 2 && c.gatewayName.trim().length < 2) return "Give the gateway a name (at least 2 characters).";
   if (step === 2 && !(Number(c.maxCostPerRequest) > 0)) return "Max cost per request must be greater than 0.";
   if (step === 3 && !(Number(c.budgetCap) > 0)) return "Monthly budget cap must be greater than 0.";
   return null;
@@ -142,6 +145,41 @@ function SetupWizard() {
     setError(null);
     setStep(i);
   };
+  const [launching, setLaunching] = useState(false);
+  const launch = async () => {
+    if (!userId) return setError("You need to be signed in.");
+    setLaunching(true);
+    setError(null);
+    try {
+      const { data: org, error: e1 } = await supabase
+        .from("organisations")
+        .insert({ user_id: userId, name: config.orgName.trim(), environment: config.environment, region: config.region })
+        .select("id").single();
+      if (e1) throw e1;
+      const { data: prov, error: e2 } = await supabase
+        .from("providers")
+        .insert({ user_id: userId, organisation_id: org.id, provider: config.provider, key_ref: config.keyRef.trim() })
+        .select("id").single();
+      if (e2) throw e2;
+      const { error: e3 } = await supabase.from("gateways").insert({
+        user_id: userId,
+        organisation_id: org.id,
+        provider_id: prov.id,
+        name: config.gatewayName.trim(),
+        strategy: config.strategy,
+        fallback: config.fallback,
+        max_cost_per_request: Number(config.maxCostPerRequest),
+        pii_redaction: config.piiRedaction,
+        budget_cap: Number(config.budgetCap),
+      });
+      if (e3) throw e3;
+      setLaunched(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save your setup. Please try again.");
+    } finally {
+      setLaunching(false);
+    }
+  };
   const reset = () => {
     setConfig(DEFAULTS);
     setStep(0);
@@ -193,16 +231,14 @@ function SetupWizard() {
 
         {launched ? (
           <Panel>
-            <p className="mono-label mb-2">deployment queued</p>
+            <p className="mono-label mb-2">setup saved</p>
             <h2 className="font-display text-2xl text-foreground">{config.orgName} is ready to go</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Your {config.environment} gateway will roll out{" "}
-              {config.rollout === "canary" ? `to ${config.canaryPercent}% of traffic first` : "to all traffic"}
-              {config.evalGate ? ", gated by evaluations" : ""}. Track it on the Deployments page.
+              The organisation, provider and gateway "{config.gatewayName}" are saved to your account. Deploy them from the Deployment wizard.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Link to="/app/deployments" className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-                View deployments
+              <Link to="/app/deploy" className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+                Open Deployment wizard
               </Link>
               <Link to="/app/troubleshoot" className="rounded-sm border border-border px-4 py-2 text-sm text-foreground">
                 Something wrong? Troubleshoot
@@ -253,6 +289,9 @@ function SetupWizard() {
 
               {step === 2 && (
                 <>
+                  <Field label="Gateway name">
+                    <input className={inputCls} value={config.gatewayName} onChange={(e) => set("gatewayName", e.target.value)} placeholder="primary-gateway" />
+                  </Field>
                   <Field label="Routing strategy">
                     <Choice value={config.strategy} onChange={(v) => set("strategy", v)} options={[["deterministic", "Deterministic rules"], ["cost", "Lowest cost"], ["latency", "Lowest latency"]]} />
                   </Field>
@@ -294,7 +333,7 @@ function SetupWizard() {
                   {[
                     ["Organisation", `${config.orgName} · ${config.environment} · ${config.region}`, 0],
                     ["Provider", `${config.provider} · key "${config.keyRef}"`, 1],
-                    ["Routing", `${config.strategy}${config.fallback ? " + fallback" : ""} · max $${config.maxCostPerRequest}/req`, 2],
+                    ["Routing", `${config.gatewayName} · ${config.strategy}${config.fallback ? " + fallback" : ""} · max $${config.maxCostPerRequest}/req`, 2],
                     ["Guardrails", `${config.piiRedaction ? "PII redaction on" : "PII redaction off"} · $${config.budgetCap}/month cap`, 3],
                     ["Rollout", `${config.rollout === "canary" ? `canary ${config.canaryPercent}%` : "full"}${config.evalGate ? " · eval gate" : ""}`, 4],
                   ].map(([k, v, i]) => (
@@ -321,8 +360,8 @@ function SetupWizard() {
                   Continue
                 </button>
               ) : (
-                <button onClick={() => setLaunched(true)} className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-                  Launch deployment
+                <button onClick={launch} disabled={launching} className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+                  {launching ? "Saving…" : "Save setup"}
                 </button>
               )}
             </div>

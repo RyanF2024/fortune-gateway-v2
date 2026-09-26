@@ -9,6 +9,7 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     items: [
       { label: "Control Tower", to: "/app" },
       { label: "Setup wizard", to: "/app/setup" },
+      { label: "Deployment wizard", to: "/app/deploy" },
     ],
   },
   {
