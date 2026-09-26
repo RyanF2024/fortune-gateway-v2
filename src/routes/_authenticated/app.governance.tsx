@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 
-export const Route = createFileRoute("/app/governance")({
+export const Route = createFileRoute("/_authenticated/app/governance")({
   head: () => ({
     meta: [
       { title: "Governance — FORTUNE//GATEWAY" },

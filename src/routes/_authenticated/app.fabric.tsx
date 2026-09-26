@@ -3,7 +3,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { GatewayFabric } from "@/components/gateway/GatewayFabric";
 import { Panel } from "@/components/gateway/primitives";
 
-export const Route = createFileRoute("/app/fabric")({
+export const Route = createFileRoute("/_authenticated/app/fabric")({
   head: () => ({
     meta: [
       { title: "Fabric — FORTUNE//GATEWAY" },

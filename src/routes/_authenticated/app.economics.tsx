@@ -3,7 +3,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel } from "@/components/gateway/primitives";
 import { economicsBreakdown, providers } from "@/lib/gateway-data";
 
-export const Route = createFileRoute("/app/economics")({
+export const Route = createFileRoute("/_authenticated/app/economics")({
   head: () => ({
     meta: [
       { title: "Economics — FORTUNE//GATEWAY" },

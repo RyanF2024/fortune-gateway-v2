@@ -3,7 +3,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { deploymentStages } from "@/lib/gateway-data";
 
-export const Route = createFileRoute("/app/deployments")({
+export const Route = createFileRoute("/_authenticated/app/deployments")({
   head: () => ({
     meta: [
       { title: "Deployment — FORTUNE//GATEWAY" },

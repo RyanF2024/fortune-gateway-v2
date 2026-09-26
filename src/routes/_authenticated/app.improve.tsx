@@ -3,7 +3,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { lineage, toneClass } from "@/lib/gateway-data";
 
-export const Route = createFileRoute("/app/improve")({
+export const Route = createFileRoute("/_authenticated/app/improve")({
   head: () => ({
     meta: [
       { title: "Why did it change? — FORTUNE//GATEWAY" },
