@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { BudgetsPanel } from "@/components/gateway/BudgetsPanel";
+import { FortuneView, PastPeriods, WhatIf } from "@/components/gateway/EconomicsExtras";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { useCurrentOrg } from "@/lib/registry";
@@ -138,6 +139,11 @@ function Economics() {
                 ])} />
             )}
           </Panel>
+
+          <WhatIf total={calc.k.total} days={days} waste={calc.waste}
+            cheaperSaving={(() => { const o = calc.opps.find((x) => x.title.startsWith("Evaluate")); return o ? o.monthlyHigh / 0.8 / (30 / days) : 0; })()} />
+          <PastPeriods orgId={orgId} days={days} />
+          <FortuneView days={days} />
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <Panel title="Cost structure">
