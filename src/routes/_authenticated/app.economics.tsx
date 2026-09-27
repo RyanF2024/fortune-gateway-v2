@@ -69,7 +69,7 @@ function Economics() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <Metric label="total ai spend" value={fmtUsd(calc.k.total)} note={`${calc.k.runs} runs · ${days}d`} tone="attention" />
             <Metric label="cost / success" value={calc.k.costPerSuccess == null ? "—" : fmtUsd(calc.k.costPerSuccess)} note={`${calc.k.success} successful`} tone="inference" />
-            <Metric label="waste (est.)" value={fmtUsd(calc.waste.reduce((a, w) => a + w.cost, 0))} note={calc.k.total ? fmtPct(calc.waste.reduce((a, w) => a + w.cost, 0) / calc.k.total) + " of spend" : undefined} tone="blocked" />
+            <Metric label="waste (est.)" value={fmtUsd(calc.waste.reduce((a, w) => a + w.cost, 0))} note={calc.k.total ? fmtPct(calc.waste.reduce((a, w) => a + w.cost, 0) / calc.k.total) + " of spend" : "no spend yet"} tone="blocked" />
             <Metric label="saved by cache" value={fmtUsd(calc.k.cacheSaved)} note={`${calc.k.cacheHits} hits`} tone="verified" />
             <Metric label="platform fee" value={internal ? "$0" : fmtUsd(calc.k.managed * fee + calc.k.byok * fee)} note={internal ? "INTERNAL tenant · 0%" : `${(fee * 100).toFixed(1)}% of AI cost`} tone="runtime" />
           </div>
