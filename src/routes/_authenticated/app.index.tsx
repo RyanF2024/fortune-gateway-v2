@@ -4,12 +4,12 @@ import { GatewayFabric } from "@/components/gateway/GatewayFabric";
 import { WelcomePanel } from "@/components/gateway/WelcomePanel";
 import { GatewayRail } from "@/components/gateway/GatewayRail";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
+import { useCurrentOrg } from "@/lib/registry";
+import { fmtMs, fmtPct, fmtUsd, runTone, since, summarize, useRuns } from "@/lib/runtime-queries";
 import {
   assuranceSummary,
-  controlTowerMetrics,
   economicsBreakdown,
   improvementActivity,
-  recentExecutions,
 } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -27,17 +27,23 @@ export const Route = createFileRoute("/_authenticated/app/")({
   component: ControlTower,
 });
 
-const statusTone = { success: "verified", degraded: "attention", blocked: "blocked" } as const;
-
 function ControlTower() {
+  const { orgId } = useCurrentOrg();
+  const runs = useRuns(orgId, 200);
+  const all = runs.data ?? [];
+  const s = summarize(since(all, 24));
   return (
     <AppShell title="Control Tower" subtitle="Execute. Observe. Improve. Assure.">
       <WelcomePanel />
+      <div className="mb-2 mono-label">runtime · last 24h · live data</div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {controlTowerMetrics.map((m) => (
-          <Metric key={m.label} {...m} />
-        ))}
+        <Metric label="runs" value={String(s.total)} note={`${s.failed} failed`} />
+        <Metric label="success rate" value={fmtPct(s.successRate)} tone="verified" />
+        <Metric label="latency p50" value={fmtMs(s.p50)} note={`p95 ${fmtMs(s.p95)}`} tone="inference" />
+        <Metric label="cost" value={fmtUsd(s.cost)} tone="improve" />
+        <Metric label="tokens" value={s.tokens.toLocaleString()} tone="context" />
       </div>
+      <div className="mt-6 mb-2 mono-label">improve · economics · assurance panels below are demo data until those modules go live</div>
 
       <GatewayFabric className="mt-6" />
 
@@ -86,21 +92,23 @@ function ControlTower() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Recent executions" bodyClassName="p-0 sm:p-0">
-          <DataTable
-            columns={["execution", "application", "model", "latency", "cost", "status"]}
-            rows={recentExecutions.map((r) => [
-              r.id,
-              r.app,
-              r.model,
-              r.latency,
-              r.cost,
-              <StatusCapsule tone={statusTone[r.status as keyof typeof statusTone]}>{r.status}</StatusCapsule>,
-            ])}
-          />
+        <Panel title="Recent runs" bodyClassName="p-0 sm:p-0">
+          {all.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No runs yet. Try the playground on the Developer page.</p> : (
+            <DataTable
+              columns={["trace", "application", "model", "latency", "cost", "status"]}
+              rows={all.slice(0, 8).map((r) => [
+                <Link key="l" to="/app/runs/$id" params={{ id: r.id }} className="text-runtime hover:underline">{r.trace_id.slice(0, 14)}</Link>,
+                r.applications?.name ?? "—",
+                r.models?.model_identifier ?? r.requested_model ?? "—",
+                fmtMs(r.latency_ms),
+                fmtUsd(Number(r.cost_amount)),
+                <StatusCapsule key="s" tone={runTone(r.status)}>{r.error_code ?? r.status}</StatusCapsule>,
+              ])}
+            />
+          )}
         </Panel>
 
-        <Panel title="Execution trace · exe_7f31c0a9">
+        <Panel title="How a run flows (illustration)">
           <GatewayRail />
         </Panel>
       </div>

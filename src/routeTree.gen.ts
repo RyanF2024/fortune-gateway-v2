@@ -48,6 +48,7 @@ import { Route as AuthenticatedAppApplicationsIndexRouteImport } from './routes/
 import { Route as AuthenticatedAppApplicationsIdRouteImport } from './routes/_authenticated/app.applications.$id'
 import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_authenticated/app.deployments.index'
 import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
+import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
 import { Route as ApiPublicV1AiTasksIdRouteImport } from './routes/api/public/v1/ai/tasks.$id'
@@ -264,6 +265,11 @@ const AuthenticatedAppDeploymentsIdRoute =
     path: '/deployments/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppRunsIdRoute = AuthenticatedAppRunsIdRouteImport.update({
+  id: '/runs/$id',
+  path: '/runs/$id',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const ApiPublicV1AiGenerateRoute = ApiPublicV1AiGenerateRouteImport.update({
   id: '/api/public/v1/ai/generate',
   path: '/api/public/v1/ai/generate',
@@ -321,6 +327,7 @@ export interface FileRoutesByFullPath {
   '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
   '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
+  '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
   '/app/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
@@ -363,6 +370,7 @@ export interface FileRoutesByTo {
   '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
   '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
+  '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
   '/app/admin': typeof AuthenticatedAppAdminIndexRoute
   '/app/agents': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications': typeof AuthenticatedAppApplicationsIndexRoute
@@ -409,6 +417,7 @@ export interface FileRoutesById {
   '/_authenticated/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
   '/_authenticated/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/_authenticated/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
+  '/_authenticated/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
   '/_authenticated/app/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/_authenticated/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/_authenticated/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
@@ -455,6 +464,7 @@ export interface FileRouteTypes {
     | '/app/agents/$id'
     | '/app/applications/$id'
     | '/app/deployments/$id'
+    | '/app/runs/$id'
     | '/app/admin/'
     | '/app/agents/'
     | '/app/applications/'
@@ -497,6 +507,7 @@ export interface FileRouteTypes {
     | '/app/agents/$id'
     | '/app/applications/$id'
     | '/app/deployments/$id'
+    | '/app/runs/$id'
     | '/app/admin'
     | '/app/agents'
     | '/app/applications'
@@ -542,6 +553,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/agents/$id'
     | '/_authenticated/app/applications/$id'
     | '/_authenticated/app/deployments/$id'
+    | '/_authenticated/app/runs/$id'
     | '/_authenticated/app/admin/'
     | '/_authenticated/app/agents/'
     | '/_authenticated/app/applications/'
@@ -841,6 +853,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDeploymentsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/runs/$id': {
+      id: '/_authenticated/app/runs/$id'
+      path: '/runs/$id'
+      fullPath: '/app/runs/$id'
+      preLoaderRoute: typeof AuthenticatedAppRunsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/api/public/v1/ai/generate': {
       id: '/api/public/v1/ai/generate'
       path: '/api/public/v1/ai/generate'
@@ -916,6 +935,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAgentsIdRoute: typeof AuthenticatedAppAgentsIdRoute
   AuthenticatedAppApplicationsIdRoute: typeof AuthenticatedAppApplicationsIdRoute
   AuthenticatedAppDeploymentsIdRoute: typeof AuthenticatedAppDeploymentsIdRoute
+  AuthenticatedAppRunsIdRoute: typeof AuthenticatedAppRunsIdRoute
   AuthenticatedAppAgentsIndexRoute: typeof AuthenticatedAppAgentsIndexRoute
   AuthenticatedAppApplicationsIndexRoute: typeof AuthenticatedAppApplicationsIndexRoute
   AuthenticatedAppDeploymentsIndexRoute: typeof AuthenticatedAppDeploymentsIndexRoute
@@ -944,6 +964,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAgentsIdRoute: AuthenticatedAppAgentsIdRoute,
   AuthenticatedAppApplicationsIdRoute: AuthenticatedAppApplicationsIdRoute,
   AuthenticatedAppDeploymentsIdRoute: AuthenticatedAppDeploymentsIdRoute,
+  AuthenticatedAppRunsIdRoute: AuthenticatedAppRunsIdRoute,
   AuthenticatedAppAgentsIndexRoute: AuthenticatedAppAgentsIndexRoute,
   AuthenticatedAppApplicationsIndexRoute:
     AuthenticatedAppApplicationsIndexRoute,
