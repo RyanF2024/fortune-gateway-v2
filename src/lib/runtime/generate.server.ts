@@ -151,7 +151,7 @@ export async function runRequest(
   // Capability-aware routing: deterministic check against the registry tags.
   // Tier routing policy: the org's plan sets a default reasoning effort and baseline capabilities.
   const { data: orgRow } = await db.from("organisations").select("plan").eq("id", org).maybeSingle();
-  const { data: tier } = await db.from("billing_plans").select("code, default_reasoning_effort, required_capabilities, model_identifier").eq("code", (orgRow?.plan ?? "FREE").toUpperCase()).maybeSingle();
+  const { data: tier } = await db.from("billing_plans").select("code, default_reasoning_effort, required_capabilities, model_identifier, input_cost_per_1m, output_cost_per_1m").eq("code", (orgRow?.plan ?? "FREE").toUpperCase()).maybeSingle();
   if (effortRaw === undefined && tier && REASONING_EFFORTS.includes(tier.default_reasoning_effort as ReasoningEffort))
     reasoningEffort = tier.default_reasoning_effort as ReasoningEffort;
   const required = Array.from(new Set([...(tier?.required_capabilities ?? []), ...(parsed.required_capabilities ?? [])].map((c) => c.toLowerCase())));
