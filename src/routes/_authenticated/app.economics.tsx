@@ -29,6 +29,14 @@ const DIMS = { application: "Application", model: "Model", provider: "Provider",
 type Dim = keyof typeof DIMS;
 const confTone = (c: string) => (c === "HIGH" ? "verified" : c === "MEDIUM" ? "attention" : "runtime") as "verified" | "attention" | "runtime";
 
+function exportCsv(tasks: EcoTask[], days: number) {
+  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["created_at", "trace_id", "status", "application", "agent", "model", "provider", "connection", "input_tokens", "output_tokens", "cost_usd", "latency_ms", "cache_hit"];
+  const lines = tasks.map((t) => [t.created_at, t.trace_id, t.status, t.applications?.name, t.agents?.name, t.models?.model_identifier, t.providers?.name, t.providers?.connection_mode, t.input_tokens, t.output_tokens, t.cost_amount, t.latency_ms, t.metadata?.["cache_hit"] ? "yes" : "no"].map(esc).join(","));
+  const url = URL.createObjectURL(new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" }));
+  const a = document.createElement("a"); a.href = url; a.download = `economics-${days}d-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
+}
+
 function Economics() {
   const { orgs, loading, orgId, setOrgId, role } = useCurrentOrg();
   const [days, setDays] = useState(30);
@@ -65,7 +73,10 @@ function Economics() {
                 <button key={x} onClick={() => setDays(x)} className={`rounded-sm border px-2.5 py-1 font-mono text-[11px] ${days === x ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>{x}d</button>
               ))}
             </div>
-            <OrgPicker orgs={orgs} orgId={orgId} setOrgId={setOrgId} role={role} />
+            <div className="flex items-center gap-2">
+              <button onClick={() => exportCsv(d!.tasks, days)} className="rounded-sm border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground hover:text-foreground">export csv</button>
+              <OrgPicker orgs={orgs} orgId={orgId} setOrgId={setOrgId} role={role} />
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
