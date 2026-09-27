@@ -1,10 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Panel, SectionHeading } from "@/components/gateway/primitives";
 import { PlanChooser } from "@/components/gateway/PlanChooser";
 import { PLANS } from "@/lib/plans";
 
 const pricingTiers = PLANS.filter((p) => p.public).map((p) => ({ ...p, highlight: p.code === "PRO" }));
+
+// The narrative: each step is a higher level of control over AI — not a feature list.
+const progression = [
+  { name: "FREE", stage: "Experiment", blurb: "One gateway, your own keys. See exactly what you send to models." },
+  { name: "BUILD", stage: "Ship", blurb: "Routing, fallback and cost tracking on a first production AI feature." },
+  { name: "PRO", stage: "Operate", blurb: "Run AI like infrastructure — unlimited gateways, agents under contract, improvement loops." },
+  { name: "ASSURE", stage: "Prove", blurb: "Evidence before every release: assurance runs, eval gates, tool governance." },
+  { name: "ENTERPRISE", stage: "Scale", blurb: "Org-wide control — SSO, custom roles, dedicated regions, named support." },
+] as const;
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
