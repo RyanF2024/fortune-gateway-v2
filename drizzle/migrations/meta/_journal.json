@@ -183,6 +183,13 @@
       "when": 1790534735264,
       "tag": "0025_agent_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1790534758128,
+      "tag": "0026_agent_active_version_guard",
+      "breakpoints": true
     }
   ]
 }
