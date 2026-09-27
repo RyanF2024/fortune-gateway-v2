@@ -297,6 +297,433 @@ export type Database = {
           },
         ]
       }
+      billing_credit_ledger: {
+        Row: {
+          amount_cents: number
+          balance_after_cents: number
+          created_at: string
+          entry_type: Database["public"]["Enums"]["credit_entry_type"]
+          id: string
+          organization_id: string
+          reference: string | null
+        }
+        Insert: {
+          amount_cents: number
+          balance_after_cents: number
+          created_at?: string
+          entry_type: Database["public"]["Enums"]["credit_entry_type"]
+          id?: string
+          organization_id: string
+          reference?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          balance_after_cents?: number
+          created_at?: string
+          entry_type?: Database["public"]["Enums"]["credit_entry_type"]
+          id?: string
+          organization_id?: string
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_credit_ledger_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_credits: {
+        Row: {
+          balance_cents: number
+          enabled: boolean
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          balance_cents?: number
+          enabled?: boolean
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          balance_cents?: number
+          enabled?: boolean
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_credits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_invoices: {
+        Row: {
+          created_at: string
+          currency: string
+          hosted_url: string | null
+          id: string
+          number: string | null
+          organization_id: string
+          period_end: string | null
+          period_start: string | null
+          platform_amount_cents: number
+          provider_amount_cents: number
+          status: Database["public"]["Enums"]["invoice_status"]
+          stripe_invoice_id: string | null
+          subscription_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          hosted_url?: string | null
+          id?: string
+          number?: string | null
+          organization_id: string
+          period_end?: string | null
+          period_start?: string | null
+          platform_amount_cents?: number
+          provider_amount_cents?: number
+          status?: Database["public"]["Enums"]["invoice_status"]
+          stripe_invoice_id?: string | null
+          subscription_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          hosted_url?: string | null
+          id?: string
+          number?: string | null
+          organization_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          platform_amount_cents?: number
+          provider_amount_cents?: number
+          status?: Database["public"]["Enums"]["invoice_status"]
+          stripe_invoice_id?: string | null
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_invoices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_invoices_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "billing_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_meter_events: {
+        Row: {
+          id: string
+          idempotency_key: string | null
+          metadata: Json
+          meter_id: string
+          occurred_at: string
+          organization_id: string
+          quantity: number
+        }
+        Insert: {
+          id?: string
+          idempotency_key?: string | null
+          metadata?: Json
+          meter_id: string
+          occurred_at?: string
+          organization_id: string
+          quantity: number
+        }
+        Update: {
+          id?: string
+          idempotency_key?: string | null
+          metadata?: Json
+          meter_id?: string
+          occurred_at?: string
+          organization_id?: string
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_meter_events_meter_id_fkey"
+            columns: ["meter_id"]
+            isOneToOne: false
+            referencedRelation: "billing_meters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_meter_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_meters: {
+        Row: {
+          aggregation: string
+          created_at: string
+          id: string
+          key: string
+          name: string
+          unit: string
+        }
+        Insert: {
+          aggregation?: string
+          created_at?: string
+          id?: string
+          key: string
+          name: string
+          unit: string
+        }
+        Update: {
+          aggregation?: string
+          created_at?: string
+          id?: string
+          key?: string
+          name?: string
+          unit?: string
+        }
+        Relationships: []
+      }
+      billing_plan_features: {
+        Row: {
+          feature_key: string
+          id: string
+          label: string
+          limit_value: number | null
+          plan_code: string
+        }
+        Insert: {
+          feature_key: string
+          id?: string
+          label: string
+          limit_value?: number | null
+          plan_code: string
+        }
+        Update: {
+          feature_key?: string
+          id?: string
+          label?: string
+          limit_value?: number | null
+          plan_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_plan_features_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      billing_plans: {
+        Row: {
+          code: string
+          created_at: string
+          interval: string
+          is_public: boolean
+          name: string
+          price_cents: number | null
+          sort: number
+          stripe_price_id: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          interval?: string
+          is_public?: boolean
+          name: string
+          price_cents?: number | null
+          sort?: number
+          stripe_price_id?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          interval?: string
+          is_public?: boolean
+          name?: string
+          price_cents?: number | null
+          sort?: number
+          stripe_price_id?: string | null
+        }
+        Relationships: []
+      }
+      billing_price_rules: {
+        Row: {
+          id: string
+          included_quantity: number
+          meter_id: string
+          plan_code: string
+          unit_price_cents: number
+        }
+        Insert: {
+          id?: string
+          included_quantity?: number
+          meter_id: string
+          plan_code: string
+          unit_price_cents?: number
+        }
+        Update: {
+          id?: string
+          included_quantity?: number
+          meter_id?: string
+          plan_code?: string
+          unit_price_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_price_rules_meter_id_fkey"
+            columns: ["meter_id"]
+            isOneToOne: false
+            referencedRelation: "billing_meters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_price_rules_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      billing_subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          organization_id: string
+          plan_code: string
+          provider_billing: Database["public"]["Enums"]["connection_mode"]
+          status: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          organization_id: string
+          plan_code: string
+          provider_billing?: Database["public"]["Enums"]["connection_mode"]
+          status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          organization_id?: string
+          plan_code?: string
+          provider_billing?: Database["public"]["Enums"]["connection_mode"]
+          status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_subscriptions_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      billing_usage_records: {
+        Row: {
+          created_at: string
+          id: string
+          meter_id: string
+          organization_id: string
+          period_end: string
+          period_start: string
+          platform_amount_cents: number
+          provider_cost_cents: number
+          quantity: number
+          subscription_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          meter_id: string
+          organization_id: string
+          period_end: string
+          period_start: string
+          platform_amount_cents?: number
+          provider_cost_cents?: number
+          quantity?: number
+          subscription_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          meter_id?: string
+          organization_id?: string
+          period_end?: string
+          period_start?: string
+          platform_amount_cents?: number
+          provider_cost_cents?: number
+          quantity?: number
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_usage_records_meter_id_fkey"
+            columns: ["meter_id"]
+            isOneToOne: false
+            referencedRelation: "billing_meters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_usage_records_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_usage_records_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "billing_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deployment_events: {
         Row: {
           created_at: string
@@ -948,6 +1375,13 @@ export type Database = {
         | "ENTERPRISE"
         | "SUSPENDED"
       connection_mode: "BYOK" | "GATEWAY_MANAGED"
+      credit_entry_type:
+        | "GRANT"
+        | "PURCHASE"
+        | "USAGE"
+        | "ADJUSTMENT"
+        | "EXPIRY"
+      invoice_status: "DRAFT" | "OPEN" | "PAID" | "VOID" | "UNCOLLECTIBLE"
       member_role:
         | "PLATFORM_OWNER"
         | "ORG_OWNER"
@@ -966,6 +1400,12 @@ export type Database = {
         | "QWEN"
         | "MISTRAL"
         | "CUSTOM"
+      subscription_status:
+        | "TRIALING"
+        | "ACTIVE"
+        | "PAST_DUE"
+        | "CANCELED"
+        | "INCOMPLETE"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1109,6 +1549,8 @@ export const Constants = {
         "SUSPENDED",
       ],
       connection_mode: ["BYOK", "GATEWAY_MANAGED"],
+      credit_entry_type: ["GRANT", "PURCHASE", "USAGE", "ADJUSTMENT", "EXPIRY"],
+      invoice_status: ["DRAFT", "OPEN", "PAID", "VOID", "UNCOLLECTIBLE"],
       member_role: [
         "PLATFORM_OWNER",
         "ORG_OWNER",
@@ -1128,6 +1570,13 @@ export const Constants = {
         "QWEN",
         "MISTRAL",
         "CUSTOM",
+      ],
+      subscription_status: [
+        "TRIALING",
+        "ACTIVE",
+        "PAST_DUE",
+        "CANCELED",
+        "INCOMPLETE",
       ],
     },
   },
