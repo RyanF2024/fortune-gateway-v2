@@ -69,7 +69,7 @@ function ToolsPage() {
     const p = schema.safeParse(form);
     if (!p.success) return setErr(p.error.issues[0]?.message ?? "Check the form");
     setErr(null);
-    const { error } = await supabase.from("tools").insert({ ...p.data, organization_id: orgId });
+    const { error } = await supabase.from("tools").insert({ ...p.data, description: p.data.description || null, organization_id: orgId });
     if (error) setErr(error.code === "23505" ? "A tool with this slug already exists." : error.message);
     else setForm({ name: "", slug: "", risk_class: "R0", description: "" });
     qc.invalidateQueries({ queryKey: ["tools"] });
