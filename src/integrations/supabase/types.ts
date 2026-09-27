@@ -131,6 +131,272 @@ export type Database = {
           },
         ]
       }
+      ai_executions: {
+        Row: {
+          actual_cost: number
+          agent_id: string | null
+          application_id: string
+          attempt_number: number
+          completed_at: string | null
+          created_at: string
+          error_code: string | null
+          estimated_cost: number
+          finish_reason: string | null
+          first_token_at: string | null
+          id: string
+          input_tokens: number
+          latency_ms: number | null
+          model_id: string | null
+          organization_id: string
+          output_tokens: number
+          provider_id: string | null
+          response_type: string | null
+          routing_decision_id: string | null
+          started_at: string
+          status: Database["public"]["Enums"]["execution_status"]
+          task_id: string
+          total_tokens: number
+          trace_id: string
+        }
+        Insert: {
+          actual_cost?: number
+          agent_id?: string | null
+          application_id: string
+          attempt_number?: number
+          completed_at?: string | null
+          created_at?: string
+          error_code?: string | null
+          estimated_cost?: number
+          finish_reason?: string | null
+          first_token_at?: string | null
+          id?: string
+          input_tokens?: number
+          latency_ms?: number | null
+          model_id?: string | null
+          organization_id: string
+          output_tokens?: number
+          provider_id?: string | null
+          response_type?: string | null
+          routing_decision_id?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["execution_status"]
+          task_id: string
+          total_tokens?: number
+          trace_id: string
+        }
+        Update: {
+          actual_cost?: number
+          agent_id?: string | null
+          application_id?: string
+          attempt_number?: number
+          completed_at?: string | null
+          created_at?: string
+          error_code?: string | null
+          estimated_cost?: number
+          finish_reason?: string | null
+          first_token_at?: string | null
+          id?: string
+          input_tokens?: number
+          latency_ms?: number | null
+          model_id?: string | null
+          organization_id?: string
+          output_tokens?: number
+          provider_id?: string | null
+          response_type?: string | null
+          routing_decision_id?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["execution_status"]
+          task_id?: string
+          total_tokens?: number
+          trace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_executions_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_executions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_executions_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_executions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_executions_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_executions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_tasks: {
+        Row: {
+          agent_id: string | null
+          api_key_id: string | null
+          application_id: string
+          completed_at: string | null
+          cost_amount: number
+          created_at: string
+          environment: Database["public"]["Enums"]["app_environment"]
+          error_code: string | null
+          error_message: string | null
+          external_task_id: string | null
+          failed_at: string | null
+          id: string
+          idempotency_key: string | null
+          input_snapshot: Json
+          input_tokens: number
+          latency_ms: number | null
+          metadata: Json
+          organization_id: string
+          output: Json | null
+          output_tokens: number
+          request_mode: string
+          requested_model: string | null
+          requested_provider: string | null
+          selected_model_id: string | null
+          selected_provider_id: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          task_type: string
+          total_tokens: number
+          trace_id: string
+        }
+        Insert: {
+          agent_id?: string | null
+          api_key_id?: string | null
+          application_id: string
+          completed_at?: string | null
+          cost_amount?: number
+          created_at?: string
+          environment: Database["public"]["Enums"]["app_environment"]
+          error_code?: string | null
+          error_message?: string | null
+          external_task_id?: string | null
+          failed_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          input_snapshot?: Json
+          input_tokens?: number
+          latency_ms?: number | null
+          metadata?: Json
+          organization_id: string
+          output?: Json | null
+          output_tokens?: number
+          request_mode?: string
+          requested_model?: string | null
+          requested_provider?: string | null
+          selected_model_id?: string | null
+          selected_provider_id?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          task_type?: string
+          total_tokens?: number
+          trace_id: string
+        }
+        Update: {
+          agent_id?: string | null
+          api_key_id?: string | null
+          application_id?: string
+          completed_at?: string | null
+          cost_amount?: number
+          created_at?: string
+          environment?: Database["public"]["Enums"]["app_environment"]
+          error_code?: string | null
+          error_message?: string | null
+          external_task_id?: string | null
+          failed_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          input_snapshot?: Json
+          input_tokens?: number
+          latency_ms?: number | null
+          metadata?: Json
+          organization_id?: string
+          output?: Json | null
+          output_tokens?: number
+          request_mode?: string
+          requested_model?: string | null
+          requested_provider?: string | null
+          selected_model_id?: string | null
+          selected_provider_id?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          task_type?: string
+          total_tokens?: number
+          trace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_tasks_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_selected_model_id_fkey"
+            columns: ["selected_model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_selected_provider_id_fkey"
+            columns: ["selected_provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_keys: {
         Row: {
           application_id: string | null
@@ -829,6 +1095,64 @@ export type Database = {
           },
         ]
       }
+      execution_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          execution_id: string | null
+          id: number
+          organization_id: string
+          payload: Json
+          sequence_number: number
+          task_id: string
+          trace_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          execution_id?: string | null
+          id?: never
+          organization_id: string
+          payload?: Json
+          sequence_number: number
+          task_id: string
+          trace_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          execution_id?: string | null
+          id?: never
+          organization_id?: string
+          payload?: Json
+          sequence_number?: number
+          task_id?: string
+          trace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_events_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "ai_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_events_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gateways: {
         Row: {
           budget_cap: number
@@ -882,6 +1206,45 @@ export type Database = {
             columns: ["provider_id"]
             isOneToOne: false
             referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      idempotency_keys: {
+        Row: {
+          created_at: string
+          idempotency_key: string
+          organization_id: string
+          request_hash: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string
+          idempotency_key: string
+          organization_id: string
+          request_hash: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          idempotency_key?: string
+          organization_id?: string
+          request_hash?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "idempotency_keys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "idempotency_keys_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
             referencedColumns: ["id"]
           },
         ]
@@ -1162,6 +1525,71 @@ export type Database = {
           },
         ]
       }
+      routing_decisions: {
+        Row: {
+          candidates: Json
+          created_at: string
+          id: string
+          organization_id: string
+          reason: string
+          rule: string
+          selected_model_id: string | null
+          selected_provider_id: string | null
+          task_id: string
+        }
+        Insert: {
+          candidates?: Json
+          created_at?: string
+          id?: string
+          organization_id: string
+          reason: string
+          rule: string
+          selected_model_id?: string | null
+          selected_provider_id?: string | null
+          task_id: string
+        }
+        Update: {
+          candidates?: Json
+          created_at?: string
+          id?: string
+          organization_id?: string
+          reason?: string
+          rule?: string
+          selected_model_id?: string | null
+          selected_provider_id?: string | null
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routing_decisions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_decisions_selected_model_id_fkey"
+            columns: ["selected_model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_decisions_selected_provider_id_fkey"
+            columns: ["selected_provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_decisions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       setup_wizard_progress: {
         Row: {
           config: Json
@@ -1322,6 +1750,13 @@ export type Database = {
           key_prefix: string
         }[]
       }
+      ensure_managed_runtime: {
+        Args: { _org: string }
+        Returns: {
+          model_id: string
+          provider_id: string
+        }[]
+      }
       has_org_role: {
         Args: { _min: Database["public"]["Enums"]["member_role"]; _org: string }
         Returns: boolean
@@ -1414,6 +1849,12 @@ export type Database = {
         | "USAGE"
         | "ADJUSTMENT"
         | "EXPIRY"
+      execution_status:
+        | "STARTED"
+        | "COMPLETED"
+        | "FAILED"
+        | "CANCELLED"
+        | "TIMEOUT"
       invoice_status: "DRAFT" | "OPEN" | "PAID" | "VOID" | "UNCOLLECTIBLE"
       member_role:
         | "PLATFORM_OWNER"
@@ -1439,6 +1880,15 @@ export type Database = {
         | "PAST_DUE"
         | "CANCELED"
         | "INCOMPLETE"
+      task_status:
+        | "QUEUED"
+        | "ROUTING"
+        | "CONTEXT_BUILDING"
+        | "EXECUTING"
+        | "COMPLETED"
+        | "FAILED"
+        | "CANCELLED"
+        | "TIMEOUT"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1583,6 +2033,13 @@ export const Constants = {
       ],
       connection_mode: ["BYOK", "GATEWAY_MANAGED"],
       credit_entry_type: ["GRANT", "PURCHASE", "USAGE", "ADJUSTMENT", "EXPIRY"],
+      execution_status: [
+        "STARTED",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
+        "TIMEOUT",
+      ],
       invoice_status: ["DRAFT", "OPEN", "PAID", "VOID", "UNCOLLECTIBLE"],
       member_role: [
         "PLATFORM_OWNER",
@@ -1610,6 +2067,16 @@ export const Constants = {
         "PAST_DUE",
         "CANCELED",
         "INCOMPLETE",
+      ],
+      task_status: [
+        "QUEUED",
+        "ROUTING",
+        "CONTEXT_BUILDING",
+        "EXECUTING",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
+        "TIMEOUT",
       ],
     },
   },
