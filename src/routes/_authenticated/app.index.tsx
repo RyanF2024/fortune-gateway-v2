@@ -27,17 +27,23 @@ export const Route = createFileRoute("/_authenticated/app/")({
   component: ControlTower,
 });
 
-const statusTone = { success: "verified", degraded: "attention", blocked: "blocked" } as const;
-
 function ControlTower() {
+  const { orgId } = useCurrentOrg();
+  const runs = useRuns(orgId, 200);
+  const all = runs.data ?? [];
+  const s = summarize(since(all, 24));
   return (
     <AppShell title="Control Tower" subtitle="Execute. Observe. Improve. Assure.">
       <WelcomePanel />
+      <div className="mb-2 mono-label">runtime · last 24h · live data</div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {controlTowerMetrics.map((m) => (
-          <Metric key={m.label} {...m} />
-        ))}
+        <Metric label="runs" value={String(s.total)} note={`${s.failed} failed`} />
+        <Metric label="success rate" value={fmtPct(s.successRate)} tone="verified" />
+        <Metric label="latency p50" value={fmtMs(s.p50)} note={`p95 ${fmtMs(s.p95)}`} tone="inference" />
+        <Metric label="cost" value={fmtUsd(s.cost)} tone="improve" />
+        <Metric label="tokens" value={s.tokens.toLocaleString()} tone="context" />
       </div>
+      <div className="mt-6 mb-2 mono-label">improve · economics · assurance panels below are demo data until those modules go live</div>
 
       <GatewayFabric className="mt-6" />
 
