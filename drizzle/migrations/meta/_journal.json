@@ -176,6 +176,13 @@
       "when": 1790534038137,
       "tag": "0024_admin_economics",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1790534735264,
+      "tag": "0025_agent_versions",
+      "breakpoints": true
     }
   ]
 }
