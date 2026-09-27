@@ -30,11 +30,17 @@ function AuthPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    const go = () => {
+      const next = sessionStorage.getItem("fg:next");
+      sessionStorage.removeItem("fg:next");
+      navigate({ to: next === "/portal" ? "/portal" : "/app" });
+    };
+    if (new URLSearchParams(window.location.search).get("next") === "portal") sessionStorage.setItem("fg:next", "/portal");
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/app" });
+      if (data.session) go();
     });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) navigate({ to: "/app" });
+      if (event === "SIGNED_IN" && session) go();
     });
     return () => data.subscription.unsubscribe();
   }, [navigate]);

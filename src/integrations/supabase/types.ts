@@ -934,33 +934,39 @@ export type Database = {
         Row: {
           code: string
           created_at: string
+          default_reasoning_effort: string
           interval: string
           is_public: boolean
           name: string
           platform_fee_rate: number
           price_cents: number | null
+          required_capabilities: string[]
           sort: number
           stripe_price_id: string | null
         }
         Insert: {
           code: string
           created_at?: string
+          default_reasoning_effort?: string
           interval?: string
           is_public?: boolean
           name: string
           platform_fee_rate?: number
           price_cents?: number | null
+          required_capabilities?: string[]
           sort?: number
           stripe_price_id?: string | null
         }
         Update: {
           code?: string
           created_at?: string
+          default_reasoning_effort?: string
           interval?: string
           is_public?: boolean
           name?: string
           platform_fee_rate?: number
           price_cents?: number | null
+          required_capabilities?: string[]
           sort?: number
           stripe_price_id?: string | null
         }
@@ -2174,6 +2180,7 @@ export type Database = {
         Args: { _id: string; _state: string }
         Returns: undefined
       }
+      choose_plan: { Args: { _org: string; _plan: string }; Returns: undefined }
       claim_first_admin: { Args: never; Returns: boolean }
       close_due_invoices: { Args: { _org?: string }; Returns: number }
       consume_rate_limit: {

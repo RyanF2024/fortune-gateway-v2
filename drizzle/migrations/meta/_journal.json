@@ -141,6 +141,13 @@
       "when": 1790531512760,
       "tag": "0019_managed_model_default_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1790531899798,
+      "tag": "0020_tier_routing_and_plan_choice",
+      "breakpoints": true
     }
   ]
 }
