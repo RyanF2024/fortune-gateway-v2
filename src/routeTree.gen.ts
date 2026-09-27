@@ -23,6 +23,7 @@ import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppAssureRouteImport } from './routes/_authenticated/app.assure'
 import { Route as AuthenticatedAppAuditRouteImport } from './routes/_authenticated/app.audit'
 import { Route as AuthenticatedAppDeployRouteImport } from './routes/_authenticated/app.deploy'
+import { Route as AuthenticatedAppDeveloperRouteImport } from './routes/_authenticated/app.developer'
 import { Route as AuthenticatedAppEconomicsRouteImport } from './routes/_authenticated/app.economics'
 import { Route as AuthenticatedAppFabricRouteImport } from './routes/_authenticated/app.fabric'
 import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authenticated/app.governance'
@@ -114,6 +115,12 @@ const AuthenticatedAppDeployRoute = AuthenticatedAppDeployRouteImport.update({
   path: '/deploy',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppDeveloperRoute =
+  AuthenticatedAppDeveloperRouteImport.update({
+    id: '/developer',
+    path: '/developer',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppEconomicsRoute =
   AuthenticatedAppEconomicsRouteImport.update({
     id: '/economics',
@@ -247,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/audit': typeof AuthenticatedAppAuditRoute
   '/app/deploy': typeof AuthenticatedAppDeployRoute
+  '/app/developer': typeof AuthenticatedAppDeveloperRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
@@ -281,6 +289,7 @@ export interface FileRoutesByTo {
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/audit': typeof AuthenticatedAppAuditRoute
   '/app/deploy': typeof AuthenticatedAppDeployRoute
+  '/app/developer': typeof AuthenticatedAppDeveloperRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
@@ -319,6 +328,7 @@ export interface FileRoutesById {
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
   '/_authenticated/app/audit': typeof AuthenticatedAppAuditRoute
   '/_authenticated/app/deploy': typeof AuthenticatedAppDeployRoute
+  '/_authenticated/app/developer': typeof AuthenticatedAppDeveloperRoute
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/_authenticated/app/fabric': typeof AuthenticatedAppFabricRoute
   '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/app/assure'
     | '/app/audit'
     | '/app/deploy'
+    | '/app/developer'
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
@@ -391,6 +402,7 @@ export interface FileRouteTypes {
     | '/app/assure'
     | '/app/audit'
     | '/app/deploy'
+    | '/app/developer'
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
@@ -428,6 +440,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/assure'
     | '/_authenticated/app/audit'
     | '/_authenticated/app/deploy'
+    | '/_authenticated/app/developer'
     | '/_authenticated/app/economics'
     | '/_authenticated/app/fabric'
     | '/_authenticated/app/governance'
@@ -561,6 +574,13 @@ declare module '@tanstack/react-router' {
       path: '/deploy'
       fullPath: '/app/deploy'
       preLoaderRoute: typeof AuthenticatedAppDeployRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/developer': {
+      id: '/_authenticated/app/developer'
+      path: '/developer'
+      fullPath: '/app/developer'
+      preLoaderRoute: typeof AuthenticatedAppDeveloperRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/economics': {
@@ -737,6 +757,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
   AuthenticatedAppAuditRoute: typeof AuthenticatedAppAuditRoute
   AuthenticatedAppDeployRoute: typeof AuthenticatedAppDeployRoute
+  AuthenticatedAppDeveloperRoute: typeof AuthenticatedAppDeveloperRoute
   AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
   AuthenticatedAppFabricRoute: typeof AuthenticatedAppFabricRoute
   AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
@@ -762,6 +783,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAssureRoute: AuthenticatedAppAssureRoute,
   AuthenticatedAppAuditRoute: AuthenticatedAppAuditRoute,
   AuthenticatedAppDeployRoute: AuthenticatedAppDeployRoute,
+  AuthenticatedAppDeveloperRoute: AuthenticatedAppDeveloperRoute,
   AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
   AuthenticatedAppFabricRoute: AuthenticatedAppFabricRoute,
   AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
