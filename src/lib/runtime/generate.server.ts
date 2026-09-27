@@ -5,7 +5,9 @@ import { runManagedAdapter, type AdapterResult, type GatewayMessage } from "./ga
 import { isByokType, runByokAdapter } from "./byok-adapters.server";
 import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse } from "./common.server";
 import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
-import { afterRun } from "./metering.server";
+import { afterRun, recordUsage } from "./metering.server";
+import { decideTool } from "./tools.server";
+import type { GatewayToolDef } from "./gateway-adapter.server";
 
 export { authenticate, errorBody, errorResponse, newTraceId, taskToResponse } from "./common.server";
 export type { AuthedKey } from "./common.server";
@@ -14,9 +16,19 @@ const RequestSchema = z.object({
   application: z.string().min(1).max(120),
   agent: z.string().min(1).max(120).optional(),
   input: z
-    .array(z.object({ role: z.enum(["system", "user", "assistant"]), content: z.string().min(1).max(100_000) }))
+    .array(
+      z.object({
+        role: z.enum(["system", "user", "assistant", "tool"]),
+        content: z.string().max(100_000),
+        tool_calls: z.array(z.object({ id: z.string().min(1).max(200), name: z.string().min(1).max(120), arguments: z.string().max(100_000) })).max(20).optional(),
+        tool_call_id: z.string().min(1).max(200).optional(),
+      }).refine((m) => m.role !== "tool" || !!m.tool_call_id, { message: "tool messages need tool_call_id" })
+        .refine((m) => m.content.length > 0 || (m.role === "assistant" && (m.tool_calls?.length ?? 0) > 0), { message: "content is required" }),
+    )
     .min(1)
     .max(100),
+  tools: z.array(z.string().min(1).max(120)).max(20).optional(),
+  tool_choice: z.enum(["auto", "none", "required"]).optional(),
   options: z.record(z.string(), z.unknown()).optional(),
   model: z.string().max(200).optional(),
   fallback_models: z.array(z.string().min(1).max(200)).max(3).optional(),
@@ -165,6 +177,42 @@ export async function runRequest(
   }
   const plan = [primary, ...fallbacks];
 
+  // Native tool calling: only registered, ACTIVE org tools; contract-forbidden tools are never offered to the model.
+  const usesToolMessages = parsed.input.some((m) => m.role === "tool" || (m.tool_calls?.length ?? 0) > 0);
+  type ToolRow = { id: string; slug: string; name: string; description: string | null; risk_class: string; input_schema: unknown };
+  let offered: ToolRow[] = [];
+  const withheld: { tool: string; reason: string }[] = [];
+  let contract: { allowed_tools: string[]; forbidden_tools: string[]; human_approval_requirements: string[] } | null = null;
+  if (parsed.tools?.length || usesToolMessages) {
+    const unsupported = plan.find((m) => provById.get(m.provider_id)?.slug !== "lovable-ai");
+    if (unsupported) return err(422, "TOOLS_NOT_SUPPORTED", `Tool calling currently runs only on the managed model; '${unsupported.model_identifier}' cannot take tools yet.`);
+  }
+  if (parsed.tools?.length) {
+    cacheCfg = null; // tool runs are never served from cache
+    const slugs = Array.from(new Set(parsed.tools));
+    const { data: rows } = await db.from("tools").select("id, slug, name, description, risk_class, input_schema, status").eq("organization_id", org).in("slug", slugs);
+    for (const slug of slugs) {
+      const t = rows?.find((r) => r.slug === slug);
+      if (!t) return err(404, "TOOL_NOT_FOUND", `No tool '${slug}' in this organisation.`);
+      if (t.status !== "ACTIVE") return err(403, "TOOL_DISABLED", `Tool '${slug}' is disabled.`);
+    }
+    if (agent) {
+      const { data: c } = await db.from("agent_contracts").select("allowed_tools, forbidden_tools, human_approval_requirements").eq("agent_id", agent.id).maybeSingle();
+      contract = c ?? null;
+    }
+    for (const t of rows ?? []) {
+      const d = decideTool(t.risk_class, t.slug, !!agent, contract);
+      if (d.decision === "DENIED") withheld.push({ tool: t.slug, reason: d.reason });
+      else offered.push(t);
+    }
+    if (!offered.length && parsed.tool_choice === "required") return err(403, "TOOLS_DENIED", `None of the requested tools may be used: ${withheld.map((w) => `${w.tool} (${w.reason})`).join("; ")}`);
+  }
+  const toolDefs: GatewayToolDef[] = offered.map((t) => {
+    const sch = t.input_schema as any;
+    const parameters = sch && typeof sch === "object" && sch.type === "object" ? sch : { type: "object", properties: {}, additionalProperties: true };
+    return { name: t.slug, description: (t.description || t.name).slice(0, 1000), parameters };
+  });
+
   // Create task
   const { data: task, error: taskErr } = await db.from("ai_tasks").insert({
     organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, api_key_id: key.key_id,
@@ -303,7 +351,8 @@ export async function runRequest(
       const deltaFn = (t: string) => { sentDelta = true; onDelta?.(t); };
       let result: AdapterResult;
       if (provider.slug === "lovable-ai") {
-        result = await runManagedAdapter(model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, deltaFn);
+        result = await runManagedAdapter(model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, deltaFn,
+          toolDefs.length ? { defs: toolDefs, choice: parsed.tool_choice ?? "auto" } : undefined);
       } else {
         const { data: secret } = await db.rpc("get_provider_secret", { _provider: provider.id });
         result = secret && isByokType(provider.provider_type)
@@ -320,7 +369,26 @@ export async function runRequest(
         emit("PROVIDER_RESPONSE", { ok: true, finish_reason: result.finishReason }, execId);
         emit("EXECUTION_COMPLETED", { attempt, input_tokens: result.inputTokens, output_tokens: result.outputTokens, cost_usd: cost }, execId);
         const now = new Date().toISOString();
-        const output = [{ role: "assistant", content: result.text }];
+        // Record every tool call the model asked for; the caller runs only those marked allowed.
+        const toolCalls: Record<string, unknown>[] = [];
+        for (const c of result.toolCalls ?? []) {
+          const t = offered.find((o) => o.slug === c.name);
+          if (!t) continue;
+          let args: unknown = {};
+          try { args = JSON.parse(c.arguments || "{}"); } catch { args = { _raw: c.arguments }; }
+          const d = decideTool(t.risk_class, t.slug, !!agent, contract);
+          const { data: te } = await db.from("tool_executions").insert({
+            organization_id: org, tool_id: t.id, task_id: taskId, application_id: app.id, agent_id: agent?.id ?? null, api_key_id: key.key_id,
+            risk_class: t.risk_class, decision: d.decision, reason: d.reason, input: args as any, trace_id: traceId,
+            decided_at: d.decision === "PENDING_APPROVAL" ? null : new Date().toISOString(),
+          }).select("id").single();
+          if (te && d.decision !== "DENIED") await recordUsage(db, org, [{ meter: "tool_calls", qty: 1, idem: `tool:${te.id}` }]);
+          toolCalls.push({ id: c.call_id, execution_id: te?.id ?? null, tool: t.slug, arguments: c.arguments, risk_class: t.risk_class,
+            decision: d.decision.toLowerCase(), allowed: d.decision === "ALLOWED", reason: d.reason });
+          emit("TOOL_CALL_REQUESTED", { tool: t.slug, decision: d.decision, execution_id: te?.id ?? null }, execId);
+        }
+        if (toolCalls.length) sink("tool_calls", { tool_calls: toolCalls });
+        const output = [{ role: "assistant", content: result.text, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) }];
         const latency = Date.now() - started;
         await Promise.all([
           execId ? db.from("ai_executions").update({
@@ -346,6 +414,8 @@ export async function runRequest(
             id: taskId, object: "ai.response", status: "completed",
             model: { id: model.id, name: model.name }, provider: { id: provider.id, name: provider.name },
             output, finish_reason: result.finishReason, attempts: attempt, fallback_used: mi > 0,
+            ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
+            ...(withheld.length ? { tools_withheld: withheld } : {}),
             usage: { input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total },
             cost: { amount: cost, currency: "USD" }, latency_ms: latency, trace_id: traceId,
             ...(ignored.length ? { warnings: [`Options not applied by this model: ${ignored.join(", ")}`] } : {}),
