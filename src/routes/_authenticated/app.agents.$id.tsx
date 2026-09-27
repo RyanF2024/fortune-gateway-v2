@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Metric, Panel } from "@/components/gateway/primitives";
+import { AgentVersionsPanel } from "@/components/gateway/AgentVersionsPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { atLeast, myOrgsQuery } from "@/lib/org-queries";
 import { AUTONOMY, AUTONOMY_INFO, btnGhost, btnPrimary, inputCls, statusTone, type AgentStatus, type Autonomy } from "@/lib/registry";
@@ -131,7 +132,7 @@ function AgentDetail() {
         <Metric label="status" value={a.status} tone={statusTone(a.status)} />
         <Metric label="operational autonomy" value={a.operational_autonomy_level} note={AUTONOMY_INFO[a.operational_autonomy_level]} />
         <Metric label="improvement autonomy" value={a.improvement_autonomy_level} note={AUTONOMY_INFO[a.improvement_autonomy_level]} />
-        <Metric label="runtime" value="PHASE 2" tone="attention" note="contract stored, not yet enforced" />
+        <Metric label="live version" value={a.active_version_id ? "SET" : "NONE"} tone={a.active_version_id ? "verified" : "attention"} note="tools contract enforced at runtime" />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -168,6 +169,7 @@ function AgentDetail() {
       </div>
       {msg && <p className={`mt-3 text-sm ${msg.ok ? "text-verified" : "text-blocked"}`}>{msg.t}</p>}
       {canEdit && <button className={btnPrimary + " mt-3"} onClick={save}>Save agent & contract</button>}
+      <AgentVersionsPanel agentId={id} activeId={a.active_version_id} canEdit={canEdit} canActivate={atLeast(role, "ADMIN")} />
     </AppShell>
   );
 }
