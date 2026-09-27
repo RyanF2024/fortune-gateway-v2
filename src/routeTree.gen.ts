@@ -17,6 +17,7 @@ import { Route as LlmObservabilityRouteImport } from './routes/llm-observability
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedPortalRouteImport } from './routes/_authenticated/portal'
 import { Route as ApiTroubleshootRouteImport } from './routes/api/troubleshoot'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/app.admin'
@@ -94,6 +95,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPortalRoute = AuthenticatedPortalRouteImport.update({
+  id: '/portal',
+  path: '/portal',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiTroubleshootRoute = ApiTroubleshootRouteImport.update({
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
+  '/portal': typeof AuthenticatedPortalRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/app/assure': typeof AuthenticatedAppAssureRoute
@@ -366,6 +373,7 @@ export interface FileRoutesByTo {
   '/llm-observability': typeof LlmObservabilityRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/portal': typeof AuthenticatedPortalRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/audit': typeof AuthenticatedAppAuditRoute
@@ -415,6 +423,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/portal': typeof AuthenticatedPortalRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/_authenticated/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
@@ -465,6 +474,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/sitemap.xml'
     | '/app'
+    | '/portal'
     | '/api/troubleshoot'
     | '/app/admin'
     | '/app/assure'
@@ -512,6 +522,7 @@ export interface FileRouteTypes {
     | '/llm-observability'
     | '/pricing'
     | '/sitemap.xml'
+    | '/portal'
     | '/api/troubleshoot'
     | '/app/assure'
     | '/app/audit'
@@ -560,6 +571,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/sitemap.xml'
     | '/_authenticated/app'
+    | '/_authenticated/portal'
     | '/api/troubleshoot'
     | '/_authenticated/app/admin'
     | '/_authenticated/app/assure'
@@ -673,6 +685,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/portal': {
+      id: '/_authenticated/portal'
+      path: '/portal'
+      fullPath: '/portal'
+      preLoaderRoute: typeof AuthenticatedPortalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/troubleshoot': {
@@ -1038,10 +1057,12 @@ const AuthenticatedAppRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+  AuthenticatedPortalRoute: typeof AuthenticatedPortalRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+  AuthenticatedPortalRoute: AuthenticatedPortalRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
