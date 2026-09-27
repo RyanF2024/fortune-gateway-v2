@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
+import { Playground } from "@/components/gateway/Playground";
 import { supabase } from "@/integrations/supabase/client";
 import { atLeast } from "@/lib/org-queries";
 import { APP_ENVS, btnGhost, btnPrimary, inputCls, useCurrentOrg, type AppEnv } from "@/lib/registry";
@@ -234,6 +235,7 @@ function DeveloperPage() {
             </Panel>
           </div>
 
+          <Playground orgId={orgId} />
           <Panel title="Integration" action={<StatusCapsule tone="runtime">RUNTIME API — LIVE</StatusCapsule>}>
             <p className="mb-3 text-sm text-muted-foreground">
               <code className="font-mono">POST /v1/ai/generate</code> is live. Requests run on the managed model and every run is recorded with tokens, latency, cost and a trace id.
