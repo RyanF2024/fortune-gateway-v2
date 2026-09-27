@@ -51,7 +51,9 @@ import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_aut
 import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
+import { Route as ApiPublicV1ToolsExecuteRouteImport } from './routes/api/public/v1/tools/execute'
 import { Route as ApiPublicV1AiTasksIdRouteImport } from './routes/api/public/v1/ai/tasks.$id'
+import { Route as ApiPublicV1ToolsExecutionsIdRouteImport } from './routes/api/public/v1/tools/executions.$id'
 import { Route as ApiPublicV1AiTasksIdCancelRouteImport } from './routes/api/public/v1/ai/tasks.$id.cancel'
 
 const IndexRoute = IndexRouteImport.update({
@@ -280,11 +282,22 @@ const ApiPublicV1AiStreamRoute = ApiPublicV1AiStreamRouteImport.update({
   path: '/api/public/v1/ai/stream',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1ToolsExecuteRoute = ApiPublicV1ToolsExecuteRouteImport.update({
+  id: '/api/public/v1/tools/execute',
+  path: '/api/public/v1/tools/execute',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicV1AiTasksIdRoute = ApiPublicV1AiTasksIdRouteImport.update({
   id: '/api/public/v1/ai/tasks/$id',
   path: '/api/public/v1/ai/tasks/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1ToolsExecutionsIdRoute =
+  ApiPublicV1ToolsExecutionsIdRouteImport.update({
+    id: '/api/public/v1/tools/executions/$id',
+    path: '/api/public/v1/tools/executions/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1AiTasksIdCancelRoute =
   ApiPublicV1AiTasksIdCancelRouteImport.update({
     id: '/cancel',
@@ -334,7 +347,9 @@ export interface FileRoutesByFullPath {
   '/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
+  '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/tools/executions/$id': typeof ApiPublicV1ToolsExecutionsIdRoute
   '/api/public/v1/ai/tasks/$id/cancel': typeof ApiPublicV1AiTasksIdCancelRoute
 }
 export interface FileRoutesByTo {
@@ -377,7 +392,9 @@ export interface FileRoutesByTo {
   '/app/deployments': typeof AuthenticatedAppDeploymentsIndexRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
+  '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/tools/executions/$id': typeof ApiPublicV1ToolsExecutionsIdRoute
   '/api/public/v1/ai/tasks/$id/cancel': typeof ApiPublicV1AiTasksIdCancelRoute
 }
 export interface FileRoutesById {
@@ -424,7 +441,9 @@ export interface FileRoutesById {
   '/_authenticated/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
+  '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/tools/executions/$id': typeof ApiPublicV1ToolsExecutionsIdRoute
   '/api/public/v1/ai/tasks/$id/cancel': typeof ApiPublicV1AiTasksIdCancelRoute
 }
 export interface FileRouteTypes {
@@ -471,7 +490,9 @@ export interface FileRouteTypes {
     | '/app/deployments/'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
+    | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/tools/executions/$id'
     | '/api/public/v1/ai/tasks/$id/cancel'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -514,7 +535,9 @@ export interface FileRouteTypes {
     | '/app/deployments'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
+    | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/tools/executions/$id'
     | '/api/public/v1/ai/tasks/$id/cancel'
   id:
     | '__root__'
@@ -560,7 +583,9 @@ export interface FileRouteTypes {
     | '/_authenticated/app/deployments/'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
+    | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/tools/executions/$id'
     | '/api/public/v1/ai/tasks/$id/cancel'
   fileRoutesById: FileRoutesById
 }
@@ -575,7 +600,9 @@ export interface RootRouteChildren {
   ApiTroubleshootRoute: typeof ApiTroubleshootRoute
   ApiPublicV1AiGenerateRoute: typeof ApiPublicV1AiGenerateRoute
   ApiPublicV1AiStreamRoute: typeof ApiPublicV1AiStreamRoute
+  ApiPublicV1ToolsExecuteRoute: typeof ApiPublicV1ToolsExecuteRoute
   ApiPublicV1AiTasksIdRoute: typeof ApiPublicV1AiTasksIdRouteWithChildren
+  ApiPublicV1ToolsExecutionsIdRoute: typeof ApiPublicV1ToolsExecutionsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -874,11 +901,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1AiStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/tools/execute': {
+      id: '/api/public/v1/tools/execute'
+      path: '/api/public/v1/tools/execute'
+      fullPath: '/api/public/v1/tools/execute'
+      preLoaderRoute: typeof ApiPublicV1ToolsExecuteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/ai/tasks/$id': {
       id: '/api/public/v1/ai/tasks/$id'
       path: '/api/public/v1/ai/tasks/$id'
       fullPath: '/api/public/v1/ai/tasks/$id'
       preLoaderRoute: typeof ApiPublicV1AiTasksIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/tools/executions/$id': {
+      id: '/api/public/v1/tools/executions/$id'
+      path: '/api/public/v1/tools/executions/$id'
+      fullPath: '/api/public/v1/tools/executions/$id'
+      preLoaderRoute: typeof ApiPublicV1ToolsExecutionsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/ai/tasks/$id/cancel': {
@@ -1007,7 +1048,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTroubleshootRoute: ApiTroubleshootRoute,
   ApiPublicV1AiGenerateRoute: ApiPublicV1AiGenerateRoute,
   ApiPublicV1AiStreamRoute: ApiPublicV1AiStreamRoute,
+  ApiPublicV1ToolsExecuteRoute: ApiPublicV1ToolsExecuteRoute,
   ApiPublicV1AiTasksIdRoute: ApiPublicV1AiTasksIdRouteWithChildren,
+  ApiPublicV1ToolsExecutionsIdRoute: ApiPublicV1ToolsExecutionsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
