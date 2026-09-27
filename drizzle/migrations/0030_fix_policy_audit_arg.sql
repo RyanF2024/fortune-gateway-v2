@@ -1,0 +1,2 @@
+DROP TRIGGER IF EXISTS acceptance_policies_audit ON public.acceptance_policies;
+CREATE TRIGGER acceptance_policies_audit AFTER INSERT OR UPDATE ON public.acceptance_policies FOR EACH ROW EXECUTE FUNCTION public.audit_row('acceptance_policy');
