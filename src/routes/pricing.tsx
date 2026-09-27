@@ -67,7 +67,13 @@ function Pricing() {
           >
             Help me choose a plan
           </button>
-          <span className="font-mono text-[11px] text-muted-foreground">No charges are taken yet — paid plans open with the runtime.</span>
+          <a
+            href="/auth?next=portal"
+            className="rounded-sm bg-primary px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-primary-foreground"
+          >
+            Sign up &amp; choose a tier
+          </a>
+          <span className="font-mono text-[11px] text-muted-foreground">No card is charged yet — your tier choice is recorded on your invoices.</span>
         </div>
 
         <section className="mt-12">
