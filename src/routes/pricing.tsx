@@ -70,6 +70,34 @@ function Pricing() {
           <span className="font-mono text-[11px] text-muted-foreground">No charges are taken yet — paid plans open with the runtime.</span>
         </div>
 
+        <section className="mt-12">
+          <div className="rule-heading mb-3 text-muted-foreground">
+            The progression — each step buys a higher level of control over AI, not more features
+          </div>
+          <div className="panel grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr]">
+            {progression.map((s, i) => (
+              <Fragment key={s.name}>
+                <div className="p-5 lg:p-6">
+                  <div className="mono-label">
+                    {String(i + 1).padStart(2, "0")} · {s.name}
+                  </div>
+                  <div className="mt-2 text-2xl font-semibold tracking-tight">{s.stage}</div>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{s.blurb}</p>
+                </div>
+                {i < progression.length - 1 && (
+                  <div
+                    aria-hidden="true"
+                    className="flex items-center justify-center py-2 text-runtime lg:py-0"
+                  >
+                    <span className="hidden lg:inline font-mono text-sm">→</span>
+                    <span className="lg:hidden font-mono text-sm">↓</span>
+                  </div>
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </section>
+
         <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           {pricingTiers.map((t) => (
             <div key={t.name} className={`panel flex flex-col p-5 ${t.highlight ? "border-runtime/60" : ""}`}>
