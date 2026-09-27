@@ -31,3 +31,4 @@
 - Runtime reliability is deterministic: per model up to 1+`max_retries` attempts on retryable failures (429/5xx/timeouts, exponential backoff), then caller-listed `fallback_models` in order; credit/denial/invalid-request failures are terminal. Every attempt is its own `ai_executions` row.
 - Rate limits are per API key (`api_keys.rate_limit_per_minute`, fixed 1-minute window via service-role `consume_rate_limit`) — keeps limits enforced in the database, not in worker memory.
 - Cancellation is a status write (`/v1/ai/tasks/{id}/cancel`); the running request polls task status and aborts — workers share no memory.
+- BYOK execution (OpenAI/Anthropic/Google) lives in `src/lib/runtime/byok-adapters.server.ts`; secrets are read only via service-role `get_provider_secret`, and provider health/model availability are written only by the ADMIN-gated `checkProviderHealth` server function (lists models, spends no tokens).
