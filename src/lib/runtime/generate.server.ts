@@ -94,7 +94,7 @@ export async function runRequest(
   const effortRaw = opts["reasoning_effort"];
   if (effortRaw !== undefined && !REASONING_EFFORTS.includes(effortRaw as ReasoningEffort))
     return err(400, "INVALID_REQUEST", `options.reasoning_effort must be one of: ${REASONING_EFFORTS.join(", ")}.`);
-  const reasoningEffort = (effortRaw as ReasoningEffort | undefined) ?? "low";
+  let reasoningEffort: ReasoningEffort = (effortRaw as ReasoningEffort | undefined) ?? "low";
   const org = key.organization_id;
   let cacheCfg: { ttl: number } | null = null;
   if (parsed.cache?.enabled) {
@@ -149,7 +149,12 @@ export async function runRequest(
   const findModel = (ref: string) => (models ?? []).find((m) => m.model_identifier === ref || m.id === ref);
   type ModelRow = NonNullable<typeof models>[number];
   // Capability-aware routing: deterministic check against the registry tags.
-  const required = Array.from(new Set((parsed.required_capabilities ?? []).map((c) => c.toLowerCase())));
+  // Tier routing policy: the org's plan sets a default reasoning effort and baseline capabilities.
+  const { data: orgRow } = await db.from("organisations").select("plan").eq("id", org).maybeSingle();
+  const { data: tier } = await db.from("billing_plans").select("code, default_reasoning_effort, required_capabilities").eq("code", (orgRow?.plan ?? "FREE").toUpperCase()).maybeSingle();
+  if (effortRaw === undefined && tier && REASONING_EFFORTS.includes(tier.default_reasoning_effort as ReasoningEffort))
+    reasoningEffort = tier.default_reasoning_effort as ReasoningEffort;
+  const required = Array.from(new Set([...(tier?.required_capabilities ?? []), ...(parsed.required_capabilities ?? [])].map((c) => c.toLowerCase())));
   const missingCaps = (m: ModelRow) => required.filter((c) => !((m as any).capabilities ?? []).map((x: string) => x.toLowerCase()).includes(c));
   const capErr = (label: string, m: ModelRow) =>
     err(422, "MODEL_CAPABILITY_MISSING", `${label} '${m.model_identifier}' lacks required capabilities: ${missingCaps(m).join(", ")}.`);
@@ -171,6 +176,7 @@ export async function runRequest(
   }
   if (!primary) return err(500, "ROUTING_FAILED", "No executable model found.");
   if (required.length && rule === "default_managed") reason += ` Meets required capabilities: ${required.join(", ")}.`;
+  if (tier) reason += ` Tier policy ${tier.code}: effort ${reasoningEffort}${effortRaw === undefined ? " (tier default)" : " (caller override)"}, capabilities ${(tier.required_capabilities ?? []).join(", ")}.`;
   const fallbacks: ModelRow[] = [];
   for (const ref of parsed.fallback_models ?? []) {
     const m = findModel(ref);
