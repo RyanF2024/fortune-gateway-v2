@@ -21,3 +21,6 @@
 - New tables use `organization_id`; legacy providers/gateways/deployments keep `organisation_id` (not renamed to avoid breaking changes).
 - API keys are generated and SHA-256 hashed inside the `create_api_key` RPC; only the prefix is stored readable and `key_hash` has no client column grant — the raw key exists only in the one-time creation response.
 - Billing tables (`billing_*`) are client read-only (catalogue public, org rows for members); all writes are service-role only so future Stripe webhooks are the single writer. Plan suggestion is deterministic (`suggestPlan` in src/lib/plans.ts).
+- Platform-wide admin reads go through security-definer RPCs (`admin_platform_counts`, `admin_list_organisations`) gated by `has_role(admin)`; they are read-only — no destructive admin controls in Phase 1.
+- Onboarding state lives on `profiles` (onboarding_* columns), not localStorage. Sample data is created only via the `seed_sample_data` RPC (DEVELOPER+, idempotent via the sample slug).
+- Command palette entity search uses the browser client so RLS scopes results; the Gateway Guide is deterministic per-route text.

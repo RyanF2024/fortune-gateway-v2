@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/gateway/AppShell";
 import { GatewayFabric } from "@/components/gateway/GatewayFabric";
+import { WelcomePanel } from "@/components/gateway/WelcomePanel";
 import { GatewayRail } from "@/components/gateway/GatewayRail";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import {
@@ -31,6 +32,7 @@ const statusTone = { success: "verified", degraded: "attention", blocked: "block
 function ControlTower() {
   return (
     <AppShell title="Control Tower" subtitle="Execute. Observe. Improve. Assure.">
+      <WelcomePanel />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {controlTowerMetrics.map((m) => (
           <Metric key={m.label} {...m} />

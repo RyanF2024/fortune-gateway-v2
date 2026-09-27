@@ -1042,6 +1042,11 @@ export type Database = {
           display_name: string | null
           email: string | null
           id: string
+          onboarding_completed: boolean
+          onboarding_complexity: string | null
+          onboarding_intent: string | null
+          onboarding_priorities: string[]
+          onboarding_step: number
           updated_at: string
         }
         Insert: {
@@ -1050,6 +1055,11 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           id: string
+          onboarding_completed?: boolean
+          onboarding_complexity?: string | null
+          onboarding_intent?: string | null
+          onboarding_priorities?: string[]
+          onboarding_step?: number
           updated_at?: string
         }
         Update: {
@@ -1058,6 +1068,11 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           id?: string
+          onboarding_completed?: boolean
+          onboarding_complexity?: string | null
+          onboarding_intent?: string | null
+          onboarding_priorities?: string[]
+          onboarding_step?: number
           updated_at?: string
         }
         Relationships: []
@@ -1248,6 +1263,22 @@ export type Database = {
         Returns: string
       }
       admin_exists: { Args: never; Returns: boolean }
+      admin_list_organisations: {
+        Args: never
+        Returns: {
+          agent_count: number
+          application_count: number
+          billing_mode: Database["public"]["Enums"]["billing_mode"]
+          created_at: string
+          id: string
+          member_count: number
+          name: string
+          organization_type: Database["public"]["Enums"]["org_type"]
+          plan: string
+          slug: string
+          status: Database["public"]["Enums"]["org_status"]
+        }[]
+      }
       admin_list_sessions: {
         Args: never
         Returns: {
@@ -1271,6 +1302,7 @@ export type Database = {
           provider: string
         }[]
       }
+      admin_platform_counts: { Args: never; Returns: Json }
       admin_set_issue_state: {
         Args: { _id: string; _state: string }
         Returns: undefined
@@ -1325,6 +1357,7 @@ export type Database = {
         Args: { _r: Database["public"]["Enums"]["member_role"] }
         Returns: number
       }
+      seed_sample_data: { Args: { _org: string }; Returns: Json }
       set_member_role: {
         Args: {
           _member: string
