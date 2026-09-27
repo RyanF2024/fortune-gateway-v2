@@ -18,6 +18,7 @@ export async function runManagedAdapter(
   modelIdentifier: string,
   messages: GatewayMessage[],
   signal: AbortSignal,
+  onDelta?: (text: string) => void,
 ): Promise<AdapterResult> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) return { ok: false, status: 500, code: "PROVIDER_NOT_CONFIGURED", message: "Managed AI is not configured.", retryable: false };
@@ -77,6 +78,7 @@ export async function runManagedAdapter(
         if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") {
           if (firstTokenAt === null) firstTokenAt = Date.now();
           text += ev.delta;
+          onDelta?.(ev.delta);
         } else if (ev.type === "response.completed" || ev.type === "response.incomplete") {
           inputTokens = ev.response?.usage?.input_tokens ?? 0;
           outputTokens = ev.response?.usage?.output_tokens ?? 0;
