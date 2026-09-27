@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { StatusCapsule } from "./primitives";
 import { supabase } from "@/integrations/supabase/client";
+import { CommandPalette } from "./CommandPalette";
+import { GatewayGuide } from "./GatewayGuide";
 
 const NAV: { group: string; items: { label: string; to: string }[] }[] = [
   {
@@ -49,6 +51,7 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
   {
     group: "organisation",
     items: [
+      { label: "Settings", to: "/app/settings" },
       { label: "Team & roles", to: "/app/team" },
       { label: "Audit log", to: "/app/audit" },
       { label: "Billing", to: "/app/billing" },
@@ -74,12 +77,19 @@ export function AppShell({
 }) {
   return (
     <div className="min-h-screen bg-void">
+      <CommandPalette />
+      <GatewayGuide />
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-obsidian/95 px-4 py-3 backdrop-blur">
         <Link to="/" className="font-mono text-xs tracking-[0.22em] text-foreground">
           FORTUNE<span className="text-runtime">//</span>GATEWAY
         </Link>
         <div className="flex items-center gap-3">
-          <span className="mono-label hidden sm:inline">org_fortune · INTERNAL</span>
+          <button
+            onClick={() => window.dispatchEvent(new Event("fg:open-palette"))}
+            className="rounded-sm border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            Search <kbd className="ml-1">Ctrl K</kbd>
+          </button>
           <StatusCapsule tone="verified" pulse>
             system healthy
           </StatusCapsule>
