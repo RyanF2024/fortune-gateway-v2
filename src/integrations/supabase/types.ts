@@ -1967,6 +1967,87 @@ export type Database = {
           },
         ]
       }
+      run_feedback: {
+        Row: {
+          agent_id: string | null
+          agent_version_id: string | null
+          api_key_id: string | null
+          comment: string | null
+          correction: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          rating: number
+          source: string
+          task_id: string
+        }
+        Insert: {
+          agent_id?: string | null
+          agent_version_id?: string | null
+          api_key_id?: string | null
+          comment?: string | null
+          correction?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          rating: number
+          source?: string
+          task_id: string
+        }
+        Update: {
+          agent_id?: string | null
+          agent_version_id?: string | null
+          api_key_id?: string | null
+          comment?: string | null
+          correction?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          rating?: number
+          source?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_feedback_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_feedback_agent_version_id_fkey"
+            columns: ["agent_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_feedback_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_feedback_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_feedback_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       runtime_alerts: {
         Row: {
           details: Json

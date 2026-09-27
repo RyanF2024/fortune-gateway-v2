@@ -9,6 +9,8 @@ import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { DataTable } from "@/components/gateway/primitives";
 import { useCurrentOrg } from "@/lib/registry";
 import { fmtUsd, fmtPct } from "@/lib/runtime-queries";
+import { diagnose, experiences, explainChange, versionStats, type ImpFeedback, type ImpModel, type ImpTask, type ImpVersion } from "@/lib/improve/diagnose";
+import { ChangePanel, DiagnosesPanel, ExperiencesPanel } from "@/components/gateway/ImproveInsights";
 
 export const Route = createFileRoute("/_authenticated/app/improve")({
   staticData: { sitemap: false },
@@ -25,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/app/improve")({
   component: Improve,
 });
 
-type V = { id: string; agent_id: string; version_number: number; parent_version_id: string | null; change_notes: string; source: string; created_at: string; model_identifier: string | null; reasoning_effort: string | null };
+type V = ImpVersion;
 type Stat = { runs: number; ok: number; cost: number; lat: number };
 
 function Improve() {
@@ -36,18 +38,17 @@ function Improve() {
     enabled: !!orgId,
     queryFn: async () => {
       const from = new Date(Date.now() - 30 * 86400_000).toISOString();
-      const [a, v, t] = await Promise.all([
+      const [a, v, t, f, m] = await Promise.all([
         supabase.from("agents").select("id, name, active_version_id").eq("organization_id", orgId),
-        supabase.from("agent_versions").select("id, agent_id, version_number, parent_version_id, change_notes, source, created_at, model_identifier, reasoning_effort").eq("organization_id", orgId).order("version_number", { ascending: false }),
-        supabase.from("ai_tasks").select("status, cost_amount, latency_ms, metadata").eq("organization_id", orgId).not("agent_id", "is", null).gte("created_at", from).limit(5000),
+        supabase.from("agent_versions").select("id, agent_id, version_number, parent_version_id, change_notes, source, created_at, model_identifier, reasoning_effort, cache_enabled, tool_slugs, system_prompt").eq("organization_id", orgId).order("version_number", { ascending: false }),
+        supabase.from("ai_tasks").select("id, status, created_at, cost_amount, latency_ms, input_tokens, output_tokens, error_code, agent_id, metadata").eq("organization_id", orgId).not("agent_id", "is", null).gte("created_at", from).limit(5000),
+        supabase.from("run_feedback").select("id, task_id, agent_version_id, rating, correction, comment, source, created_at").eq("organization_id", orgId).gte("created_at", from).limit(5000),
+        supabase.from("models").select("model_identifier, input_cost_per_unit, output_cost_per_unit").eq("organization_id", orgId),
       ]);
-      const stats = new Map<string, Stat>();
-      for (const r of t.data ?? []) {
-        const id = (r.metadata as any)?.agent_version_id; if (!id) continue;
-        const s = stats.get(id) ?? { runs: 0, ok: 0, cost: 0, lat: 0 };
-        s.runs++; if (r.status === "COMPLETED") s.ok++; s.cost += Number(r.cost_amount || 0); s.lat += r.latency_ms ?? 0; stats.set(id, s);
-      }
-      return { agents: a.data ?? [], versions: (v.data ?? []) as V[], stats };
+      const tasks = (t.data ?? []) as ImpTask[]; const fb = (f.data ?? []) as ImpFeedback[]; const versions = (v.data ?? []) as V[];
+      const vs = versionStats(tasks, fb);
+      const stats = new Map<string, Stat>([...vs].map(([k, x]) => [k, { runs: x.runs, ok: x.ok, cost: x.cost, lat: x.latN ? (x.latSum / x.latN) * x.runs : 0 }]));
+      return { agents: a.data ?? [], versions, stats, vs, models: (m.data ?? []) as ImpModel[], diagnoses: diagnose(tasks, fb, versions), exps: experiences(tasks, fb), feedbackCount: fb.length };
     },
   });
   const d = q.data;
@@ -59,6 +60,7 @@ function Improve() {
   const chain: V[] = [];
   for (let c = sv; c && chain.length < 20; c = d?.versions.find((x) => x.id === c!.parent_version_id)) chain.push(c);
   const st = (id: string) => d?.stats.get(id);
+  const vlabel = (id: string) => { const v = d?.versions.find((x) => x.id === id); return v ? `${agentName(v.agent_id)} v${v.version_number}` : "—"; };
   const fmt = (s?: Stat) => s && s.runs ? `${fmtPct(s.ok / s.runs)} ok · ${fmtUsd(s.cost / s.runs)}/run · ${Math.round(s.lat / s.runs)}ms` : "no runs yet";
 
   return (
@@ -69,7 +71,7 @@ function Improve() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric label="agent versions" value={String(d.versions.length)} note={`${recent30.length} in last 30d`} tone="improve" />
             <Metric label="live versions" value={String(live.size)} note={`of ${d.agents.length} agents`} tone="verified" />
-            <Metric label="candidates / experiments" value="—" note="arrive in Improve steps 2–3" tone="runtime" />
+            <Metric label="open diagnoses" value={String(d.diagnoses.length)} note={`${d.feedbackCount} feedback ratings · 30d`} tone="runtime" />
             <Metric label="rollbacks" value={String(rollbacks || d.versions.filter((v) => v.source === "ROLLBACK").length)} note="recorded" tone="verified" />
           </div>
 
@@ -93,8 +95,12 @@ function Improve() {
                     </li>
                   ))}
                 </ol>
-                <p className="mt-2 text-xs text-muted-foreground">Evidence, experiments and evaluation gates join each step as the next Improve steps land. Today every change is a human decision.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Diagnoses and feedback below; experiments and evaluation gates join in the next Improve steps. Today every change is a human decision.</p>
               </Panel>
+              <ChangePanel title={sv ? `Why did v${sv.version_number} change? · ${agentName(sv.agent_id)}` : "Why did it change?"}
+                x={sv && sv.parent_version_id ? explainChange(sv, d.versions.find((x) => x.id === sv.parent_version_id), d.vs, d.models) : null} />
+              <DiagnosesPanel diagnoses={d.diagnoses} label={vlabel} />
+              <ExperiencesPanel items={d.exps} label={(id) => (id ? vlabel(id) : "no version")} />
               <Panel title="All versions · last 30 days of runs" className="mt-6" bodyClassName="p-0">
                 <DataTable columns={["agent", "version", "model / thinking", "runs", "outcome", "created", ""]}
                   rows={d.versions.slice(0, 50).map((v) => [
