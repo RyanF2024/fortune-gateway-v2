@@ -691,51 +691,123 @@ export type Database = {
           },
         ]
       }
+      billing_invoice_lines: {
+        Row: {
+          amount_usd: number
+          charged: boolean
+          description: string
+          id: string
+          invoice_id: string
+          kind: string
+          organization_id: string
+          quantity: number
+          updated_at: string
+        }
+        Insert: {
+          amount_usd?: number
+          charged?: boolean
+          description: string
+          id?: string
+          invoice_id: string
+          kind: string
+          organization_id: string
+          quantity?: number
+          updated_at?: string
+        }
+        Update: {
+          amount_usd?: number
+          charged?: boolean
+          description?: string
+          id?: string
+          invoice_id?: string
+          kind?: string
+          organization_id?: string
+          quantity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "billing_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_invoice_lines_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_invoices: {
         Row: {
+          byok_ai_cost_usd: number
+          closed_at: string | null
           created_at: string
           currency: string
+          fee_rate: number
           hosted_url: string | null
           id: string
+          managed_ai_cost_usd: number
           number: string | null
           organization_id: string
           period_end: string | null
           period_start: string | null
           platform_amount_cents: number
+          platform_fee_usd: number
           provider_amount_cents: number
           status: Database["public"]["Enums"]["invoice_status"]
           stripe_invoice_id: string | null
           subscription_id: string | null
+          subscription_usd: number
+          total_usd: number
         }
         Insert: {
+          byok_ai_cost_usd?: number
+          closed_at?: string | null
           created_at?: string
           currency?: string
+          fee_rate?: number
           hosted_url?: string | null
           id?: string
+          managed_ai_cost_usd?: number
           number?: string | null
           organization_id: string
           period_end?: string | null
           period_start?: string | null
           platform_amount_cents?: number
+          platform_fee_usd?: number
           provider_amount_cents?: number
           status?: Database["public"]["Enums"]["invoice_status"]
           stripe_invoice_id?: string | null
           subscription_id?: string | null
+          subscription_usd?: number
+          total_usd?: number
         }
         Update: {
+          byok_ai_cost_usd?: number
+          closed_at?: string | null
           created_at?: string
           currency?: string
+          fee_rate?: number
           hosted_url?: string | null
           id?: string
+          managed_ai_cost_usd?: number
           number?: string | null
           organization_id?: string
           period_end?: string | null
           period_start?: string | null
           platform_amount_cents?: number
+          platform_fee_usd?: number
           provider_amount_cents?: number
           status?: Database["public"]["Enums"]["invoice_status"]
           stripe_invoice_id?: string | null
           subscription_id?: string | null
+          subscription_usd?: number
+          total_usd?: number
         }
         Relationships: [
           {
@@ -865,6 +937,7 @@ export type Database = {
           interval: string
           is_public: boolean
           name: string
+          platform_fee_rate: number
           price_cents: number | null
           sort: number
           stripe_price_id: string | null
@@ -875,6 +948,7 @@ export type Database = {
           interval?: string
           is_public?: boolean
           name: string
+          platform_fee_rate?: number
           price_cents?: number | null
           sort?: number
           stripe_price_id?: string | null
@@ -885,6 +959,7 @@ export type Database = {
           interval?: string
           is_public?: boolean
           name?: string
+          platform_fee_rate?: number
           price_cents?: number | null
           sort?: number
           stripe_price_id?: string | null
@@ -2042,6 +2117,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      accrue_invoice: {
+        Args: { _byok: boolean; _cost_usd: number; _org: string }
+        Returns: undefined
+      }
       add_org_member: {
         Args: {
           _email: string
@@ -2096,6 +2175,7 @@ export type Database = {
         Returns: undefined
       }
       claim_first_admin: { Args: never; Returns: boolean }
+      close_due_invoices: { Args: { _org?: string }; Returns: number }
       consume_rate_limit: {
         Args: { _key: string }
         Returns: {
