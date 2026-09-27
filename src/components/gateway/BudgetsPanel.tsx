@@ -44,19 +44,19 @@ export function BudgetsPanel({ orgId, canEdit, className }: { orgId: string; can
 
   const add = async () => {
     const v = Number(limit);
-    if (!(v > 0)) return toast.error("Enter a monthly amount above $0");
-    if (scope !== "ORGANIZATION" && !target) return toast.error("Choose what the budget is for");
+    if (!(v > 0)) { toast.error("Enter a monthly amount above $0"); return; }
+    if (scope !== "ORGANIZATION" && !target) { toast.error("Choose what the budget is for");
     const { error } = await supabase.from("budgets").insert({
       organization_id: orgId, scope, monthly_limit_usd: v,
       application_id: scope === "APPLICATION" ? target : null, agent_id: scope === "AGENT" ? target : null,
     });
-    if (error) return toast.error(error.message.includes("budgets_target_uniq") ? "That already has a budget" : error.message);
+    if (error) { toast.error(error.message.includes("budgets_target_uniq") ? "That already has a budget" : error.message);
     setLimit(""); setTarget(""); toast.success("Budget saved");
     qc.invalidateQueries({ queryKey: ["budgets", orgId] });
   };
   const remove = async (id: string) => {
     const { error } = await supabase.from("budgets").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["budgets", orgId] });
   };
 
