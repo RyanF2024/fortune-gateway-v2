@@ -7,4 +7,5 @@
 - [x] Tier routing policy (plan sets reasoning effort + baseline capabilities)
 - [x] Phase 3 Economics slice 1: live Economics Control Tower (spend, cost/success, attribution, waste w/ evidence, savings estimates)
 - [x] Phase 3: budgets (org/app/agent, 70/85/100% alerts, projection)
-- [ ] Phase 3 later: economic snapshots/time machine, simulator, FORTUNE platform revenue & margin, export/API
+- [x] Phase 3: past periods, what-if simulator, FORTUNE revenue & margin view
+- [x] Phase 3: CSV export + GET /api/public/v1/economics/summary
