@@ -28,3 +28,6 @@
 - `execution_events` is append-only (trigger blocks update/delete) — telemetry must never be rewritten.
 - Routing is deterministic (explicit registered model, else the org's managed default from `ensure_managed_runtime`); models whose provider lacks an adapter fail with PROVIDER_NOT_CONNECTED rather than being silently swapped.
 - Managed execution uses Lovable AI Gateway (`openai/gpt-6-astra`, Responses, streamed server-side) via `src/lib/runtime/gateway-adapter.server.ts`; provider output is normalized before reaching callers.
+- Runtime reliability is deterministic: per model up to 1+`max_retries` attempts on retryable failures (429/5xx/timeouts, exponential backoff), then caller-listed `fallback_models` in order; credit/denial/invalid-request failures are terminal. Every attempt is its own `ai_executions` row.
+- Rate limits are per API key (`api_keys.rate_limit_per_minute`, fixed 1-minute window via service-role `consume_rate_limit`) — keeps limits enforced in the database, not in worker memory.
+- Cancellation is a status write (`/v1/ai/tasks/{id}/cancel`); the running request polls task status and aborts — workers share no memory.
