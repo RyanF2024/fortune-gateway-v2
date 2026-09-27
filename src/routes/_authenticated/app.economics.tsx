@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
+import { BudgetsPanel } from "@/components/gateway/BudgetsPanel";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { useCurrentOrg } from "@/lib/registry";
@@ -73,6 +74,8 @@ function Economics() {
             <Metric label="saved by cache" value={fmtUsd(calc.k.cacheSaved)} note={`${calc.k.cacheHits} hits`} tone="verified" />
             <Metric label="platform fee" value={internal ? "$0" : fmtUsd(calc.k.managed * fee + calc.k.byok * fee)} note={internal ? "INTERNAL tenant · 0%" : `${(fee * 100).toFixed(1)}% of AI cost`} tone="runtime" />
           </div>
+
+          <BudgetsPanel orgId={orgId} canEdit={role === "ADMIN" || role === "ORG_OWNER" || role === "PLATFORM_OWNER"} className="mt-6" />
 
           <Panel title={`AI spend · last ${days} days`} className="mt-6">
             {calc.k.runs === 0 ? <p className="text-sm text-muted-foreground">No runs in this window yet. Send a request from the Developer page playground.</p> : (

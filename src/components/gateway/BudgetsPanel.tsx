@@ -5,7 +5,6 @@ import { Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { supabase } from "@/integrations/supabase/client";
 import { btnGhost, btnPrimary, inputCls } from "@/lib/registry";
 import { fmtUsd } from "@/lib/runtime-queries";
-import type { EcoTask } from "@/lib/economics";
 
 type Scope = "ORGANIZATION" | "APPLICATION" | "AGENT";
 
@@ -22,25 +21,26 @@ export function budgetStatus(spent: number, limit: number) {
   return { pct, projected, state, tone: tone as "blocked" | "attention" | "verified" };
 }
 
-export function BudgetsPanel({ orgId, tasks, canEdit, className }: { orgId: string; tasks: EcoTask[]; canEdit: boolean; className?: string }) {
+export function BudgetsPanel({ orgId, canEdit, className }: { orgId: string; canEdit: boolean; className?: string }) {
   const qc = useQueryClient();
   const [scope, setScope] = useState<Scope>("ORGANIZATION");
   const [target, setTarget] = useState("");
   const [limit, setLimit] = useState("");
   const q = useQuery({
-    queryKey: ["budgets", orgId], enabled: !!orgId,
+    queryKey: ["budgets", orgId], refetchInterval: 30000, enabled: !!orgId,
     queryFn: async () => {
-      const [b, a, g] = await Promise.all([
+      const from = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+      const [b, a, g, t] = await Promise.all([
         supabase.from("budgets").select("id, scope, application_id, agent_id, monthly_limit_usd, applications(name), agents(name)").eq("organization_id", orgId),
         supabase.from("applications").select("id, name").eq("organization_id", orgId),
         supabase.from("agents").select("id, name").eq("organization_id", orgId),
+        supabase.from("ai_tasks").select("cost_amount, application_id, agent_id").eq("organization_id", orgId).gte("created_at", from).limit(10000),
       ]);
       if (b.error) throw b.error;
-      return { budgets: b.data ?? [], apps: a.data ?? [], agents: g.data ?? [] };
+      return { budgets: b.data ?? [], apps: a.data ?? [], agents: g.data ?? [], month: t.data ?? [] };
     },
   });
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-  const month = tasks.filter((t) => new Date(t.created_at).getTime() >= monthStart);
+  const month = q.data?.month ?? [];
 
   const add = async () => {
     const v = Number(limit);
