@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { checkProviderHealth } from "@/lib/provider-health.functions";
 
 const LIVE_TYPES = ["OPENAI", "ANTHROPIC", "GOOGLE"];
-const healthTone = (h: string) => (h === "HEALTHY" ? "verified" : h === "DEGRADED" ? "attention" : h === "DOWN" ? "blocked" : "neutral");
+const healthTone = (h: string) => (h === "HEALTHY" ? "verified" : h === "DEGRADED" ? "attention" : h === "DOWN" ? "blocked" : "runtime") as "verified" | "attention" | "blocked" | "runtime";
 import { AppShell } from "@/components/gateway/AppShell";
 import { NoOrg, OrgPicker, ReadOnlyNote } from "@/components/gateway/OrgPicker";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -133,10 +133,20 @@ function ProvidersPage() {
                   <dt className="text-muted-foreground">connection</dt><dd>{p.connection_mode.replace("_", " ")}</dd>
                   <dt className="text-muted-foreground">credential</dt><dd>{p.connection_mode === "GATEWAY_MANAGED" ? "managed" : p.status === "CONFIGURED" || p.key_ref.startsWith("••") ? p.key_ref || "set" : "none"}</dd>
                   <dt className="text-muted-foreground">configured</dt><dd>{new Date(p.updated_at).toLocaleDateString()}</dd>
+                  <dt className="text-muted-foreground">live calls</dt><dd>{p.slug === "lovable-ai" || LIVE_TYPES.includes(p.provider_type) ? "supported" : "not yet"}</dd>
+                  <dt className="text-muted-foreground">health</dt>
+                  <dd><StatusCapsule tone={healthTone(p.health_status)}>{p.health_status}</StatusCapsule></dd>
+                  {p.health_checked_at && (<><dt className="text-muted-foreground">last check</dt><dd>{new Date(p.health_checked_at).toLocaleString()}{p.health_latency_ms != null ? ` · ${p.health_latency_ms}ms` : ""}</dd></>)}
+                </dl>
+                {(checkMsg[p.id] || p.health_error) && <p className="mt-2 font-mono text-[10px] text-muted-foreground">{checkMsg[p.id] ?? p.health_error}</p>}
+                <dl className="hidden">
                   <dt className="text-muted-foreground">models</dt><dd>{(p.models as unknown as { count: number }[])?.[0]?.count ?? 0}</dd>
                 </dl>
                 {canEdit && (
                   <div className="mt-3 flex flex-wrap gap-2">
+                    {isAdmin && (
+                      <button className={btnGhost} disabled={checking === p.id} onClick={() => check(p.id)}>{checking === p.id ? "Checking…" : "Check connection"}</button>
+                    )}
                     {isAdmin && p.connection_mode === "BYOK" && (
                       <button className={btnGhost} onClick={() => { setKeyFor(keyFor === p.id ? null : p.id); setSecret(""); }}>
                         {p.key_ref.startsWith("••") ? "Replace key" : "Set key"}
@@ -176,7 +186,7 @@ function ProvidersPage() {
             </div>
           </div>
           <Panel className="mt-4" title="Status">
-            <p className="text-sm text-muted-foreground">CONFIGURED means the connection details are saved. Live calls to providers start in phase 2 — nothing is sent to them yet.</p>
+            <p className="text-sm text-muted-foreground">OpenAI, Anthropic and Google providers with a stored key now serve live requests using your own key. "Check connection" confirms the key works and marks which of your registered models the provider actually offers. Other provider types are saved but can't serve requests yet.</p>
           </Panel>
         </>
       )}
