@@ -151,7 +151,7 @@ export async function runRequest(
   // Capability-aware routing: deterministic check against the registry tags.
   // Tier routing policy: the org's plan sets a default reasoning effort and baseline capabilities.
   const { data: orgRow } = await db.from("organisations").select("plan").eq("id", org).maybeSingle();
-  const { data: tier } = await db.from("billing_plans").select("code, default_reasoning_effort, required_capabilities").eq("code", (orgRow?.plan ?? "FREE").toUpperCase()).maybeSingle();
+  const { data: tier } = await db.from("billing_plans").select("code, default_reasoning_effort, required_capabilities, model_identifier").eq("code", (orgRow?.plan ?? "FREE").toUpperCase()).maybeSingle();
   if (effortRaw === undefined && tier && REASONING_EFFORTS.includes(tier.default_reasoning_effort as ReasoningEffort))
     reasoningEffort = tier.default_reasoning_effort as ReasoningEffort;
   const required = Array.from(new Set([...(tier?.required_capabilities ?? []), ...(parsed.required_capabilities ?? [])].map((c) => c.toLowerCase())));
@@ -162,6 +162,19 @@ export async function runRequest(
   let primary: ModelRow | undefined = (models ?? []).find((m) => m.id === managedRow.model_id);
   let rule = "default_managed";
   let reason = "No explicit model requested; using the managed default model.";
+  // Tier model: route to the plan's built-in model, registering it for this org on first use.
+  if (tier?.model_identifier && (!parsed.model || parsed.model === "auto") && primary?.model_identifier !== tier.model_identifier) {
+    let tm = (models ?? []).find((m) => m.model_identifier === tier.model_identifier && m.provider_id === managedRow.provider_id);
+    if (!tm) {
+      const { data: ins } = await db.from("models").insert({
+        organization_id: org, provider_id: managedRow.provider_id, name: `${tier.model_identifier} (${tier.code} tier)`,
+        model_identifier: tier.model_identifier, capabilities: Array.from(new Set(["text", ...(tier.required_capabilities ?? [])])),
+        metadata: { managed: true, tier: tier.code, pricing: "unset" },
+      }).select("id, name, model_identifier, status, provider_id, input_cost_per_unit, output_cost_per_unit, capabilities").single();
+      if (ins) { tm = ins as ModelRow; models?.push(tm); }
+    }
+    if (tm) { primary = tm; rule = "tier_model"; reason = `Tier ${tier.code} routes to its built-in model ${tier.model_identifier}.`; }
+  }
   if (parsed.model && parsed.model !== "auto") {
     const match = findModel(parsed.model);
     if (!match) return err(400, "MODEL_NOT_FOUND", `Model '${parsed.model}' is not registered and active in this organisation.`);
