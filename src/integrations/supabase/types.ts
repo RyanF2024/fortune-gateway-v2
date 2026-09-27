@@ -14,6 +14,59 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_events: {
+        Row: {
+          action: string
+          actor_type: string
+          actor_user_id: string | null
+          correlation_id: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          metadata: Json
+          new_state: Json | null
+          organization_id: string | null
+          previous_state: Json | null
+        }
+        Insert: {
+          action: string
+          actor_type?: string
+          actor_user_id?: string | null
+          correlation_id?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          metadata?: Json
+          new_state?: Json | null
+          organization_id?: string | null
+          previous_state?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_type?: string
+          actor_user_id?: string | null
+          correlation_id?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          metadata?: Json
+          new_state?: Json | null
+          organization_id?: string | null
+          previous_state?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deployment_events: {
         Row: {
           created_at: string
@@ -178,28 +231,114 @@ export type Database = {
       }
       organisations: {
         Row: {
+          billing_mode: Database["public"]["Enums"]["billing_mode"]
           created_at: string
           environment: string
           id: string
           name: string
+          organization_type: Database["public"]["Enums"]["org_type"]
+          plan: string
+          platform_fee_rate: number
           region: string
+          slug: string | null
+          status: Database["public"]["Enums"]["org_status"]
+          updated_at: string
           user_id: string
         }
         Insert: {
+          billing_mode?: Database["public"]["Enums"]["billing_mode"]
           created_at?: string
           environment?: string
           id?: string
           name: string
+          organization_type?: Database["public"]["Enums"]["org_type"]
+          plan?: string
+          platform_fee_rate?: number
           region?: string
+          slug?: string | null
+          status?: Database["public"]["Enums"]["org_status"]
+          updated_at?: string
           user_id?: string
         }
         Update: {
+          billing_mode?: Database["public"]["Enums"]["billing_mode"]
           created_at?: string
           environment?: string
           id?: string
           name?: string
+          organization_type?: Database["public"]["Enums"]["org_type"]
+          plan?: string
+          platform_fee_rate?: number
           region?: string
+          slug?: string | null
+          status?: Database["public"]["Enums"]["org_status"]
+          updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      organization_members: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["member_role"]
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -330,6 +469,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_org_member: {
+        Args: {
+          _email: string
+          _org: string
+          _role: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: string
+      }
       admin_exists: { Args: never; Returns: boolean }
       admin_list_sessions: {
         Args: never
@@ -359,6 +506,10 @@ export type Database = {
         Returns: undefined
       }
       claim_first_admin: { Args: never; Returns: boolean }
+      has_org_role: {
+        Args: { _min: Database["public"]["Enums"]["member_role"]; _org: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -366,10 +517,69 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_org_member: { Args: { _org: string }; Returns: boolean }
+      org_members_with_profiles: {
+        Args: { _org: string }
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["member_role"]
+          status: string
+          user_id: string
+        }[]
+      }
+      org_role: {
+        Args: { _org: string }
+        Returns: Database["public"]["Enums"]["member_role"]
+      }
+      remove_org_member: { Args: { _member: string }; Returns: undefined }
       rerun_deployment: { Args: { _id: string }; Returns: undefined }
+      role_rank: {
+        Args: { _r: Database["public"]["Enums"]["member_role"] }
+        Returns: number
+      }
+      set_member_role: {
+        Args: {
+          _member: string
+          _role: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: undefined
+      }
+      shares_org_with: { Args: { _user: string }; Returns: boolean }
+      write_audit: {
+        Args: {
+          _action: string
+          _eid: string
+          _etype: string
+          _meta?: Json
+          _new: Json
+          _org: string
+          _prev: Json
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
+      billing_mode:
+        | "INTERNAL"
+        | "FREE"
+        | "SUBSCRIPTION"
+        | "USAGE"
+        | "HYBRID"
+        | "ENTERPRISE"
+        | "SUSPENDED"
+      member_role:
+        | "PLATFORM_OWNER"
+        | "ORG_OWNER"
+        | "ADMIN"
+        | "DEVELOPER"
+        | "OPERATOR"
+        | "VIEWER"
+      org_status: "ACTIVE" | "SUSPENDED" | "ARCHIVED"
+      org_type: "INTERNAL" | "CUSTOMER"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -498,6 +708,25 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
+      billing_mode: [
+        "INTERNAL",
+        "FREE",
+        "SUBSCRIPTION",
+        "USAGE",
+        "HYBRID",
+        "ENTERPRISE",
+        "SUSPENDED",
+      ],
+      member_role: [
+        "PLATFORM_OWNER",
+        "ORG_OWNER",
+        "ADMIN",
+        "DEVELOPER",
+        "OPERATOR",
+        "VIEWER",
+      ],
+      org_status: ["ACTIVE", "SUSPENDED", "ARCHIVED"],
+      org_type: ["INTERNAL", "CUSTOMER"],
     },
   },
 } as const

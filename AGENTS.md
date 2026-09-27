@@ -8,3 +8,11 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+
+- Tenant boundary is `organisations`; access is decided by `organization_members` via `is_org_member` / `has_org_role` SQL helpers — never by a frontend-supplied org id.
+- Membership changes go only through security-definer RPCs (`add_org_member`, `set_member_role`, `remove_org_member`); the table has no client write grants, so role rules live in one place.
+- `audit_events` is written only by triggers/`write_audit` (not executable by clients) — keeps the audit trail uneditable.
+- Tenant type, billing mode, plan, status and platform fee are forced by the `organisations_guard` trigger; only platform admins can change them — no special-case FORTUNE code in the frontend.
+- Platform admins (`user_roles.admin`) are auto-joined to the INTERNAL tenant as PLATFORM_OWNER.

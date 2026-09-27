@@ -37,6 +37,14 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     ],
   },
   {
+    group: "organisation",
+    items: [
+      { label: "Team & roles", to: "/app/team" },
+      { label: "Audit log", to: "/app/audit" },
+      { label: "Profile", to: "/app/profile" },
+    ],
+  },
+  {
     group: "admin",
     items: [{ label: "Admin", to: "/app/admin" }],
   },
