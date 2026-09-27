@@ -2202,6 +2202,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin_economics: { Args: { _days: number }; Returns: Json }
       admin_exists: { Args: never; Returns: boolean }
       admin_list_organisations: {
         Args: never

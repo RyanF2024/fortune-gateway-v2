@@ -169,6 +169,13 @@
       "when": 1790533264357,
       "tag": "0023_economics_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1790534038137,
+      "tag": "0024_admin_economics",
+      "breakpoints": true
     }
   ]
 }
