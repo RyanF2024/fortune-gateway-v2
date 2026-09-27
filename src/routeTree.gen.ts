@@ -21,13 +21,16 @@ import { Route as ApiTroubleshootRouteImport } from './routes/api/troubleshoot'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/app.admin'
 import { Route as AuthenticatedAppAssureRouteImport } from './routes/_authenticated/app.assure'
+import { Route as AuthenticatedAppAuditRouteImport } from './routes/_authenticated/app.audit'
 import { Route as AuthenticatedAppDeployRouteImport } from './routes/_authenticated/app.deploy'
 import { Route as AuthenticatedAppEconomicsRouteImport } from './routes/_authenticated/app.economics'
 import { Route as AuthenticatedAppFabricRouteImport } from './routes/_authenticated/app.fabric'
 import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authenticated/app.governance'
 import { Route as AuthenticatedAppImproveRouteImport } from './routes/_authenticated/app.improve'
+import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
 import { Route as AuthenticatedAppRuntimeRouteImport } from './routes/_authenticated/app.runtime'
 import { Route as AuthenticatedAppSetupRouteImport } from './routes/_authenticated/app.setup'
+import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
 import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_authenticated/app.troubleshoot'
 import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authenticated/app.admin.index'
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
@@ -95,6 +98,11 @@ const AuthenticatedAppAssureRoute = AuthenticatedAppAssureRouteImport.update({
   path: '/assure',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppAuditRoute = AuthenticatedAppAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppDeployRoute = AuthenticatedAppDeployRouteImport.update({
   id: '/deploy',
   path: '/deploy',
@@ -122,6 +130,11 @@ const AuthenticatedAppImproveRoute = AuthenticatedAppImproveRouteImport.update({
   path: '/improve',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppRuntimeRoute = AuthenticatedAppRuntimeRouteImport.update({
   id: '/runtime',
   path: '/runtime',
@@ -130,6 +143,11 @@ const AuthenticatedAppRuntimeRoute = AuthenticatedAppRuntimeRouteImport.update({
 const AuthenticatedAppSetupRoute = AuthenticatedAppSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppTeamRoute = AuthenticatedAppTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppTroubleshootRoute =
@@ -186,13 +204,16 @@ export interface FileRoutesByFullPath {
   '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/app/assure': typeof AuthenticatedAppAssureRoute
+  '/app/audit': typeof AuthenticatedAppAuditRoute
   '/app/deploy': typeof AuthenticatedAppDeployRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/app/setup': typeof AuthenticatedAppSetupRoute
+  '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
@@ -211,13 +232,16 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
+  '/app/audit': typeof AuthenticatedAppAuditRoute
   '/app/deploy': typeof AuthenticatedAppDeployRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/app/setup': typeof AuthenticatedAppSetupRoute
+  '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
@@ -240,13 +264,16 @@ export interface FileRoutesById {
   '/api/troubleshoot': typeof ApiTroubleshootRoute
   '/_authenticated/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
+  '/_authenticated/app/audit': typeof AuthenticatedAppAuditRoute
   '/_authenticated/app/deploy': typeof AuthenticatedAppDeployRoute
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/_authenticated/app/fabric': typeof AuthenticatedAppFabricRoute
   '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/_authenticated/app/improve': typeof AuthenticatedAppImproveRoute
+  '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/_authenticated/app/setup': typeof AuthenticatedAppSetupRoute
+  '/_authenticated/app/team': typeof AuthenticatedAppTeamRoute
   '/_authenticated/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
@@ -269,13 +296,16 @@ export interface FileRouteTypes {
     | '/api/troubleshoot'
     | '/app/admin'
     | '/app/assure'
+    | '/app/audit'
     | '/app/deploy'
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
     | '/app/improve'
+    | '/app/profile'
     | '/app/runtime'
     | '/app/setup'
+    | '/app/team'
     | '/app/troubleshoot'
     | '/app/'
     | '/app/admin/issues'
@@ -294,13 +324,16 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/api/troubleshoot'
     | '/app/assure'
+    | '/app/audit'
     | '/app/deploy'
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
     | '/app/improve'
+    | '/app/profile'
     | '/app/runtime'
     | '/app/setup'
+    | '/app/team'
     | '/app/troubleshoot'
     | '/app'
     | '/app/admin/issues'
@@ -322,13 +355,16 @@ export interface FileRouteTypes {
     | '/api/troubleshoot'
     | '/_authenticated/app/admin'
     | '/_authenticated/app/assure'
+    | '/_authenticated/app/audit'
     | '/_authenticated/app/deploy'
     | '/_authenticated/app/economics'
     | '/_authenticated/app/fabric'
     | '/_authenticated/app/governance'
     | '/_authenticated/app/improve'
+    | '/_authenticated/app/profile'
     | '/_authenticated/app/runtime'
     | '/_authenticated/app/setup'
+    | '/_authenticated/app/team'
     | '/_authenticated/app/troubleshoot'
     | '/_authenticated/app/'
     | '/_authenticated/app/admin/issues'
@@ -436,6 +472,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAssureRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/audit': {
+      id: '/_authenticated/app/audit'
+      path: '/audit'
+      fullPath: '/app/audit'
+      preLoaderRoute: typeof AuthenticatedAppAuditRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/deploy': {
       id: '/_authenticated/app/deploy'
       path: '/deploy'
@@ -471,6 +514,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppImproveRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/profile': {
+      id: '/_authenticated/app/profile'
+      path: '/profile'
+      fullPath: '/app/profile'
+      preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/runtime': {
       id: '/_authenticated/app/runtime'
       path: '/runtime'
@@ -483,6 +533,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/app/setup'
       preLoaderRoute: typeof AuthenticatedAppSetupRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/team': {
+      id: '/_authenticated/app/team'
+      path: '/team'
+      fullPath: '/app/team'
+      preLoaderRoute: typeof AuthenticatedAppTeamRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/troubleshoot': {
@@ -559,13 +616,16 @@ const AuthenticatedAppAdminRouteWithChildren =
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRouteWithChildren
   AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
+  AuthenticatedAppAuditRoute: typeof AuthenticatedAppAuditRoute
   AuthenticatedAppDeployRoute: typeof AuthenticatedAppDeployRoute
   AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
   AuthenticatedAppFabricRoute: typeof AuthenticatedAppFabricRoute
   AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
   AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRoute
+  AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppRuntimeRoute: typeof AuthenticatedAppRuntimeRoute
   AuthenticatedAppSetupRoute: typeof AuthenticatedAppSetupRoute
+  AuthenticatedAppTeamRoute: typeof AuthenticatedAppTeamRoute
   AuthenticatedAppTroubleshootRoute: typeof AuthenticatedAppTroubleshootRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppDeploymentsIdRoute: typeof AuthenticatedAppDeploymentsIdRoute
@@ -575,13 +635,16 @@ interface AuthenticatedAppRouteChildren {
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAdminRoute: AuthenticatedAppAdminRouteWithChildren,
   AuthenticatedAppAssureRoute: AuthenticatedAppAssureRoute,
+  AuthenticatedAppAuditRoute: AuthenticatedAppAuditRoute,
   AuthenticatedAppDeployRoute: AuthenticatedAppDeployRoute,
   AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
   AuthenticatedAppFabricRoute: AuthenticatedAppFabricRoute,
   AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
   AuthenticatedAppImproveRoute: AuthenticatedAppImproveRoute,
+  AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppRuntimeRoute: AuthenticatedAppRuntimeRoute,
   AuthenticatedAppSetupRoute: AuthenticatedAppSetupRoute,
+  AuthenticatedAppTeamRoute: AuthenticatedAppTeamRoute,
   AuthenticatedAppTroubleshootRoute: AuthenticatedAppTroubleshootRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppDeploymentsIdRoute: AuthenticatedAppDeploymentsIdRoute,
