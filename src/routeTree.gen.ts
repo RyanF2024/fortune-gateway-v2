@@ -38,6 +38,7 @@ import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_authenticated/app.troubleshoot'
 import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authenticated/app.admin.index'
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
+import { Route as AuthenticatedAppAdminPlatformRouteImport } from './routes/_authenticated/app.admin.platform'
 import { Route as AuthenticatedAppAdminSessionsRouteImport } from './routes/_authenticated/app.admin.sessions'
 import { Route as AuthenticatedAppAdminSignupsRouteImport } from './routes/_authenticated/app.admin.signups'
 import { Route as AuthenticatedAppAgentsIndexRouteImport } from './routes/_authenticated/app.agents.index'
@@ -198,6 +199,12 @@ const AuthenticatedAppAdminIssuesRoute =
     path: '/issues',
     getParentRoute: () => AuthenticatedAppAdminRoute,
   } as any)
+const AuthenticatedAppAdminPlatformRoute =
+  AuthenticatedAppAdminPlatformRouteImport.update({
+    id: '/platform',
+    path: '/platform',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
 const AuthenticatedAppAdminSessionsRoute =
   AuthenticatedAppAdminSessionsRouteImport.update({
     id: '/sessions',
@@ -275,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
   '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
@@ -311,6 +319,7 @@ export interface FileRoutesByTo {
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
   '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
@@ -351,6 +360,7 @@ export interface FileRoutesById {
   '/_authenticated/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/_authenticated/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/_authenticated/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/_authenticated/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
   '/_authenticated/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/app/troubleshoot'
     | '/app/'
     | '/app/admin/issues'
+    | '/app/admin/platform'
     | '/app/admin/sessions'
     | '/app/admin/signups'
     | '/app/agents/$id'
@@ -427,6 +438,7 @@ export interface FileRouteTypes {
     | '/app/troubleshoot'
     | '/app'
     | '/app/admin/issues'
+    | '/app/admin/platform'
     | '/app/admin/sessions'
     | '/app/admin/signups'
     | '/app/agents/$id'
@@ -466,6 +478,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/troubleshoot'
     | '/_authenticated/app/'
     | '/_authenticated/app/admin/issues'
+    | '/_authenticated/app/admin/platform'
     | '/_authenticated/app/admin/sessions'
     | '/_authenticated/app/admin/signups'
     | '/_authenticated/app/agents/$id'
@@ -693,6 +706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminIssuesRouteImport
       parentRoute: typeof AuthenticatedAppAdminRoute
     }
+    '/_authenticated/app/admin/platform': {
+      id: '/_authenticated/app/admin/platform'
+      path: '/platform'
+      fullPath: '/app/admin/platform'
+      preLoaderRoute: typeof AuthenticatedAppAdminPlatformRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
     '/_authenticated/app/admin/sessions': {
       id: '/_authenticated/app/admin/sessions'
       path: '/sessions'
@@ -754,6 +774,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppAdminRouteChildren {
   AuthenticatedAppAdminIssuesRoute: typeof AuthenticatedAppAdminIssuesRoute
+  AuthenticatedAppAdminPlatformRoute: typeof AuthenticatedAppAdminPlatformRoute
   AuthenticatedAppAdminSessionsRoute: typeof AuthenticatedAppAdminSessionsRoute
   AuthenticatedAppAdminSignupsRoute: typeof AuthenticatedAppAdminSignupsRoute
   AuthenticatedAppAdminIndexRoute: typeof AuthenticatedAppAdminIndexRoute
@@ -761,6 +782,7 @@ interface AuthenticatedAppAdminRouteChildren {
 
 const AuthenticatedAppAdminRouteChildren: AuthenticatedAppAdminRouteChildren = {
   AuthenticatedAppAdminIssuesRoute: AuthenticatedAppAdminIssuesRoute,
+  AuthenticatedAppAdminPlatformRoute: AuthenticatedAppAdminPlatformRoute,
   AuthenticatedAppAdminSessionsRoute: AuthenticatedAppAdminSessionsRoute,
   AuthenticatedAppAdminSignupsRoute: AuthenticatedAppAdminSignupsRoute,
   AuthenticatedAppAdminIndexRoute: AuthenticatedAppAdminIndexRoute,
