@@ -19,7 +19,7 @@ export type Diagnosis = { id: string; rule: string; severity: "info" | "warn" | 
 
 export type VStat = { runs: number; ok: number; failed: number; cost: number; latSum: number; latN: number; lat: number[]; inTok: number; outTok: number; cacheHits: number; up: number; down: number };
 
-const vid = (t: ImpTask) => (t.metadata?.agent_version_id as string | undefined) ?? null;
+const vid = (t: ImpTask) => (t.metadata?.['agent_version_id'] as string | undefined) ?? null;
 const FAILED = new Set(["FAILED", "TIMEOUT"]);
 const SLOW_MS = 15000;
 
@@ -31,7 +31,7 @@ export function versionStats(tasks: ImpTask[], fb: ImpFeedback[]) {
     const s = get(id); s.runs++;
     if (t.status === "COMPLETED") s.ok++; if (FAILED.has(t.status)) s.failed++;
     s.cost += Number(t.cost_amount || 0); s.inTok += t.input_tokens || 0; s.outTok += t.output_tokens || 0;
-    if (t.metadata?.cache_hit) s.cacheHits++;
+    if (t.metadata?.['cache_hit']) s.cacheHits++;
     if (t.latency_ms != null && t.status === "COMPLETED") { s.latSum += t.latency_ms; s.latN++; s.lat.push(t.latency_ms); }
   }
   for (const f of fb) { if (!f.agent_version_id) continue; const s = get(f.agent_version_id); f.rating > 0 ? s.up++ : s.down++; }
