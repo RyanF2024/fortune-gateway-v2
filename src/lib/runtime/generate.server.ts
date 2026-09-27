@@ -163,6 +163,8 @@ export async function runRequest(
   const { data: tier } = await db.from("billing_plans").select("code, default_reasoning_effort, required_capabilities, model_identifier, input_cost_per_1m, output_cost_per_1m").eq("code", (orgRow?.plan ?? "FREE").toUpperCase()).maybeSingle();
   if (effortRaw === undefined && tier && REASONING_EFFORTS.includes(tier.default_reasoning_effort as ReasoningEffort))
     reasoningEffort = tier.default_reasoning_effort as ReasoningEffort;
+  if (effortRaw === undefined && ver?.reasoning_effort && REASONING_EFFORTS.includes(ver.reasoning_effort as ReasoningEffort))
+    reasoningEffort = ver.reasoning_effort as ReasoningEffort;
   const required = Array.from(new Set([...(tier?.required_capabilities ?? []), ...(parsed.required_capabilities ?? [])].map((c) => c.toLowerCase())));
   const missingCaps = (m: ModelRow) => required.filter((c) => !((m as any).capabilities ?? []).map((x: string) => x.toLowerCase()).includes(c));
   const capErr = (label: string, m: ModelRow) =>
@@ -253,7 +255,7 @@ export async function runRequest(
     organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, api_key_id: key.key_id,
     environment: key.environment as any, input_snapshot: parsed.input as any, requested_model: parsed.model ?? "auto",
     requested_provider: parsed.provider ?? "auto", idempotency_key: parsed.idempotency_key ?? null, trace_id: traceId, request_mode: mode,
-    metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default" } as any, status: "ROUTING", started_at: new Date().toISOString(),
+    metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default", ...(ver ? { agent_version_id: ver.id, agent_version: ver.version_number } : {}) } as any, status: "ROUTING", started_at: new Date().toISOString(),
   }).select("id").single();
   if (taskErr || !task) {
     console.error("[runtime] task insert failed", traceId, taskErr);
@@ -279,7 +281,7 @@ export async function runRequest(
   emit("TASK_CREATED", { request_mode: mode });
   emit("AUTHENTICATED", { key_id: key.key_id, environment: key.environment });
   emit("APPLICATION_RESOLVED", { application: app.slug });
-  if (agent) emit("AGENT_RESOLVED", { agent: agent.slug });
+  if (agent) emit("AGENT_RESOLVED", { agent: agent.slug, version: ver?.version_number ?? null });
 
   const finishFailed = async (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Promise<RunOutcome> => {
     emit(code === "CANCELLED" ? "TASK_CANCELLED" : "EXECUTION_FAILED", { code, message, ...extra });
@@ -302,7 +304,7 @@ export async function runRequest(
   sink("routing.completed", { rule, model: primary.model_identifier, fallback_models: fallbacks.map((f) => f.model_identifier) });
 
   // Cache: exact-match reuse of an earlier answer for the same app + model + input + options.
-  const cKey = cacheCfg ? await cacheKey(app.id, primary.id, parsed.input, parsed.options) : null;
+  const cKey = cacheCfg ? await cacheKey(app.id, primary.id, modelInput, parsed.options) : null;
   if (cacheCfg && cKey) {
     const hit = await readCache(db, org, cKey);
     const primaryProvider = provById.get(primary.provider_id);
@@ -386,12 +388,12 @@ export async function runRequest(
       const deltaFn = (t: string) => { sentDelta = true; onDelta?.(t); };
       let result: AdapterResult;
       if (provider.slug === "lovable-ai") {
-        result = await runManagedAdapter(model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, deltaFn,
+        result = await runManagedAdapter(model.model_identifier, modelInput, ctrl.signal, deltaFn,
           toolDefs.length ? { defs: toolDefs, choice: parsed.tool_choice ?? "auto" } : undefined, reasoningEffort);
       } else {
         const { data: secret } = await db.rpc("get_provider_secret", { _provider: provider.id });
         result = secret && isByokType(provider.provider_type)
-          ? await runByokAdapter(provider.provider_type, secret, model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, deltaFn)
+          ? await runByokAdapter(provider.provider_type, secret, model.model_identifier, modelInput, ctrl.signal, deltaFn)
           : { ok: false, status: 422, code: "PROVIDER_NOT_CONNECTED", message: "This provider has no stored key.", retryable: false };
       }
       clearTimeout(timer); clearInterval(poll); request.signal.removeEventListener("abort", onAbort);
