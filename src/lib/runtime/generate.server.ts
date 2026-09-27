@@ -1,5 +1,5 @@
 // Runtime core: Rules -> Resolve -> Execute -> Observe -> Record.
-// No AI decides routing; every step is deterministic and recorded.
+// No AI decides routing; every step (retries and fallback included) is deterministic and recorded.
 import { z } from "zod";
 import { runManagedAdapter, type GatewayMessage } from "./gateway-adapter.server";
 
@@ -12,27 +12,43 @@ const RequestSchema = z.object({
     .max(100),
   options: z.record(z.string(), z.unknown()).optional(),
   model: z.string().max(200).optional(),
+  fallback_models: z.array(z.string().min(1).max(200)).max(3).optional(),
   provider: z.string().max(200).optional(),
   routing_policy: z.string().max(100).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
   idempotency_key: z.string().min(1).max(200).optional(),
 });
+type Parsed = z.infer<typeof RequestSchema>;
 
-const TIMEOUT_MS = 90_000;
+const DEFAULT_TIMEOUT_MS = 90_000;
+const MIN_TIMEOUT_MS = 5_000;
+const MAX_TIMEOUT_MS = 120_000;
+const DEFAULT_RETRIES = 2;
+const MAX_RETRIES = 3;
+const APPLIED_OPTIONS = new Set(["timeout_ms", "max_retries"]);
+const TERMINAL = ["COMPLETED", "FAILED", "TIMEOUT", "CANCELLED"];
 
-function errorResponse(status: number, code: string, message: string, traceId: string, taskId?: string) {
-  return Response.json(
-    { object: "error", error: { code, message }, ...(taskId ? { id: taskId } : {}), trace_id: traceId },
-    { status, headers: { "X-Trace-Id": traceId } },
-  );
+// Error catalogue: every code the runtime returns, with whether a caller may retry it.
+const RETRYABLE = new Set([
+  "RATE_LIMITED", "PROVIDER_RATE_LIMITED", "PROVIDER_ERROR", "PROVIDER_UNREACHABLE",
+  "PROVIDER_STREAM_INTERRUPTED", "TIMEOUT", "AUTH_UNAVAILABLE", "INTERNAL_ERROR", "IDEMPOTENCY_IN_PROGRESS",
+]);
+
+export function errorBody(code: string, message: string, traceId: string, taskId?: string) {
+  return { object: "error", error: { code, message, retryable: RETRYABLE.has(code) }, ...(taskId ? { id: taskId } : {}), trace_id: traceId };
 }
+export function errorResponse(status: number, code: string, message: string, traceId: string, taskId?: string, headers: Record<string, string> = {}) {
+  return Response.json(errorBody(code, message, traceId, taskId), { status, headers: { "X-Trace-Id": traceId, ...headers } });
+}
+
+export const newTraceId = () => `trace_${crypto.randomUUID().replace(/-/g, "")}`;
 
 async function sha256(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function taskToResponse(t: any, model: any, provider: any) {
+export function taskToResponse(t: any, model: any, provider: any) {
   return {
     id: t.id,
     object: "ai.response",
@@ -43,90 +59,171 @@ function taskToResponse(t: any, model: any, provider: any) {
     usage: { input_tokens: t.input_tokens, output_tokens: t.output_tokens, total_tokens: t.total_tokens },
     cost: { amount: Number(t.cost_amount), currency: "USD" },
     latency_ms: t.latency_ms,
+    ...(t.error_code ? { error: { code: t.error_code, message: t.error_message, retryable: RETRYABLE.has(t.error_code) } } : {}),
     trace_id: t.trace_id,
   };
 }
 
-export async function handleGenerate(request: Request): Promise<Response> {
-  const traceId = `trace_${crypto.randomUUID().replace(/-/g, "")}`;
-  const started = Date.now();
-  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+async function getDb() {
+  return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+}
+type Db = Awaited<ReturnType<typeof getDb>>;
 
-  // 1. Authenticate
+export type AuthedKey = { key_id: string; organization_id: string; application_id: string | null; environment: string };
+
+/** Authenticate the API key and apply its per-minute rate limit. */
+export async function authenticate(request: Request, traceId: string): Promise<{ db: Db; key: AuthedKey; rateHeaders: Record<string, string> } | Response> {
+  const db = await getDb();
   const auth = request.headers.get("authorization") ?? "";
   const raw = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
   if (!raw) return errorResponse(401, "UNAUTHENTICATED", "Missing API key. Send Authorization: Bearer <key>.", traceId);
   const { data: keyRows, error: keyErr } = await db.rpc("verify_api_key", { _raw: raw });
   if (keyErr) {
-    console.error("[ai/generate] verify_api_key failed", traceId, keyErr);
+    console.error("[runtime] verify_api_key failed", traceId, keyErr);
     return errorResponse(503, "AUTH_UNAVAILABLE", "Could not verify the API key right now. Try again shortly.", traceId);
   }
-  const key = keyRows?.[0];
+  const key = keyRows?.[0] as AuthedKey | undefined;
   if (!key) return errorResponse(401, "UNAUTHENTICATED", "Invalid, revoked or expired API key.", traceId);
 
-  // 2. Validate
+  const { data: rl, error: rlErr } = await db.rpc("consume_rate_limit", { _key: key.key_id });
+  const r = rl?.[0];
+  if (rlErr || !r) {
+    console.error("[runtime] consume_rate_limit failed", traceId, rlErr);
+    return errorResponse(503, "AUTH_UNAVAILABLE", "Could not check the rate limit right now. Try again shortly.", traceId);
+  }
+  const resetSec = Math.max(1, Math.ceil((new Date(r.reset_at).getTime() - Date.now()) / 1000));
+  const rateHeaders = { "X-RateLimit-Limit": String(r.limit_per_minute), "X-RateLimit-Remaining": String(r.remaining), "X-RateLimit-Reset": String(resetSec) };
+  if (!r.allowed) {
+    return errorResponse(429, "RATE_LIMITED", `This API key allows ${r.limit_per_minute} requests per minute. Retry in ${resetSec}s.`, traceId, undefined, { ...rateHeaders, "Retry-After": String(resetSec) });
+  }
+  return { db, key, rateHeaders };
+}
+
+type Sink = (event: string, data: Record<string, unknown>) => void;
+export type RunOutcome =
+  | { kind: "response"; response: Response }
+  | { kind: "replay"; body: Record<string, unknown>; traceId: string }
+  | { kind: "done"; status: number; body: Record<string, unknown>; traceId: string };
+
+/**
+ * Full request path shared by /generate (sync) and /stream (SSE).
+ * `sink` receives progress events; `onDelta` receives output text as it arrives.
+ */
+export async function runRequest(
+  request: Request,
+  mode: "sync" | "stream",
+  sink: Sink = () => {},
+  onDelta?: (text: string) => void,
+): Promise<RunOutcome> {
+  const traceId = newTraceId();
+  const started = Date.now();
+  const authed = await authenticate(request, traceId);
+  if (authed instanceof Response) return { kind: "response", response: authed };
+  const { db, key, rateHeaders } = authed;
+  const err = (status: number, code: string, message: string, taskId?: string): RunOutcome =>
+    ({ kind: "response", response: errorResponse(status, code, message, traceId, taskId, rateHeaders) });
+
+  // Validate
   let bodyText: string;
-  let parsed: z.infer<typeof RequestSchema>;
+  let parsed: Parsed;
   try {
     bodyText = await request.text();
     const r = RequestSchema.safeParse(JSON.parse(bodyText));
-    if (!r.success) return errorResponse(400, "INVALID_REQUEST", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "), traceId);
+    if (!r.success) return err(400, "INVALID_REQUEST", r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
     parsed = r.data;
   } catch {
-    return errorResponse(400, "INVALID_REQUEST", "Body must be valid JSON.", traceId);
+    return err(400, "INVALID_REQUEST", "Body must be valid JSON.");
   }
-  const org = key.organization_id as string;
+  const opts = parsed.options ?? {};
+  const timeoutMs = opts["timeout_ms"] === undefined ? DEFAULT_TIMEOUT_MS : Number(opts["timeout_ms"]);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < MIN_TIMEOUT_MS || timeoutMs > MAX_TIMEOUT_MS)
+    return err(400, "INVALID_REQUEST", `options.timeout_ms must be an integer between ${MIN_TIMEOUT_MS} and ${MAX_TIMEOUT_MS}.`);
+  const maxRetries = opts["max_retries"] === undefined ? DEFAULT_RETRIES : Number(opts["max_retries"]);
+  if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > MAX_RETRIES)
+    return err(400, "INVALID_REQUEST", `options.max_retries must be an integer between 0 and ${MAX_RETRIES}.`);
+  const org = key.organization_id;
 
-  // 3. Resolve application (key scope + environment isolation)
+  // Resolve application (key scope + environment isolation)
   const { data: app } = await db.from("applications").select("id, slug, status, environment").eq("organization_id", org).eq("slug", parsed.application).maybeSingle();
-  if (!app) return errorResponse(404, "APPLICATION_NOT_FOUND", `No application '${parsed.application}' in this organisation.`, traceId);
-  if (key.application_id && key.application_id !== app.id) return errorResponse(403, "KEY_SCOPE_VIOLATION", "This API key is scoped to a different application.", traceId);
-  if (app.environment !== key.environment) return errorResponse(403, "ENVIRONMENT_MISMATCH", `Key environment ${key.environment} cannot call a ${app.environment} application.`, traceId);
-  if (app.status !== "ACTIVE") return errorResponse(403, "APPLICATION_INACTIVE", `Application is ${app.status}.`, traceId);
+  if (!app) return err(404, "APPLICATION_NOT_FOUND", `No application '${parsed.application}' in this organisation.`);
+  if (key.application_id && key.application_id !== app.id) return err(403, "KEY_SCOPE_VIOLATION", "This API key is scoped to a different application.");
+  if (app.environment !== key.environment) return err(403, "ENVIRONMENT_MISMATCH", `Key environment ${key.environment} cannot call a ${app.environment} application.`);
+  if (app.status !== "ACTIVE") return err(403, "APPLICATION_INACTIVE", `Application is ${app.status}.`);
 
-  // 4. Resolve agent
+  // Resolve agent
   let agent: { id: string; slug: string; status: string } | null = null;
   if (parsed.agent) {
     const { data } = await db.from("agents").select("id, slug, status").eq("application_id", app.id).eq("slug", parsed.agent).maybeSingle();
-    if (!data) return errorResponse(404, "AGENT_NOT_FOUND", `No agent '${parsed.agent}' in application '${app.slug}'.`, traceId);
-    if (data.status === "PAUSED" || data.status === "ARCHIVED") return errorResponse(403, "AGENT_INACTIVE", `Agent is ${data.status}.`, traceId);
+    if (!data) return err(404, "AGENT_NOT_FOUND", `No agent '${parsed.agent}' in application '${app.slug}'.`);
+    if (data.status === "PAUSED" || data.status === "ARCHIVED") return err(403, "AGENT_INACTIVE", `Agent is ${data.status}.`);
     agent = data;
   }
 
-  // 5. Idempotency
+  // Idempotency
   const requestHash = await sha256(bodyText);
   if (parsed.idempotency_key) {
     const { data: prior } = await db.from("idempotency_keys").select("request_hash, task_id").eq("organization_id", org).eq("idempotency_key", parsed.idempotency_key).maybeSingle();
     if (prior) {
-      if (prior.request_hash !== requestHash) return errorResponse(409, "IDEMPOTENCY_CONFLICT", "This idempotency key was used with a different request body.", traceId);
+      if (prior.request_hash !== requestHash) return err(409, "IDEMPOTENCY_CONFLICT", "This idempotency key was used with a different request body.");
       const { data: t } = await db.from("ai_tasks").select("*").eq("id", prior.task_id).single();
-      if (!t || !["COMPLETED", "FAILED", "TIMEOUT", "CANCELLED"].includes(t.status)) return errorResponse(409, "IDEMPOTENCY_IN_PROGRESS", "A request with this idempotency key is still running.", traceId);
+      if (!t || !TERMINAL.includes(t.status)) return err(409, "IDEMPOTENCY_IN_PROGRESS", "A request with this idempotency key is still running.");
       const [{ data: m }, { data: p }] = await Promise.all([
         t.selected_model_id ? db.from("models").select("id, name").eq("id", t.selected_model_id).maybeSingle() : Promise.resolve({ data: null }),
         t.selected_provider_id ? db.from("providers").select("id, name").eq("id", t.selected_provider_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
-      return Response.json({ ...taskToResponse(t, m, p), idempotent_replay: true }, { headers: { "X-Trace-Id": t.trace_id } });
+      return { kind: "replay", body: { ...taskToResponse(t, m, p), idempotent_replay: true }, traceId: t.trace_id };
     }
   }
 
-  // 6. Create task
+  // Routing inputs (validated before the task exists so bad model names fail fast)
+  const { data: managed } = await db.rpc("ensure_managed_runtime", { _org: org });
+  const managedRow = managed?.[0];
+  if (!managedRow) return err(500, "ROUTING_FAILED", "Managed runtime unavailable.");
+  const { data: models } = await db.from("models").select("id, name, model_identifier, status, provider_id, input_cost_per_unit, output_cost_per_unit").eq("organization_id", org).eq("status", "ACTIVE");
+  const { data: providers } = await db.from("providers").select("id, name, slug, connection_mode, status").eq("organisation_id", org);
+  const provById = new Map((providers ?? []).map((p) => [p.id, p]));
+  const hasAdapter = (providerId: string) => provById.get(providerId)?.slug === "lovable-ai";
+  const findModel = (ref: string) => (models ?? []).find((m) => m.model_identifier === ref || m.id === ref);
+  type ModelRow = NonNullable<typeof models>[number];
+
+  let primary: ModelRow | undefined = (models ?? []).find((m) => m.id === managedRow.model_id);
+  let rule = "default_managed";
+  let reason = "No explicit model requested; using the managed default model.";
+  if (parsed.model && parsed.model !== "auto") {
+    const match = findModel(parsed.model);
+    if (!match) return err(400, "MODEL_NOT_FOUND", `Model '${parsed.model}' is not registered and active in this organisation.`);
+    if (!hasAdapter(match.provider_id)) return err(422, "PROVIDER_NOT_CONNECTED", `Model '${parsed.model}' belongs to a provider without a live connection yet.`);
+    primary = match; rule = "explicit_model"; reason = "Caller requested this model explicitly.";
+  }
+  if (!primary) return err(500, "ROUTING_FAILED", "No executable model found.");
+  const fallbacks: ModelRow[] = [];
+  for (const ref of parsed.fallback_models ?? []) {
+    const m = findModel(ref);
+    if (!m) return err(400, "MODEL_NOT_FOUND", `Fallback model '${ref}' is not registered and active in this organisation.`);
+    if (!hasAdapter(m.provider_id)) return err(422, "PROVIDER_NOT_CONNECTED", `Fallback model '${ref}' belongs to a provider without a live connection yet.`);
+    if (m.id !== primary.id && !fallbacks.some((f) => f.id === m.id)) fallbacks.push(m);
+  }
+  const plan = [primary, ...fallbacks];
+
+  // Create task
   const { data: task, error: taskErr } = await db.from("ai_tasks").insert({
     organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, api_key_id: key.key_id,
-    environment: key.environment, input_snapshot: parsed.input as any, requested_model: parsed.model ?? "auto",
-    requested_provider: parsed.provider ?? "auto", idempotency_key: parsed.idempotency_key ?? null, trace_id: traceId,
+    environment: key.environment as any, input_snapshot: parsed.input as any, requested_model: parsed.model ?? "auto",
+    requested_provider: parsed.provider ?? "auto", idempotency_key: parsed.idempotency_key ?? null, trace_id: traceId, request_mode: mode,
     metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default" } as any, status: "ROUTING", started_at: new Date().toISOString(),
   }).select("id").single();
   if (taskErr || !task) {
-    console.error("[ai/generate] task insert failed", traceId, taskErr);
-    return errorResponse(500, "INTERNAL_ERROR", "Could not create task.", traceId);
+    console.error("[runtime] task insert failed", traceId, taskErr);
+    return err(500, "INTERNAL_ERROR", "Could not create task.");
   }
   const taskId = task.id as string;
+  sink("task.created", { id: taskId, trace_id: traceId });
 
   if (parsed.idempotency_key) {
     const { error } = await db.from("idempotency_keys").insert({ organization_id: org, idempotency_key: parsed.idempotency_key, request_hash: requestHash, task_id: taskId });
     if (error) {
       await db.from("ai_tasks").update({ status: "CANCELLED", error_code: "IDEMPOTENCY_RACE" }).eq("id", taskId);
-      return errorResponse(409, "IDEMPOTENCY_IN_PROGRESS", "A request with this idempotency key is already running.", traceId);
+      return err(409, "IDEMPOTENCY_IN_PROGRESS", "A request with this idempotency key is already running.", taskId);
     }
   }
 
@@ -136,112 +233,214 @@ export async function handleGenerate(request: Request): Promise<Response> {
     events.push({ organization_id: org, task_id: taskId, execution_id: executionId, event_type: type, sequence_number: ++seq, payload, trace_id: traceId });
   };
   const flush = async () => { if (events.length) { const batch = events.splice(0); await db.from("execution_events").insert(batch); } };
-  emit("TASK_CREATED", { request_mode: "sync" });
+  emit("TASK_CREATED", { request_mode: mode });
   emit("AUTHENTICATED", { key_id: key.key_id, environment: key.environment });
   emit("APPLICATION_RESOLVED", { application: app.slug });
   if (agent) emit("AGENT_RESOLVED", { agent: agent.slug });
 
-  const fail = async (status: number, code: string, message: string, extra: Record<string, unknown> = {}) => {
-    emit("EXECUTION_FAILED", { code, message, ...extra });
+  const finishFailed = async (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Promise<RunOutcome> => {
+    emit(code === "CANCELLED" ? "TASK_CANCELLED" : "EXECUTION_FAILED", { code, message, ...extra });
     await flush();
     await db.from("ai_tasks").update({
-      status: code === "TIMEOUT" ? "TIMEOUT" : "FAILED", error_code: code, error_message: message,
+      status: code === "TIMEOUT" ? "TIMEOUT" : code === "CANCELLED" ? "CANCELLED" : "FAILED", error_code: code, error_message: message,
       failed_at: new Date().toISOString(), latency_ms: Date.now() - started,
-    }).eq("id", taskId);
-    return errorResponse(status, code, message, traceId, taskId);
+    }).eq("id", taskId).not("status", "in", "(COMPLETED)");
+    return { kind: "done", status, body: errorBody(code, message, traceId, taskId), traceId };
   };
 
-  // 7. Deterministic routing
-  emit("ROUTING_STARTED", { requested_model: parsed.model ?? "auto" });
-  const { data: managed } = await db.rpc("ensure_managed_runtime", { _org: org });
-  const managedRow = managed?.[0];
-  if (!managedRow) return fail(500, "ROUTING_FAILED", "Managed runtime unavailable.");
-  const { data: models } = await db.from("models").select("id, name, model_identifier, status, provider_id, input_cost_per_unit, output_cost_per_unit").eq("organization_id", org).eq("status", "ACTIVE");
-  const { data: providers } = await db.from("providers").select("id, name, slug, connection_mode, status").eq("organisation_id", org);
-  const provById = new Map((providers ?? []).map((p) => [p.id, p]));
-  const hasAdapter = (providerId: string) => provById.get(providerId)?.slug === "lovable-ai";
   const candidates = (models ?? []).map((m) => ({ model_id: m.id, model: m.model_identifier, provider: provById.get(m.provider_id)?.name ?? null, adapter: hasAdapter(m.provider_id) }));
-
-  let selected = (models ?? []).find((m) => m.id === managedRow.model_id);
-  let rule = "default_managed";
-  let reason = "No explicit model requested; using the managed default model.";
-  if (parsed.model && parsed.model !== "auto") {
-    const match = (models ?? []).find((m) => m.model_identifier === parsed.model || m.id === parsed.model);
-    if (!match) return fail(400, "MODEL_NOT_FOUND", `Model '${parsed.model}' is not registered and active in this organisation.`);
-    if (!hasAdapter(match.provider_id)) return fail(422, "PROVIDER_NOT_CONNECTED", `Model '${parsed.model}' belongs to a provider without a live connection yet.`);
-    selected = match; rule = "explicit_model"; reason = "Caller requested this model explicitly.";
-  }
-  if (!selected) return fail(500, "ROUTING_FAILED", "No executable model found.");
-  const provider = provById.get(selected.provider_id)!;
+  emit("ROUTING_STARTED", { requested_model: parsed.model ?? "auto" });
   const { data: decision } = await db.from("routing_decisions").insert({
-    task_id: taskId, organization_id: org, rule, candidates: candidates as any, selected_model_id: selected.id, selected_provider_id: provider.id, reason,
+    task_id: taskId, organization_id: org, rule, candidates: candidates as any, selected_model_id: primary.id,
+    selected_provider_id: primary.provider_id, reason: fallbacks.length ? `${reason} Fallback order: ${fallbacks.map((f) => f.model_identifier).join(" -> ")}.` : reason,
   }).select("id").single();
-  emit("ROUTING_COMPLETED", { rule, reason });
-  emit("MODEL_SELECTED", { model: selected.model_identifier });
-  emit("PROVIDER_SELECTED", { provider: provider.name });
-  await db.from("ai_tasks").update({ status: "EXECUTING", selected_model_id: selected.id, selected_provider_id: provider.id }).eq("id", taskId);
+  emit("ROUTING_COMPLETED", { rule, reason, fallback_models: fallbacks.map((f) => f.model_identifier), max_retries: maxRetries, timeout_ms: timeoutMs });
+  sink("routing.completed", { rule, model: primary.model_identifier, fallback_models: fallbacks.map((f) => f.model_identifier) });
 
-  const ignored = Object.keys(parsed.options ?? {});
-  // 8. Execute (single attempt in step 1; retries/fallback arrive in step 2)
-  const { data: exec } = await db.from("ai_executions").insert({
-    task_id: taskId, organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, attempt_number: 1,
-    provider_id: provider.id, model_id: selected.id, routing_decision_id: decision?.id ?? null, trace_id: traceId, response_type: "text",
-  }).select("id, started_at").single();
-  const execId = exec?.id ?? null;
-  emit("EXECUTION_STARTED", { attempt: 1, ...(ignored.length ? { ignored_options: ignored } : {}) }, execId);
-  await flush();
+  const ignored = Object.keys(opts).filter((k) => !APPLIED_OPTIONS.has(k));
+  const isCancelled = async () => {
+    const { data } = await db.from("ai_tasks").select("status").eq("id", taskId).maybeSingle();
+    return data?.status === "CANCELLED";
+  };
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  request.signal.addEventListener("abort", () => ctrl.abort());
-  const execStart = Date.now();
-  const result = await runManagedAdapter(selected.model_identifier, parsed.input as GatewayMessage[], ctrl.signal);
-  clearTimeout(timer);
-  const execLatency = Date.now() - execStart;
+  // Execute: per model, up to 1 + maxRetries attempts on retryable failures; then the next fallback model.
+  let attempt = 0;
+  let lastFailure: { status: number; code: string; message: string } | null = null;
+  for (let mi = 0; mi < plan.length; mi++) {
+    const model = plan[mi]!;
+    const provider = provById.get(model.provider_id)!;
+    if (mi > 0) {
+      emit("FALLBACK_TRIGGERED", { from: plan[mi - 1]!.model_identifier, to: model.model_identifier, after: lastFailure?.code });
+      sink("fallback", { to: model.model_identifier, after: lastFailure?.code });
+    }
+    emit("MODEL_SELECTED", { model: model.model_identifier });
+    emit("PROVIDER_SELECTED", { provider: provider.name });
+    await db.from("ai_tasks").update({ status: "EXECUTING", selected_model_id: model.id, selected_provider_id: provider.id }).eq("id", taskId).neq("status", "CANCELLED");
 
-  if (!result.ok) {
-    if (execId) await db.from("ai_executions").update({
-      status: result.code === "TIMEOUT" ? "TIMEOUT" : "FAILED", error_code: result.code, completed_at: new Date().toISOString(), latency_ms: execLatency,
-    }).eq("id", execId);
-    emit("PROVIDER_RESPONSE", { ok: false, status: result.status }, execId);
-    return fail(result.status, result.code, result.message, { retryable: result.retryable });
+    for (let r = 0; r <= maxRetries; r++) {
+      if (request.signal.aborted) return finishFailed(499, "CANCELLED", "The caller disconnected.");
+      if (await isCancelled()) return finishFailed(409, "CANCELLED", "The task was cancelled.");
+      if (r > 0) {
+        const delay = Math.min(8000, 500 * 2 ** (r - 1)) + Math.floor(Math.random() * 250);
+        emit("RETRY_SCHEDULED", { attempt: attempt + 1, delay_ms: delay, after: lastFailure?.code });
+        sink("retry", { attempt: attempt + 1, delay_ms: delay, after: lastFailure?.code });
+        await new Promise((res) => setTimeout(res, delay));
+      }
+      attempt++;
+      const { data: exec } = await db.from("ai_executions").insert({
+        task_id: taskId, organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, attempt_number: attempt,
+        provider_id: provider.id, model_id: model.id, routing_decision_id: decision?.id ?? null, trace_id: traceId, response_type: "text",
+      }).select("id").single();
+      const execId = exec?.id ?? null;
+      emit("EXECUTION_STARTED", { attempt, model: model.model_identifier, ...(ignored.length && attempt === 1 ? { ignored_options: ignored } : {}) }, execId);
+      await flush();
+      sink("attempt.started", { attempt, model: model.model_identifier });
+
+      const ctrl = new AbortController();
+      let why: "timeout" | "cancelled" | "disconnected" | null = null;
+      const timer = setTimeout(() => { why = "timeout"; ctrl.abort(); }, timeoutMs);
+      const onAbort = () => { why = "disconnected"; ctrl.abort(); };
+      request.signal.addEventListener("abort", onAbort);
+      const poll = setInterval(async () => { if (await isCancelled()) { why = "cancelled"; ctrl.abort(); } }, 2000);
+      const execStart = Date.now();
+      let sentDelta = false;
+      const result = await runManagedAdapter(model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, (t) => { sentDelta = true; onDelta?.(t); });
+      clearTimeout(timer); clearInterval(poll); request.signal.removeEventListener("abort", onAbort);
+      const execLatency = Date.now() - execStart;
+
+      if (result.ok) {
+        const total = result.inputTokens + result.outputTokens;
+        const cost = (result.inputTokens * Number(model.input_cost_per_unit) + result.outputTokens * Number(model.output_cost_per_unit)) / 1_000_000;
+        if (result.firstTokenAt) emit("FIRST_TOKEN", { ms: result.firstTokenAt - execStart }, execId);
+        emit("PROVIDER_RESPONSE", { ok: true, finish_reason: result.finishReason }, execId);
+        emit("EXECUTION_COMPLETED", { attempt, input_tokens: result.inputTokens, output_tokens: result.outputTokens, cost_usd: cost }, execId);
+        const now = new Date().toISOString();
+        const output = [{ role: "assistant", content: result.text }];
+        const latency = Date.now() - started;
+        await Promise.all([
+          execId ? db.from("ai_executions").update({
+            status: "COMPLETED", completed_at: now, latency_ms: execLatency,
+            first_token_at: result.firstTokenAt ? new Date(result.firstTokenAt).toISOString() : null,
+            input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total,
+            estimated_cost: cost, actual_cost: cost, finish_reason: result.finishReason,
+          }).eq("id", execId) : Promise.resolve(),
+          db.from("ai_tasks").update({
+            status: "COMPLETED", output: output as any, completed_at: now, latency_ms: latency, selected_model_id: model.id, selected_provider_id: provider.id,
+            input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total, cost_amount: cost,
+          }).eq("id", taskId),
+          flush(),
+        ]);
+        return {
+          kind: "done", status: 200, traceId,
+          body: {
+            id: taskId, object: "ai.response", status: "completed",
+            model: { id: model.id, name: model.name }, provider: { id: provider.id, name: provider.name },
+            output, finish_reason: result.finishReason, attempts: attempt, fallback_used: mi > 0,
+            usage: { input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total },
+            cost: { amount: cost, currency: "USD" }, latency_ms: latency, trace_id: traceId,
+            ...(ignored.length ? { warnings: [`Options not applied by this model: ${ignored.join(", ")}`] } : {}),
+          },
+        };
+      }
+
+      // Failed attempt
+      const code = why === "timeout" ? "TIMEOUT" : why ? "CANCELLED" : result.code;
+      const message = why === "timeout" ? `The provider did not respond within ${timeoutMs}ms.` : why === "cancelled" ? "The task was cancelled." : why === "disconnected" ? "The caller disconnected." : result.message;
+      if (execId) await db.from("ai_executions").update({
+        status: code === "TIMEOUT" ? "TIMEOUT" : code === "CANCELLED" ? "CANCELLED" : "FAILED", error_code: code, completed_at: new Date().toISOString(), latency_ms: execLatency,
+      }).eq("id", execId);
+      emit("PROVIDER_RESPONSE", { ok: false, status: result.status, code }, execId);
+      if (why === "cancelled") return finishFailed(409, "CANCELLED", message);
+      if (why === "disconnected") return finishFailed(499, "CANCELLED", message);
+      lastFailure = { status: why === "timeout" ? 504 : result.status, code, message };
+      const retryable = why === "timeout" || result.retryable;
+      sink("attempt.failed", { attempt, code, message, retryable, discard_partial_output: sentDelta });
+      // Credit, denial and invalid-request failures are terminal: no retry, no fallback.
+      if (!retryable && !["PROVIDER_ERROR"].includes(code)) return finishFailed(lastFailure.status, code, message, { attempts: attempt });
+      if (!retryable) break; // non-retryable provider error: skip to the next fallback model
+    }
   }
+  const f = lastFailure ?? { status: 500, code: "ROUTING_FAILED", message: "No attempt was made." };
+  return finishFailed(f.status, f.code, `${f.message} (after ${attempt} attempt${attempt === 1 ? "" : "s"})`, { attempts: attempt });
+}
 
-  // 9. Observe + record
-  const total = result.inputTokens + result.outputTokens;
-  const cost = (result.inputTokens * Number(selected.input_cost_per_unit) + result.outputTokens * Number(selected.output_cost_per_unit)) / 1_000_000;
-  if (result.firstTokenAt) emit("FIRST_TOKEN", { ms: result.firstTokenAt - execStart }, execId);
-  emit("PROVIDER_RESPONSE", { ok: true, finish_reason: result.finishReason }, execId);
-  emit("EXECUTION_COMPLETED", { input_tokens: result.inputTokens, output_tokens: result.outputTokens, cost_usd: cost }, execId);
-  const now = new Date().toISOString();
-  const output = [{ role: "assistant", content: result.text }];
-  const latency = Date.now() - started;
-  await Promise.all([
-    execId ? db.from("ai_executions").update({
-      status: "COMPLETED", completed_at: now, latency_ms: execLatency,
-      first_token_at: result.firstTokenAt ? new Date(result.firstTokenAt).toISOString() : null,
-      input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total,
-      estimated_cost: cost, actual_cost: cost, finish_reason: result.finishReason,
-    }).eq("id", execId) : Promise.resolve(),
-    db.from("ai_tasks").update({
-      status: "COMPLETED", output: output as any, completed_at: now, latency_ms: latency,
-      input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total, cost_amount: cost,
-    }).eq("id", taskId),
-    flush(),
+export async function handleGenerate(request: Request): Promise<Response> {
+  const out = await runRequest(request, "sync");
+  if (out.kind === "response") return out.response;
+  if (out.kind === "replay") return Response.json(out.body, { headers: { "X-Trace-Id": out.traceId } });
+  return Response.json(out.body, { status: out.status === 499 ? 499 : out.status, headers: { "X-Trace-Id": out.traceId } });
+}
+
+/** Server-Sent Events: task.created, routing.completed, attempt.started, output.delta, attempt.failed, retry, fallback, then task.completed or task.failed. */
+export async function handleStream(request: Request): Promise<Response> {
+  const enc = new TextEncoder();
+  let ctrl!: ReadableStreamDefaultController<Uint8Array>;
+  let closed = false;
+  const send = (event: string, data: unknown) => {
+    if (closed) return;
+    try { ctrl.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)); } catch { closed = true; }
+  };
+  const stream = new ReadableStream<Uint8Array>({ start(c) { ctrl = c; }, cancel() { closed = true; } });
+
+  // Run until the first event or an early error so pre-task failures keep a proper HTTP status.
+  let resolveHead!: (r: Response | null) => void;
+  const head = new Promise<Response | null>((r) => (resolveHead = r));
+  let headSent = false;
+  const sink = (event: string, data: Record<string, unknown>) => {
+    if (!headSent) { headSent = true; resolveHead(null); }
+    send(event, data);
+  };
+
+  (async () => {
+    try {
+      const out = await runRequest(request, "stream", sink, (text) => send("output.delta", { text }));
+      if (out.kind === "response") { if (!headSent) { headSent = true; resolveHead(out.response); return; } send("task.failed", await out.response.json()); }
+      else if (out.kind === "replay") { if (!headSent) { headSent = true; resolveHead(null); } send("task.completed", out.body); }
+      else send(out.status === 200 ? "task.completed" : "task.failed", out.body);
+    } catch (e) {
+      const traceId = newTraceId();
+      console.error("[runtime] stream failed", traceId, e);
+      if (!headSent) { headSent = true; resolveHead(errorResponse(500, "INTERNAL_ERROR", "The Gateway hit an unexpected error.", traceId)); return; }
+      send("task.failed", errorBody("INTERNAL_ERROR", "The Gateway hit an unexpected error.", traceId));
+    }
+    if (!closed) { closed = true; try { ctrl.close(); } catch { /* already closed */ } }
+  })();
+
+  const early = await head;
+  if (early) return early;
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" } });
+}
+
+async function loadOwnTask(request: Request, taskId: string, traceId: string) {
+  const authed = await authenticate(request, traceId);
+  if (authed instanceof Response) return authed;
+  if (!/^[0-9a-f-]{36}$/i.test(taskId)) return errorResponse(404, "TASK_NOT_FOUND", "No such task.", traceId);
+  const { data: t } = await authed.db.from("ai_tasks").select("*").eq("id", taskId).eq("organization_id", authed.key.organization_id).maybeSingle();
+  if (!t) return errorResponse(404, "TASK_NOT_FOUND", "No such task.", traceId);
+  return { db: authed.db, t };
+}
+
+export async function handleGetTask(request: Request, taskId: string): Promise<Response> {
+  const traceId = newTraceId();
+  const r = await loadOwnTask(request, taskId, traceId);
+  if (r instanceof Response) return r;
+  const { db, t } = r;
+  const [{ data: m }, { data: p }, { data: execs }] = await Promise.all([
+    t.selected_model_id ? db.from("models").select("id, name").eq("id", t.selected_model_id).maybeSingle() : Promise.resolve({ data: null }),
+    t.selected_provider_id ? db.from("providers").select("id, name").eq("id", t.selected_provider_id).maybeSingle() : Promise.resolve({ data: null }),
+    db.from("ai_executions").select("attempt_number, status, error_code, latency_ms, model_id").eq("task_id", t.id).order("attempt_number"),
   ]);
+  return Response.json({ ...taskToResponse(t, m, p), attempts: execs ?? [] });
+}
 
-  return Response.json({
-    id: taskId,
-    object: "ai.response",
-    status: "completed",
-    model: { id: selected.id, name: selected.name },
-    provider: { id: provider.id, name: provider.name },
-    output,
-    finish_reason: result.finishReason,
-    usage: { input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total },
-    cost: { amount: cost, currency: "USD" },
-    latency_ms: latency,
-    trace_id: traceId,
-    ...(ignored.length ? { warnings: [`Options not applied by this model: ${ignored.join(", ")}`] } : {}),
-  }, { headers: { "X-Trace-Id": traceId } });
+export async function handleCancelTask(request: Request, taskId: string): Promise<Response> {
+  const traceId = newTraceId();
+  const r = await loadOwnTask(request, taskId, traceId);
+  if (r instanceof Response) return r;
+  const { db, t } = r;
+  if (TERMINAL.includes(t.status)) return errorResponse(409, "TASK_ALREADY_FINISHED", `Task is already ${String(t.status).toLowerCase()}.`, traceId, t.id);
+  const { data: updated } = await db.from("ai_tasks").update({ status: "CANCELLED", error_code: "CANCELLED", error_message: "Cancelled by the caller.", failed_at: new Date().toISOString() })
+    .eq("id", t.id).not("status", "in", "(COMPLETED,FAILED,TIMEOUT,CANCELLED)").select("id").maybeSingle();
+  if (!updated) return errorResponse(409, "TASK_ALREADY_FINISHED", "Task finished before it could be cancelled.", traceId, t.id);
+  return Response.json({ id: t.id, object: "ai.task", status: "cancelled", trace_id: t.trace_id });
 }
