@@ -19,3 +19,4 @@
 - Provider secrets live only in `provider_credentials` (no client grants/policies), written via `set_provider_credential` RPC; `providers.key_ref` shows only the last 4 chars.
 - Registry tables (applications, agents, agent_contracts, providers, models, gateways, deployments) use membership RLS: read = member, write = DEVELOPER+ (deployments OPERATOR+), with same-org checks on every foreign key; changes audited by `audit_row` trigger.
 - New tables use `organization_id`; legacy providers/gateways/deployments keep `organisation_id` (not renamed to avoid breaking changes).
+- API keys are generated and SHA-256 hashed inside the `create_api_key` RPC; only the prefix is stored readable and `key_hash` has no client column grant — the raw key exists only in the one-time creation response.
