@@ -109,13 +109,22 @@ export async function runRequest(
   const app = resolved.app;
 
   // Resolve agent
-  let agent: { id: string; slug: string; status: string } | null = null;
+  let agent: { id: string; slug: string; status: string; active_version_id: string | null } | null = null;
+  let ver: { id: string; version_number: number; system_prompt: string; model_identifier: string | null; reasoning_effort: string | null; cache_enabled: boolean } | null = null;
   if (parsed.agent) {
-    const { data } = await db.from("agents").select("id, slug, status").eq("application_id", app.id).eq("slug", parsed.agent).maybeSingle();
+    const { data } = await db.from("agents").select("id, slug, status, active_version_id").eq("application_id", app.id).eq("slug", parsed.agent).maybeSingle();
     if (!data) return err(404, "AGENT_NOT_FOUND", `No agent '${parsed.agent}' in application '${app.slug}'.`);
     if (data.status === "PAUSED" || data.status === "ARCHIVED") return err(403, "AGENT_INACTIVE", `Agent is ${data.status}.`);
     agent = data;
+    if (data.active_version_id) {
+      const { data: v } = await db.from("agent_versions").select("id, version_number, system_prompt, model_identifier, reasoning_effort, cache_enabled").eq("id", data.active_version_id).maybeSingle();
+      ver = v ?? null;
+    }
   }
+  // Live agent version: supplies defaults the caller didn't set (caller values always win).
+  if (ver?.model_identifier && (!parsed.model || parsed.model === "auto")) parsed.model = ver.model_identifier;
+  if (ver?.cache_enabled && !parsed.cache) cacheCfg = { ttl: DEFAULT_CACHE_TTL };
+  const modelInput = (ver?.system_prompt ? [{ role: "system", content: ver.system_prompt }, ...parsed.input] : parsed.input) as GatewayMessage[];
 
   // Idempotency
   const requestHash = await sha256(bodyText);
