@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Metric, Panel } from "@/components/gateway/primitives";
 import { AgentVersionsPanel } from "@/components/gateway/AgentVersionsPanel";
+import { RolloutPanel } from "@/components/gateway/RolloutPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { atLeast, myOrgsQuery } from "@/lib/org-queries";
 import { AUTONOMY, AUTONOMY_INFO, btnGhost, btnPrimary, inputCls, statusTone, type AgentStatus, type Autonomy } from "@/lib/registry";
@@ -170,6 +171,7 @@ function AgentDetail() {
       {msg && <p className={`mt-3 text-sm ${msg.ok ? "text-verified" : "text-blocked"}`}>{msg.t}</p>}
       {canEdit && <button className={btnPrimary + " mt-3"} onClick={save}>Save agent & contract</button>}
       <AgentVersionsPanel agentId={id} activeId={a.active_version_id} canEdit={canEdit} canActivate={atLeast(role, "ADMIN")} />
+      <RolloutPanel agentId={id} activeId={a.active_version_id} canManage={atLeast(role, "ADMIN")} />
     </AppShell>
   );
 }

@@ -13,4 +13,5 @@
 - [x] Phase 4 Improve step 2: experiences + feedback API + rule-based diagnoses
 - [x] Phase 4 Improve step 3: candidates, screening, replay datasets/experiments
 - [x] Phase 4 Improve step 4: evaluators, acceptance policy/decisions
-- [ ] Phase 4 Improve step 5: shadow/canary deployment, auto-rollback, lineage graph, control room
+- [x] Phase 4 Improve step 5: gradual rollout with automatic promote/rollback
+- [ ] Improve extras: shadow mode, lineage graph, control room KPIs (not requested yet)
