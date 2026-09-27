@@ -144,7 +144,13 @@ export const saveCandidateAsVersion = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, title, origin, proposal, status").eq("id", data.candidateId).maybeSingle();
     if (!c) throw new Error("Candidate not found");
-    if (c.status !== "TESTED") throw new Error("Only candidates with a finished replay test can be saved as a version");
+    if (c.status !== "TESTED" && c.status !== "ACCEPTED") throw new Error("Only candidates with a finished replay test can be saved as a version");
+    const { data: last } = await context.supabase.from("acceptance_decisions").select("kind, verdict").eq("candidate_id", c.id).order("created_at", { ascending: false }).limit(5);
+    const ev = (last ?? []).find((x) => x.kind === "EVALUATION");
+    if (!ev || ev.verdict !== "ACCEPT") throw new Error("The latest evaluation must pass the acceptance policy (ACCEPT) before saving");
+    const { data: pol } = await context.supabase.from("acceptance_policies").select("require_human_approval").eq("agent_id", c.agent_id).maybeSingle();
+    const human = (last ?? []).find((x) => x.kind === "HUMAN");
+    if ((pol?.require_human_approval ?? true) && human?.verdict !== "APPROVED") throw new Error("This agent's policy requires an admin to approve the change first");
     const { data: base } = await context.supabase.from("agent_versions").select("tool_slugs").eq("id", c.base_version_id).single();
     const p = c.proposal as any;
     const { data: vid, error } = await context.supabase.rpc("create_agent_version", {
@@ -155,4 +161,54 @@ export const saveCandidateAsVersion = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("improvement_candidates").update({ status: "SAVED_AS_VERSION", saved_version_id: vid as string }).eq("id", c.id);
     return { versionId: vid as string };
+  });
+
+/** Scores a finished replay against the agent's acceptance policy. Deterministic rules; result stored immutably. */
+export const evaluateExperiment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ experimentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: ex } = await context.supabase.from("replay_experiments").select("id, organization_id, candidate_id, agent_id, status").eq("id", data.experimentId).maybeSingle();
+    if (!ex) throw new Error("Experiment not found");
+    await requireRole(context.supabase, ex.organization_id, "DEVELOPER");
+    if (ex.status === "RUNNING") throw new Error("Finish the replay test before scoring it");
+    const { evaluateReplay, DEFAULT_POLICY } = await import("@/lib/improve/evaluate");
+    const [{ data: runs }, { data: pol }] = await Promise.all([
+      context.supabase.from("replay_runs").select("source_task_id, arm, status, output, output_tokens, cost_usd, latency_ms").eq("experiment_id", ex.id),
+      context.supabase.from("acceptance_policies").select("*").eq("agent_id", ex.agent_id).maybeSingle(),
+    ]);
+    const policy = { ...DEFAULT_POLICY, ...(pol ? Object.fromEntries(Object.entries(pol).filter(([k]) => k in DEFAULT_POLICY).map(([k, v]) => [k, typeof v === "string" ? Number(v) : v])) : {}) } as typeof DEFAULT_POLICY;
+    const r = evaluateReplay((runs ?? []) as any, policy);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("acceptance_decisions").insert({
+      organization_id: ex.organization_id, candidate_id: ex.candidate_id, experiment_id: ex.id, kind: "EVALUATION",
+      verdict: r.verdict, scores: r.scores as any, gates: r.gates as any, policy: policy as any, decided_by: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("improvement_candidates").update({ status: r.verdict === "ACCEPT" ? "ACCEPTED" : r.verdict === "REJECT" ? "REJECTED" : "TESTED" }).eq("id", ex.candidate_id).in("status", ["TESTED", "ACCEPTED", "REJECTED"]);
+    await supabaseAdmin.rpc("write_audit", { _org: ex.organization_id, _action: "improve.evaluation." + r.verdict.toLowerCase(), _etype: "improvement_candidate", _eid: ex.candidate_id, _prev: null as any, _new: { verdict: r.verdict, quality: r.scores.quality } as any, _meta: { experiment_id: ex.id } as any });
+    return r;
+  });
+
+/** Human sign-off (ADMIN). Only possible after an ACCEPT evaluation; the proposer can't approve their own candidate. */
+export const decideCandidate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ experimentId: z.string().uuid(), approve: z.boolean(), note: z.string().max(2000).default("") }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: ex } = await context.supabase.from("replay_experiments").select("id, organization_id, candidate_id").eq("id", data.experimentId).maybeSingle();
+    if (!ex) throw new Error("Experiment not found");
+    await requireRole(context.supabase, ex.organization_id, "ADMIN");
+    const { data: c } = await context.supabase.from("improvement_candidates").select("created_by, origin").eq("id", ex.candidate_id).single();
+    if (data.approve && c?.created_by === context.userId && c?.origin !== "TEMPLATE") throw new Error("You proposed this change, so another admin has to approve it");
+    const { data: ev } = await context.supabase.from("acceptance_decisions").select("verdict").eq("candidate_id", ex.candidate_id).eq("kind", "EVALUATION").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (data.approve && ev?.verdict !== "ACCEPT") throw new Error("Only candidates whose latest evaluation is ACCEPT can be approved");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("acceptance_decisions").insert({
+      organization_id: ex.organization_id, candidate_id: ex.candidate_id, experiment_id: ex.id, kind: "HUMAN",
+      verdict: data.approve ? "APPROVED" : "DECLINED", note: data.note || null, decided_by: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    if (!data.approve) await supabaseAdmin.from("improvement_candidates").update({ status: "REJECTED" }).eq("id", ex.candidate_id);
+    await supabaseAdmin.rpc("write_audit", { _org: ex.organization_id, _action: data.approve ? "improve.candidate.approved" : "improve.candidate.declined", _etype: "improvement_candidate", _eid: ex.candidate_id, _prev: null as any, _new: { note: data.note } as any, _meta: {} as any });
+    return { ok: true };
   });
