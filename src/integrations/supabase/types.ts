@@ -1141,6 +1141,64 @@ export type Database = {
           },
         ]
       }
+      budgets: {
+        Row: {
+          agent_id: string | null
+          application_id: string | null
+          created_at: string
+          created_by: string
+          id: string
+          monthly_limit_usd: number
+          organization_id: string
+          scope: string
+          updated_at: string
+        }
+        Insert: {
+          agent_id?: string | null
+          application_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          monthly_limit_usd: number
+          organization_id: string
+          scope: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string | null
+          application_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          monthly_limit_usd?: number
+          organization_id?: string
+          scope?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budgets_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budgets_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budgets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deployment_events: {
         Row: {
           created_at: string
@@ -2226,6 +2284,7 @@ export type Database = {
           provider_id: string
         }[]
       }
+      evaluate_budget_alerts: { Args: { _org: string }; Returns: undefined }
       evaluate_runtime_alerts: { Args: { _org: string }; Returns: undefined }
       get_provider_secret: { Args: { _provider: string }; Returns: string }
       has_org_role: {

@@ -12,6 +12,8 @@ export async function recordUsage(db: Db, org: string, entries: { meter: string;
 export async function evaluateAlerts(db: Db, org: string) {
   const { error } = await db.rpc("evaluate_runtime_alerts", { _org: org });
   if (error) console.error("[runtime] evaluate_runtime_alerts failed", error);
+  const b = await db.rpc("evaluate_budget_alerts", { _org: org });
+  if (b.error) console.error("[runtime] evaluate_budget_alerts failed", b.error);
 }
 
 /** Post-run bookkeeping: meters + alerts. Swallows errors so telemetry never breaks the response. */
