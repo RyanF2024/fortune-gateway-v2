@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { Panel, SectionHeading } from "@/components/gateway/primitives";
-import { pricingTiers } from "@/lib/gateway-data";
+import { PlanChooser } from "@/components/gateway/PlanChooser";
+import { PLANS } from "@/lib/plans";
+
+const pricingTiers = PLANS.filter((p) => p.public).map((p) => ({ ...p, highlight: p.code === "PRO" }));
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
@@ -23,8 +27,10 @@ export const Route = createFileRoute("/pricing")({
 });
 
 function Pricing() {
+  const [choose, setChoose] = useState(false);
   return (
     <div className="min-h-screen bg-void">
+      {choose && <PlanChooser onClose={() => setChoose(false)} />}
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link to="/" className="font-mono text-xs tracking-[0.22em]">
@@ -45,8 +51,17 @@ function Pricing() {
           title="Platform fees and AI costs are never mixed."
           subtitle="You always see what Gateway charges and what your providers charged, separately."
         />
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => setChoose(true)}
+            className="rounded-sm border border-runtime/60 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-runtime hover:bg-runtime/10"
+          >
+            Help me choose a plan
+          </button>
+          <span className="font-mono text-[11px] text-muted-foreground">No charges are taken yet — paid plans open with the runtime.</span>
+        </div>
 
-        <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           {pricingTiers.map((t) => (
             <div key={t.name} className={`panel flex flex-col p-5 ${t.highlight ? "border-runtime/60" : ""}`}>
               <div className="rule-heading text-muted-foreground">{t.name}</div>
