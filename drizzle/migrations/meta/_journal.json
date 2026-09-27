@@ -225,6 +225,13 @@
       "when": 1790539026188,
       "tag": "0031_version_rollouts",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1790539070095,
+      "tag": "0032_rollout_alert_severity",
+      "breakpoints": true
     }
   ]
 }
