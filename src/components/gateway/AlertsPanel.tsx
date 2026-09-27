@@ -34,7 +34,7 @@ export function AlertsPanel({ orgId, className }: { orgId: string; className?: s
   }
   const rows = alerts.data ?? [];
   return (
-    <Panel className={className} title={`Alerts (${rows.length})`}>
+    <Panel className={className ?? ""} title={`Alerts (${rows.length})`}>
       {!rows.length ? (
         <p className="text-sm text-muted-foreground">No open alerts. Rules checked after every run: failure rate, p95 latency, provider health, daily spend.</p>
       ) : (
