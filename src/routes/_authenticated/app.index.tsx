@@ -4,12 +4,12 @@ import { GatewayFabric } from "@/components/gateway/GatewayFabric";
 import { WelcomePanel } from "@/components/gateway/WelcomePanel";
 import { GatewayRail } from "@/components/gateway/GatewayRail";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
+import { useCurrentOrg } from "@/lib/registry";
+import { fmtMs, fmtPct, fmtUsd, runTone, since, summarize, useRuns } from "@/lib/runtime-queries";
 import {
   assuranceSummary,
-  controlTowerMetrics,
   economicsBreakdown,
   improvementActivity,
-  recentExecutions,
 } from "@/lib/gateway-data";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -92,21 +92,23 @@ function ControlTower() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Panel title="Recent executions" bodyClassName="p-0 sm:p-0">
-          <DataTable
-            columns={["execution", "application", "model", "latency", "cost", "status"]}
-            rows={recentExecutions.map((r) => [
-              r.id,
-              r.app,
-              r.model,
-              r.latency,
-              r.cost,
-              <StatusCapsule tone={statusTone[r.status as keyof typeof statusTone]}>{r.status}</StatusCapsule>,
-            ])}
-          />
+        <Panel title="Recent runs" bodyClassName="p-0 sm:p-0">
+          {all.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No runs yet. Try the playground on the Developer page.</p> : (
+            <DataTable
+              columns={["trace", "application", "model", "latency", "cost", "status"]}
+              rows={all.slice(0, 8).map((r) => [
+                <Link key="l" to="/app/runs/$id" params={{ id: r.id }} className="text-runtime hover:underline">{r.trace_id.slice(0, 14)}</Link>,
+                r.applications?.name ?? "—",
+                r.models?.model_identifier ?? r.requested_model ?? "—",
+                fmtMs(r.latency_ms),
+                fmtUsd(Number(r.cost_amount)),
+                <StatusCapsule key="s" tone={runTone(r.status)}>{r.error_code ?? r.status}</StatusCapsule>,
+              ])}
+            />
+          )}
         </Panel>
 
-        <Panel title="Execution trace · exe_7f31c0a9">
+        <Panel title="How a run flows (illustration)">
           <GatewayRail />
         </Panel>
       </div>
