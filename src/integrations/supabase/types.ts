@@ -2498,6 +2498,143 @@ export type Database = {
         }
         Relationships: []
       }
+      shadow_runs: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: string
+          live_cost: number
+          live_latency_ms: number | null
+          live_output: string | null
+          organization_id: string
+          shadow_cost: number
+          shadow_failed: boolean
+          shadow_latency_ms: number | null
+          shadow_output: string | null
+          shadow_test_id: string
+          task_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          live_cost?: number
+          live_latency_ms?: number | null
+          live_output?: string | null
+          organization_id: string
+          shadow_cost?: number
+          shadow_failed?: boolean
+          shadow_latency_ms?: number | null
+          shadow_output?: string | null
+          shadow_test_id: string
+          task_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          live_cost?: number
+          live_latency_ms?: number | null
+          live_output?: string | null
+          organization_id?: string
+          shadow_cost?: number
+          shadow_failed?: boolean
+          shadow_latency_ms?: number | null
+          shadow_output?: string | null
+          shadow_test_id?: string
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shadow_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shadow_runs_shadow_test_id_fkey"
+            columns: ["shadow_test_id"]
+            isOneToOne: false
+            referencedRelation: "shadow_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shadow_tests: {
+        Row: {
+          agent_id: string
+          baseline_version_id: string | null
+          created_at: string
+          finished_at: string | null
+          id: string
+          max_runs: number
+          organization_id: string
+          runs_done: number
+          sample_pct: number
+          started_by: string | null
+          status: string
+          version_id: string
+        }
+        Insert: {
+          agent_id: string
+          baseline_version_id?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          max_runs?: number
+          organization_id: string
+          runs_done?: number
+          sample_pct?: number
+          started_by?: string | null
+          status?: string
+          version_id: string
+        }
+        Update: {
+          agent_id?: string
+          baseline_version_id?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          max_runs?: number
+          organization_id?: string
+          runs_done?: number
+          sample_pct?: number
+          started_by?: string | null
+          status?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shadow_tests_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shadow_tests_baseline_version_id_fkey"
+            columns: ["baseline_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shadow_tests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shadow_tests_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tool_executions: {
         Row: {
           agent_id: string | null
@@ -2878,6 +3015,7 @@ export type Database = {
       cancel_rollout: { Args: { _id: string }; Returns: undefined }
       choose_plan: { Args: { _org: string; _plan: string }; Returns: undefined }
       claim_first_admin: { Args: never; Returns: boolean }
+      claim_shadow_slot: { Args: { _id: string }; Returns: boolean }
       close_due_invoices: { Args: { _org?: string }; Returns: number }
       consume_rate_limit: {
         Args: { _key: string }
@@ -2996,6 +3134,11 @@ export type Database = {
         Args: { _stages: number[]; _version: string }
         Returns: string
       }
+      start_shadow_test: {
+        Args: { _max_runs: number; _sample_pct: number; _version: string }
+        Returns: string
+      }
+      stop_shadow_test: { Args: { _id: string }; Returns: undefined }
       verify_api_key: {
         Args: { _raw: string }
         Returns: {
