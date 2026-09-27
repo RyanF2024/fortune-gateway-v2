@@ -17,7 +17,7 @@ export async function evaluateAlerts(db: Db, org: string) {
 }
 
 /** Post-run bookkeeping: meters + alerts. Swallows errors so telemetry never breaks the response. */
-export async function afterRun(db: Db, org: string, taskId: string, u: { rolloutAgent?: string; tokens: number; costUsd: number; cacheHit?: boolean; byok?: boolean }) {
+export async function afterRun(db: Db, org: string, taskId: string, u: { rolloutAgent?: string | undefined; tokens: number; costUsd: number; cacheHit?: boolean; byok?: boolean }) {
   try {
     await recordUsage(db, org, [
       { meter: "gateway_requests", qty: 1, idem: `req:${taskId}`, costUsd: u.costUsd },
