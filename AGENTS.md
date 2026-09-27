@@ -24,3 +24,7 @@
 - Platform-wide admin reads go through security-definer RPCs (`admin_platform_counts`, `admin_list_organisations`) gated by `has_role(admin)`; they are read-only — no destructive admin controls in Phase 1.
 - Onboarding state lives on `profiles` (onboarding_* columns), not localStorage. Sample data is created only via the `seed_sample_data` RPC (DEVELOPER+, idempotent via the sample slug).
 - Command palette entity search uses the browser client so RLS scopes results; the Gateway Guide is deterministic per-route text.
+- Runtime (`/api/public/v1/ai/*`) authenticates with `verify_api_key` and writes `ai_tasks`/`ai_executions`/`routing_decisions`/`execution_events`/`idempotency_keys` via service role only; clients get member read-only RLS — the runtime is the single writer of telemetry.
+- `execution_events` is append-only (trigger blocks update/delete) — telemetry must never be rewritten.
+- Routing is deterministic (explicit registered model, else the org's managed default from `ensure_managed_runtime`); models whose provider lacks an adapter fail with PROVIDER_NOT_CONNECTED rather than being silently swapped.
+- Managed execution uses Lovable AI Gateway (`openai/gpt-6-astra`, Responses, streamed server-side) via `src/lib/runtime/gateway-adapter.server.ts`; provider output is normalized before reaching callers.
