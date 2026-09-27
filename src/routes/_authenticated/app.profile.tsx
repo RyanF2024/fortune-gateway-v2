@@ -37,7 +37,7 @@ function ProfilePage() {
         setName(p.display_name ?? "");
         setAvatar(p.avatar_url ?? "");
       } else {
-        await supabase.from("profiles").insert({ id: data.user.id, email: data.user.email });
+        await supabase.from("profiles").insert({ id: data.user.id, email: data.user.email ?? null });
       }
     })();
   }, []);
