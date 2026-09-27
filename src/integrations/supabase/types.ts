@@ -937,6 +937,7 @@ export type Database = {
           default_reasoning_effort: string
           interval: string
           is_public: boolean
+          model_identifier: string
           name: string
           platform_fee_rate: number
           price_cents: number | null
@@ -950,6 +951,7 @@ export type Database = {
           default_reasoning_effort?: string
           interval?: string
           is_public?: boolean
+          model_identifier?: string
           name: string
           platform_fee_rate?: number
           price_cents?: number | null
@@ -963,6 +965,7 @@ export type Database = {
           default_reasoning_effort?: string
           interval?: string
           is_public?: boolean
+          model_identifier?: string
           name?: string
           platform_fee_rate?: number
           price_cents?: number | null

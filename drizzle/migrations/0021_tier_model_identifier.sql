@@ -1,0 +1,2 @@
+ALTER TABLE public.billing_plans ADD COLUMN IF NOT EXISTS model_identifier text NOT NULL DEFAULT 'openai/gpt-6-astra';
+COMMENT ON COLUMN public.billing_plans.model_identifier IS 'Built-in (Lovable AI) model this tier routes to when the request names no model.';
