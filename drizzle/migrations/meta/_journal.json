@@ -120,6 +120,27 @@
       "when": 1790528524512,
       "tag": "0016_tools_cache_alerts_metering",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790531431266,
+      "tag": "0017_customer_platform_fees_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1790531448181,
+      "tag": "0018_schedule_invoice_close",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1790531512760,
+      "tag": "0019_managed_model_default_rates",
+      "breakpoints": true
     }
   ]
 }

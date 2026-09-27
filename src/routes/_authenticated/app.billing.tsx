@@ -56,8 +56,8 @@ function BillingPage() {
     queryKey: ["billing-invoices", orgId],
     enabled: !!orgId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("billing_invoices").select("id, number, status, platform_amount_cents, provider_amount_cents, created_at, hosted_url")
-        .eq("organization_id", orgId).order("created_at", { ascending: false }).limit(24);
+      const { data, error } = await supabase.from("billing_invoices").select("id, number, status, period_start, fee_rate, subscription_usd, managed_ai_cost_usd, byok_ai_cost_usd, platform_fee_usd, total_usd, created_at, hosted_url, billing_invoice_lines(kind, description, quantity, amount_usd, charged)")
+        .eq("organization_id", orgId).order("period_start", { ascending: false }).limit(24);
       if (error) throw error;
       return data ?? [];
     },
@@ -119,6 +119,7 @@ function BillingPage() {
               <Panel title="Current plan" action={sub.data ? <StatusCapsule tone="runtime">{sub.data.status}</StatusCapsule> : undefined}>
                 <Row label="plan" value={plan.name.toUpperCase()} note={plan.line} />
                 <Row label="price" value={`${plan.price}${plan.cadence === "per month" ? "/month" : ""}`} />
+                <Row label="platform fee" value={`${(Number(org?.platform_fee_rate ?? 0) * 100).toFixed(1).replace(/\.0$/, "")}% of AI usage`} note="Added on top of AI cost. On your own provider keys you pay only this fee." />
                 <Row label="ai provider billing" value={providerBilling} note={providerBilling === "BYOK" ? "Your providers bill you directly with your own keys." : "Provider costs passed through at cost, listed separately."} />
                 <Link to="/pricing" className="mt-3 inline-block font-mono text-[11px] uppercase tracking-[0.14em] text-runtime">Compare plans →</Link>
                 <p className="mt-2 text-xs text-muted-foreground">Plan changes and payments open with the runtime. No charges are taken today.</p>
@@ -135,22 +136,45 @@ function BillingPage() {
 
           <Panel title="Invoices">
             {invoices.isLoading ? <p className="mono-label">loading…</p> : !invoices.data?.length ? (
-              <p className="text-sm text-muted-foreground">No invoices yet.</p>
+              <p className="text-sm text-muted-foreground">{internal ? "The internal tenant is never invoiced." : "No invoices yet. A draft starts with your first AI request of the month."}</p>
             ) : (
-              <DataTable
-                columns={["date", "number", "platform", "provider", "status"]}
-                rows={invoices.data.map((i) => [
-                  new Date(i.created_at).toLocaleDateString(),
-                  i.hosted_url ? <a key="n" href={i.hosted_url} target="_blank" rel="noreferrer" className="text-runtime">{i.number ?? "view"}</a> : i.number ?? "—",
-                  money(i.platform_amount_cents),
-                  money(i.provider_amount_cents),
-                  i.status,
-                ])}
-              />
+              <div className="space-y-4">
+                {invoices.data.filter((i) => i.status === "DRAFT").map((i) => (
+                  <div key={i.id} className="rounded-md border border-border p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="mono-label">{new Date(i.period_start ?? i.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" })} · in progress</span>
+                      <StatusCapsule tone="runtime">DRAFT</StatusCapsule>
+                    </div>
+                    <DataTable
+                      columns={["item", "runs", "amount"]}
+                      rows={[...(i.billing_invoice_lines ?? [])].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).map((l) => [
+                        l.description, l.kind === "SUBSCRIPTION" ? "—" : Number(l.quantity).toLocaleString(),
+                        l.charged ? usd(l.amount_usd) : <span key="r" className="text-muted-foreground">{usd(l.amount_usd)} (not charged)</span>,
+                      ])}
+                    />
+                    <div className="mt-2 flex justify-end font-mono text-sm">Total so far: {usd(i.total_usd)}</div>
+                  </div>
+                ))}
+                <DataTable
+                  columns={["month", "number", "plan", "ai cost", "platform fee", "total", "status"]}
+                  rows={invoices.data.map((i) => [
+                    new Date(i.period_start ?? i.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" }),
+                    i.hosted_url ? <a key="n" href={i.hosted_url} target="_blank" rel="noreferrer" className="text-runtime">{i.number ?? "view"}</a> : i.number ?? "—",
+                    usd(i.subscription_usd), usd(i.managed_ai_cost_usd), usd(i.platform_fee_usd), usd(i.total_usd), i.status,
+                  ])}
+                />
+                <p className="text-xs text-muted-foreground">Drafts close automatically at month end. No payments are taken yet.</p>
+              </div>
             )}
           </Panel>
         </div>
       )}
     </AppShell>
   );
+}
+
+const ORDER = ["SUBSCRIPTION", "MANAGED_AI", "PLATFORM_FEE", "BYOK_AI"];
+function usd(v: number | string | null | undefined) {
+  const n = Number(v ?? 0);
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 1 ? 4 : 2 })}`;
 }
