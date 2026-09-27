@@ -4,6 +4,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtMs, fmtUsd, runTone } from "@/lib/runtime-queries";
+import { RunFeedback } from "@/components/gateway/RunFeedback";
 
 export const Route = createFileRoute("/_authenticated/app/runs/$id")({
   staticData: { sitemap: false },
@@ -92,6 +93,7 @@ function RunDetail() {
               ))}
             </ol>
           </Panel>
+          <RunFeedback task={t} />
         </>
       )}
     </AppShell>
