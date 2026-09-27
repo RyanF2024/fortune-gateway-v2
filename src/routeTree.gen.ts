@@ -33,6 +33,7 @@ import { Route as AuthenticatedAppModelsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
 import { Route as AuthenticatedAppProvidersRouteImport } from './routes/_authenticated/app.providers'
 import { Route as AuthenticatedAppRuntimeRouteImport } from './routes/_authenticated/app.runtime'
+import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
 import { Route as AuthenticatedAppSetupRouteImport } from './routes/_authenticated/app.setup'
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
 import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_authenticated/app.troubleshoot'
@@ -171,6 +172,12 @@ const AuthenticatedAppRuntimeRoute = AuthenticatedAppRuntimeRouteImport.update({
   path: '/runtime',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppSettingsRoute =
+  AuthenticatedAppSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppSetupRoute = AuthenticatedAppSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -277,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/providers': typeof AuthenticatedAppProvidersRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/setup': typeof AuthenticatedAppSetupRoute
   '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
@@ -314,6 +322,7 @@ export interface FileRoutesByTo {
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/providers': typeof AuthenticatedAppProvidersRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/setup': typeof AuthenticatedAppSetupRoute
   '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
@@ -355,6 +364,7 @@ export interface FileRoutesById {
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/app/providers': typeof AuthenticatedAppProvidersRoute
   '/_authenticated/app/runtime': typeof AuthenticatedAppRuntimeRoute
+  '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/setup': typeof AuthenticatedAppSetupRoute
   '/_authenticated/app/team': typeof AuthenticatedAppTeamRoute
   '/_authenticated/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
@@ -396,6 +406,7 @@ export interface FileRouteTypes {
     | '/app/profile'
     | '/app/providers'
     | '/app/runtime'
+    | '/app/settings'
     | '/app/setup'
     | '/app/team'
     | '/app/troubleshoot'
@@ -433,6 +444,7 @@ export interface FileRouteTypes {
     | '/app/profile'
     | '/app/providers'
     | '/app/runtime'
+    | '/app/settings'
     | '/app/setup'
     | '/app/team'
     | '/app/troubleshoot'
@@ -473,6 +485,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/profile'
     | '/_authenticated/app/providers'
     | '/_authenticated/app/runtime'
+    | '/_authenticated/app/settings'
     | '/_authenticated/app/setup'
     | '/_authenticated/app/team'
     | '/_authenticated/app/troubleshoot'
@@ -671,6 +684,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRuntimeRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/settings': {
+      id: '/_authenticated/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/setup': {
       id: '/_authenticated/app/setup'
       path: '/setup'
@@ -808,6 +828,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppProvidersRoute: typeof AuthenticatedAppProvidersRoute
   AuthenticatedAppRuntimeRoute: typeof AuthenticatedAppRuntimeRoute
+  AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppSetupRoute: typeof AuthenticatedAppSetupRoute
   AuthenticatedAppTeamRoute: typeof AuthenticatedAppTeamRoute
   AuthenticatedAppTroubleshootRoute: typeof AuthenticatedAppTroubleshootRoute
@@ -835,6 +856,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppProvidersRoute: AuthenticatedAppProvidersRoute,
   AuthenticatedAppRuntimeRoute: AuthenticatedAppRuntimeRoute,
+  AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppSetupRoute: AuthenticatedAppSetupRoute,
   AuthenticatedAppTeamRoute: AuthenticatedAppTeamRoute,
   AuthenticatedAppTroubleshootRoute: AuthenticatedAppTroubleshootRoute,

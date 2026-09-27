@@ -54,7 +54,7 @@ function PlatformPage() {
           </div>
         </Panel>
         <Panel title="Audit">
-          <p className="font-mono text-sm">{c.audit_events ?? 0} events total · {c.audit_24h ?? 0} in the last 24h</p>
+          <p className="font-mono text-sm">{c['audit_events'] ?? 0} events total · {c['audit_24h'] ?? 0} in the last 24h</p>
         </Panel>
       </div>
       <Panel title="Organisations">
