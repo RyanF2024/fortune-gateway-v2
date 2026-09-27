@@ -44,3 +44,4 @@
 - Tier routing policy lives on `billing_plans` (model_identifier, default_reasoning_effort, required_capabilities; tier model auto-registered per org on first use); runtime merges it with the request (caller effort overrides) — one source of truth for per-tier model behaviour.
 - Customers change tier only via `choose_plan` RPC (ADMIN+, CUSTOMER orgs, FREE/BUILD/PRO/ASSURE, record-only, no payment); it sets a transaction flag the `organisations_guard` honours — the guard still blocks direct plan edits.
 - Economics (src/lib/economics.ts) is pure client-side computation over RLS-scoped telemetry; waste (confirmed, with evidence) is kept separate from savings estimates (with confidence) — Economics diagnoses, never changes execution.
+- Budgets (`budgets` table, org/app/agent, ADMIN write) are soft: service-role `evaluate_budget_alerts` raises BUDGET_THRESHOLD alerts at 70/85/100% after each run; nothing is blocked (no hard budget policy yet).
