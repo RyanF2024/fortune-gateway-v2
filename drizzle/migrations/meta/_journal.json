@@ -155,6 +155,13 @@
       "when": 1790532240766,
       "tag": "0021_tier_model_identifier",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1790532484596,
+      "tag": "0022_plan_tier_model_rates",
+      "breakpoints": true
     }
   ]
 }
