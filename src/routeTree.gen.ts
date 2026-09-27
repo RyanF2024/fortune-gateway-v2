@@ -51,6 +51,7 @@ import { Route as AuthenticatedAppApplicationsIdRouteImport } from './routes/_au
 import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_authenticated/app.deployments.index'
 import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
 import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
+import { Route as ApiPublicV1FeedbackRouteImport } from './routes/api/public/v1/feedback'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
 import { Route as ApiPublicV1EconomicsSummaryRouteImport } from './routes/api/public/v1/economics/summary'
@@ -285,6 +286,11 @@ const AuthenticatedAppRunsIdRoute = AuthenticatedAppRunsIdRouteImport.update({
   path: '/runs/$id',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const ApiPublicV1FeedbackRoute = ApiPublicV1FeedbackRouteImport.update({
+  id: '/api/public/v1/feedback',
+  path: '/api/public/v1/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicV1AiGenerateRoute = ApiPublicV1AiGenerateRouteImport.update({
   id: '/api/public/v1/ai/generate',
   path: '/api/public/v1/ai/generate',
@@ -362,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
+  '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
   '/app/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
@@ -410,6 +417,7 @@ export interface FileRoutesByTo {
   '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
+  '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
   '/app/admin': typeof AuthenticatedAppAdminIndexRoute
   '/app/agents': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications': typeof AuthenticatedAppApplicationsIndexRoute
@@ -462,6 +470,7 @@ export interface FileRoutesById {
   '/_authenticated/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/_authenticated/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/_authenticated/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
+  '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
   '/_authenticated/app/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/_authenticated/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/_authenticated/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
@@ -514,6 +523,7 @@ export interface FileRouteTypes {
     | '/app/applications/$id'
     | '/app/deployments/$id'
     | '/app/runs/$id'
+    | '/api/public/v1/feedback'
     | '/app/admin/'
     | '/app/agents/'
     | '/app/applications/'
@@ -562,6 +572,7 @@ export interface FileRouteTypes {
     | '/app/applications/$id'
     | '/app/deployments/$id'
     | '/app/runs/$id'
+    | '/api/public/v1/feedback'
     | '/app/admin'
     | '/app/agents'
     | '/app/applications'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/applications/$id'
     | '/_authenticated/app/deployments/$id'
     | '/_authenticated/app/runs/$id'
+    | '/api/public/v1/feedback'
     | '/_authenticated/app/admin/'
     | '/_authenticated/app/agents/'
     | '/_authenticated/app/applications/'
@@ -635,6 +647,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiTroubleshootRoute: typeof ApiTroubleshootRoute
+  ApiPublicV1FeedbackRoute: typeof ApiPublicV1FeedbackRoute
   ApiPublicV1AiGenerateRoute: typeof ApiPublicV1AiGenerateRoute
   ApiPublicV1AiStreamRoute: typeof ApiPublicV1AiStreamRoute
   ApiPublicV1EconomicsSummaryRoute: typeof ApiPublicV1EconomicsSummaryRoute
@@ -939,6 +952,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRunsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/v1/feedback': {
+      id: '/api/public/v1/feedback'
+      path: '/api/public/v1/feedback'
+      fullPath: '/api/public/v1/feedback'
+      preLoaderRoute: typeof ApiPublicV1FeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/ai/generate': {
       id: '/api/public/v1/ai/generate'
       path: '/api/public/v1/ai/generate'
@@ -1109,6 +1129,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiTroubleshootRoute: ApiTroubleshootRoute,
+  ApiPublicV1FeedbackRoute: ApiPublicV1FeedbackRoute,
   ApiPublicV1AiGenerateRoute: ApiPublicV1AiGenerateRoute,
   ApiPublicV1AiStreamRoute: ApiPublicV1AiStreamRoute,
   ApiPublicV1EconomicsSummaryRoute: ApiPublicV1EconomicsSummaryRoute,
