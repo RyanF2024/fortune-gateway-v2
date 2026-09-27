@@ -57,6 +57,13 @@
       "when": 1790524027448,
       "tag": "0007_registries_apps_agents_models_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790524329883,
+      "tag": "0008_api_keys",
+      "breakpoints": true
     }
   ]
 }
