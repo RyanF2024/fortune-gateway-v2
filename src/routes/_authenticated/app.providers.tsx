@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { checkProviderHealth } from "@/lib/provider-health.functions";
+
+const LIVE_TYPES = ["OPENAI", "ANTHROPIC", "GOOGLE"];
+const healthTone = (h: string) => (h === "HEALTHY" ? "verified" : h === "DEGRADED" ? "attention" : h === "DOWN" ? "blocked" : "neutral");
 import { AppShell } from "@/components/gateway/AppShell";
 import { NoOrg, OrgPicker, ReadOnlyNote } from "@/components/gateway/OrgPicker";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -32,6 +37,9 @@ function ProvidersPage() {
   const [secret, setSecret] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState<string | null>(null);
+  const [checkMsg, setCheckMsg] = useState<Record<string, string>>({});
+  const runCheck = useServerFn(checkProviderHealth);
 
   const providers = useQuery({
     queryKey: ["providers", orgId],
@@ -39,7 +47,7 @@ function ProvidersPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("providers")
-        .select("id, name, provider, provider_type, status, connection_mode, key_ref, created_at, updated_at, models(count)")
+        .select("id, name, slug, provider, provider_type, status, connection_mode, key_ref, created_at, updated_at, health_status, health_checked_at, health_latency_ms, health_error, models(count)")
         .eq("organisation_id", orgId)
         .order("created_at");
       if (error) throw error;
@@ -84,6 +92,20 @@ function ProvidersPage() {
     const { error } = await supabase.from("providers").update({ status }).eq("id", id);
     if (error) setErr(error.message);
     qc.invalidateQueries({ queryKey: ["providers"] });
+  }
+
+  async function check(id: string) {
+    setChecking(id);
+    setErr(null);
+    try {
+      const r = await runCheck({ data: { providerId: id } });
+      setCheckMsg((m) => ({ ...m, [id]: r.error ? r.error : `${r.available} registered models available, ${r.unavailable} not found · ${r.latencyMs}ms` }));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Check failed");
+    }
+    setChecking(null);
+    qc.invalidateQueries({ queryKey: ["providers"] });
+    qc.invalidateQueries({ queryKey: ["models"] });
   }
 
   const list = providers.data ?? [];
