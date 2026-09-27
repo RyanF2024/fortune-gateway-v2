@@ -57,7 +57,7 @@ function ModelsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("models")
-        .select("id, name, model_identifier, status, capabilities, context_window, input_cost_per_unit, output_cost_per_unit, provider_id, providers(name, provider_type)")
+        .select("id, name, model_identifier, status, availability, capabilities, context_window, input_cost_per_unit, output_cost_per_unit, provider_id, providers(name, provider_type)")
         .eq("organization_id", orgId)
         .order("name");
       if (error) throw error;
@@ -110,7 +110,7 @@ function ModelsPage() {
               <DataTable
                 columns={["model", "provider", "capabilities", "context", "in / out per 1M", "status", ""]}
                 rows={rows.map((m) => [
-                  <div key="n"><div className="text-foreground">{m.name}</div><div className="text-muted-foreground">{m.model_identifier}</div></div>,
+                  <div key="n"><div className="text-foreground">{m.name}</div><div className="text-muted-foreground">{m.model_identifier}</div>{m.availability !== "UNKNOWN" && <div className={m.availability === "AVAILABLE" ? "text-verified" : "text-blocked"}>{m.availability === "AVAILABLE" ? "offered by provider" : "not offered by provider"}</div>}</div>,
                   m.providers?.name ?? m.providers?.provider_type ?? "—",
                   <div key="c" className="flex flex-wrap gap-1">{m.capabilities.map((c) => <span key={c} className="rounded-sm bg-graphite px-1.5 py-0.5 text-[10px]">{c}</span>)}</div>,
                   m.context_window >= 1000 ? `${Math.round(m.context_window / 1000)}k` : String(m.context_window),

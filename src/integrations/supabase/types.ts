@@ -1280,6 +1280,8 @@ export type Database = {
       }
       models: {
         Row: {
+          availability: string
+          availability_checked_at: string | null
           capabilities: string[]
           context_window: number
           created_at: string
@@ -1295,6 +1297,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          availability?: string
+          availability_checked_at?: string | null
           capabilities?: string[]
           context_window?: number
           created_at?: string
@@ -1310,6 +1314,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          availability?: string
+          availability_checked_at?: string | null
           capabilities?: string[]
           context_window?: number
           created_at?: string
@@ -1505,6 +1511,10 @@ export type Database = {
         Row: {
           connection_mode: Database["public"]["Enums"]["connection_mode"]
           created_at: string
+          health_checked_at: string | null
+          health_error: string | null
+          health_latency_ms: number | null
+          health_status: string
           id: string
           key_ref: string
           name: string | null
@@ -1519,6 +1529,10 @@ export type Database = {
         Insert: {
           connection_mode?: Database["public"]["Enums"]["connection_mode"]
           created_at?: string
+          health_checked_at?: string | null
+          health_error?: string | null
+          health_latency_ms?: number | null
+          health_status?: string
           id?: string
           key_ref?: string
           name?: string | null
@@ -1533,6 +1547,10 @@ export type Database = {
         Update: {
           connection_mode?: Database["public"]["Enums"]["connection_mode"]
           created_at?: string
+          health_checked_at?: string | null
+          health_error?: string | null
+          health_latency_ms?: number | null
+          health_status?: string
           id?: string
           key_ref?: string
           name?: string | null
@@ -1795,6 +1813,7 @@ export type Database = {
           provider_id: string
         }[]
       }
+      get_provider_secret: { Args: { _provider: string }; Returns: string }
       has_org_role: {
         Args: { _min: Database["public"]["Enums"]["member_role"]; _org: string }
         Returns: boolean
