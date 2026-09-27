@@ -16,3 +16,6 @@
 - `audit_events` is written only by triggers/`write_audit` (not executable by clients) — keeps the audit trail uneditable.
 - Tenant type, billing mode, plan, status and platform fee are forced by the `organisations_guard` trigger; only platform admins can change them — no special-case FORTUNE code in the frontend.
 - Platform admins (`user_roles.admin`) are auto-joined to the INTERNAL tenant as PLATFORM_OWNER.
+- Provider secrets live only in `provider_credentials` (no client grants/policies), written via `set_provider_credential` RPC; `providers.key_ref` shows only the last 4 chars.
+- Registry tables (applications, agents, agent_contracts, providers, models, gateways, deployments) use membership RLS: read = member, write = DEVELOPER+ (deployments OPERATOR+), with same-org checks on every foreign key; changes audited by `audit_row` trigger.
+- New tables use `organization_id`; legacy providers/gateways/deployments keep `organisation_id` (not renamed to avoid breaking changes).

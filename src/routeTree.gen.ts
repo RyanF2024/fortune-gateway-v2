@@ -27,7 +27,9 @@ import { Route as AuthenticatedAppEconomicsRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppFabricRouteImport } from './routes/_authenticated/app.fabric'
 import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authenticated/app.governance'
 import { Route as AuthenticatedAppImproveRouteImport } from './routes/_authenticated/app.improve'
+import { Route as AuthenticatedAppModelsRouteImport } from './routes/_authenticated/app.models'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
+import { Route as AuthenticatedAppProvidersRouteImport } from './routes/_authenticated/app.providers'
 import { Route as AuthenticatedAppRuntimeRouteImport } from './routes/_authenticated/app.runtime'
 import { Route as AuthenticatedAppSetupRouteImport } from './routes/_authenticated/app.setup'
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
@@ -36,6 +38,10 @@ import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
 import { Route as AuthenticatedAppAdminSessionsRouteImport } from './routes/_authenticated/app.admin.sessions'
 import { Route as AuthenticatedAppAdminSignupsRouteImport } from './routes/_authenticated/app.admin.signups'
+import { Route as AuthenticatedAppAgentsIndexRouteImport } from './routes/_authenticated/app.agents.index'
+import { Route as AuthenticatedAppAgentsIdRouteImport } from './routes/_authenticated/app.agents.$id'
+import { Route as AuthenticatedAppApplicationsIndexRouteImport } from './routes/_authenticated/app.applications.index'
+import { Route as AuthenticatedAppApplicationsIdRouteImport } from './routes/_authenticated/app.applications.$id'
 import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_authenticated/app.deployments.index'
 import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
 
@@ -130,11 +136,22 @@ const AuthenticatedAppImproveRoute = AuthenticatedAppImproveRouteImport.update({
   path: '/improve',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppModelsRoute = AuthenticatedAppModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppProfileRoute = AuthenticatedAppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppProvidersRoute =
+  AuthenticatedAppProvidersRouteImport.update({
+    id: '/providers',
+    path: '/providers',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppRuntimeRoute = AuthenticatedAppRuntimeRouteImport.update({
   id: '/runtime',
   path: '/runtime',
@@ -180,6 +197,30 @@ const AuthenticatedAppAdminSignupsRoute =
     path: '/signups',
     getParentRoute: () => AuthenticatedAppAdminRoute,
   } as any)
+const AuthenticatedAppAgentsIndexRoute =
+  AuthenticatedAppAgentsIndexRouteImport.update({
+    id: '/agents/',
+    path: '/agents/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppAgentsIdRoute =
+  AuthenticatedAppAgentsIdRouteImport.update({
+    id: '/agents/$id',
+    path: '/agents/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppApplicationsIndexRoute =
+  AuthenticatedAppApplicationsIndexRouteImport.update({
+    id: '/applications/',
+    path: '/applications/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppApplicationsIdRoute =
+  AuthenticatedAppApplicationsIdRouteImport.update({
+    id: '/applications/$id',
+    path: '/applications/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppDeploymentsIndexRoute =
   AuthenticatedAppDeploymentsIndexRouteImport.update({
     id: '/deployments/',
@@ -210,7 +251,9 @@ export interface FileRoutesByFullPath {
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/models': typeof AuthenticatedAppModelsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
+  '/app/providers': typeof AuthenticatedAppProvidersRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/app/setup': typeof AuthenticatedAppSetupRoute
   '/app/team': typeof AuthenticatedAppTeamRoute
@@ -219,8 +262,12 @@ export interface FileRoutesByFullPath {
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
+  '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/admin/': typeof AuthenticatedAppAdminIndexRoute
+  '/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
+  '/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -238,7 +285,9 @@ export interface FileRoutesByTo {
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/models': typeof AuthenticatedAppModelsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
+  '/app/providers': typeof AuthenticatedAppProvidersRoute
   '/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/app/setup': typeof AuthenticatedAppSetupRoute
   '/app/team': typeof AuthenticatedAppTeamRoute
@@ -247,8 +296,12 @@ export interface FileRoutesByTo {
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
+  '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/admin': typeof AuthenticatedAppAdminIndexRoute
+  '/app/agents': typeof AuthenticatedAppAgentsIndexRoute
+  '/app/applications': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsIndexRoute
 }
 export interface FileRoutesById {
@@ -270,7 +323,9 @@ export interface FileRoutesById {
   '/_authenticated/app/fabric': typeof AuthenticatedAppFabricRoute
   '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/_authenticated/app/improve': typeof AuthenticatedAppImproveRoute
+  '/_authenticated/app/models': typeof AuthenticatedAppModelsRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
+  '/_authenticated/app/providers': typeof AuthenticatedAppProvidersRoute
   '/_authenticated/app/runtime': typeof AuthenticatedAppRuntimeRoute
   '/_authenticated/app/setup': typeof AuthenticatedAppSetupRoute
   '/_authenticated/app/team': typeof AuthenticatedAppTeamRoute
@@ -279,8 +334,12 @@ export interface FileRoutesById {
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/_authenticated/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/_authenticated/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
+  '/_authenticated/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
+  '/_authenticated/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
   '/_authenticated/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/_authenticated/app/admin/': typeof AuthenticatedAppAdminIndexRoute
+  '/_authenticated/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
+  '/_authenticated/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/_authenticated/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
 }
 export interface FileRouteTypes {
@@ -302,7 +361,9 @@ export interface FileRouteTypes {
     | '/app/fabric'
     | '/app/governance'
     | '/app/improve'
+    | '/app/models'
     | '/app/profile'
+    | '/app/providers'
     | '/app/runtime'
     | '/app/setup'
     | '/app/team'
@@ -311,8 +372,12 @@ export interface FileRouteTypes {
     | '/app/admin/issues'
     | '/app/admin/sessions'
     | '/app/admin/signups'
+    | '/app/agents/$id'
+    | '/app/applications/$id'
     | '/app/deployments/$id'
     | '/app/admin/'
+    | '/app/agents/'
+    | '/app/applications/'
     | '/app/deployments/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -330,7 +395,9 @@ export interface FileRouteTypes {
     | '/app/fabric'
     | '/app/governance'
     | '/app/improve'
+    | '/app/models'
     | '/app/profile'
+    | '/app/providers'
     | '/app/runtime'
     | '/app/setup'
     | '/app/team'
@@ -339,8 +406,12 @@ export interface FileRouteTypes {
     | '/app/admin/issues'
     | '/app/admin/sessions'
     | '/app/admin/signups'
+    | '/app/agents/$id'
+    | '/app/applications/$id'
     | '/app/deployments/$id'
     | '/app/admin'
+    | '/app/agents'
+    | '/app/applications'
     | '/app/deployments'
   id:
     | '__root__'
@@ -361,7 +432,9 @@ export interface FileRouteTypes {
     | '/_authenticated/app/fabric'
     | '/_authenticated/app/governance'
     | '/_authenticated/app/improve'
+    | '/_authenticated/app/models'
     | '/_authenticated/app/profile'
+    | '/_authenticated/app/providers'
     | '/_authenticated/app/runtime'
     | '/_authenticated/app/setup'
     | '/_authenticated/app/team'
@@ -370,8 +443,12 @@ export interface FileRouteTypes {
     | '/_authenticated/app/admin/issues'
     | '/_authenticated/app/admin/sessions'
     | '/_authenticated/app/admin/signups'
+    | '/_authenticated/app/agents/$id'
+    | '/_authenticated/app/applications/$id'
     | '/_authenticated/app/deployments/$id'
     | '/_authenticated/app/admin/'
+    | '/_authenticated/app/agents/'
+    | '/_authenticated/app/applications/'
     | '/_authenticated/app/deployments/'
   fileRoutesById: FileRoutesById
 }
@@ -514,11 +591,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppImproveRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/models': {
+      id: '/_authenticated/app/models'
+      path: '/models'
+      fullPath: '/app/models'
+      preLoaderRoute: typeof AuthenticatedAppModelsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/profile': {
       id: '/_authenticated/app/profile'
       path: '/profile'
       fullPath: '/app/profile'
       preLoaderRoute: typeof AuthenticatedAppProfileRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/providers': {
+      id: '/_authenticated/app/providers'
+      path: '/providers'
+      fullPath: '/app/providers'
+      preLoaderRoute: typeof AuthenticatedAppProvidersRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/runtime': {
@@ -577,6 +668,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminSignupsRouteImport
       parentRoute: typeof AuthenticatedAppAdminRoute
     }
+    '/_authenticated/app/agents/': {
+      id: '/_authenticated/app/agents/'
+      path: '/agents'
+      fullPath: '/app/agents/'
+      preLoaderRoute: typeof AuthenticatedAppAgentsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/agents/$id': {
+      id: '/_authenticated/app/agents/$id'
+      path: '/agents/$id'
+      fullPath: '/app/agents/$id'
+      preLoaderRoute: typeof AuthenticatedAppAgentsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/applications/': {
+      id: '/_authenticated/app/applications/'
+      path: '/applications'
+      fullPath: '/app/applications/'
+      preLoaderRoute: typeof AuthenticatedAppApplicationsIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/applications/$id': {
+      id: '/_authenticated/app/applications/$id'
+      path: '/applications/$id'
+      fullPath: '/app/applications/$id'
+      preLoaderRoute: typeof AuthenticatedAppApplicationsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/deployments/': {
       id: '/_authenticated/app/deployments/'
       path: '/deployments'
@@ -622,13 +741,19 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppFabricRoute: typeof AuthenticatedAppFabricRoute
   AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
   AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRoute
+  AuthenticatedAppModelsRoute: typeof AuthenticatedAppModelsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
+  AuthenticatedAppProvidersRoute: typeof AuthenticatedAppProvidersRoute
   AuthenticatedAppRuntimeRoute: typeof AuthenticatedAppRuntimeRoute
   AuthenticatedAppSetupRoute: typeof AuthenticatedAppSetupRoute
   AuthenticatedAppTeamRoute: typeof AuthenticatedAppTeamRoute
   AuthenticatedAppTroubleshootRoute: typeof AuthenticatedAppTroubleshootRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppAgentsIdRoute: typeof AuthenticatedAppAgentsIdRoute
+  AuthenticatedAppApplicationsIdRoute: typeof AuthenticatedAppApplicationsIdRoute
   AuthenticatedAppDeploymentsIdRoute: typeof AuthenticatedAppDeploymentsIdRoute
+  AuthenticatedAppAgentsIndexRoute: typeof AuthenticatedAppAgentsIndexRoute
+  AuthenticatedAppApplicationsIndexRoute: typeof AuthenticatedAppApplicationsIndexRoute
   AuthenticatedAppDeploymentsIndexRoute: typeof AuthenticatedAppDeploymentsIndexRoute
 }
 
@@ -641,13 +766,20 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppFabricRoute: AuthenticatedAppFabricRoute,
   AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
   AuthenticatedAppImproveRoute: AuthenticatedAppImproveRoute,
+  AuthenticatedAppModelsRoute: AuthenticatedAppModelsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
+  AuthenticatedAppProvidersRoute: AuthenticatedAppProvidersRoute,
   AuthenticatedAppRuntimeRoute: AuthenticatedAppRuntimeRoute,
   AuthenticatedAppSetupRoute: AuthenticatedAppSetupRoute,
   AuthenticatedAppTeamRoute: AuthenticatedAppTeamRoute,
   AuthenticatedAppTroubleshootRoute: AuthenticatedAppTroubleshootRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppAgentsIdRoute: AuthenticatedAppAgentsIdRoute,
+  AuthenticatedAppApplicationsIdRoute: AuthenticatedAppApplicationsIdRoute,
   AuthenticatedAppDeploymentsIdRoute: AuthenticatedAppDeploymentsIdRoute,
+  AuthenticatedAppAgentsIndexRoute: AuthenticatedAppAgentsIndexRoute,
+  AuthenticatedAppApplicationsIndexRoute:
+    AuthenticatedAppApplicationsIndexRoute,
   AuthenticatedAppDeploymentsIndexRoute: AuthenticatedAppDeploymentsIndexRoute,
 }
 

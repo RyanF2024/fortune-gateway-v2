@@ -14,6 +14,170 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_contracts: {
+        Row: {
+          agent_id: string
+          allowed_data_domains: string[]
+          allowed_tools: string[]
+          assurance_profile: string
+          forbidden_data_domains: string[]
+          forbidden_tools: string[]
+          human_approval_requirements: string[]
+          irreversible_actions: string[]
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          agent_id: string
+          allowed_data_domains?: string[]
+          allowed_tools?: string[]
+          assurance_profile?: string
+          forbidden_data_domains?: string[]
+          forbidden_tools?: string[]
+          human_approval_requirements?: string[]
+          irreversible_actions?: string[]
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          allowed_data_domains?: string[]
+          allowed_tools?: string[]
+          assurance_profile?: string
+          forbidden_data_domains?: string[]
+          forbidden_tools?: string[]
+          human_approval_requirements?: string[]
+          irreversible_actions?: string[]
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_contracts_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_contracts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agents: {
+        Row: {
+          application_id: string
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          improvement_autonomy_level: Database["public"]["Enums"]["autonomy_level"]
+          name: string
+          operational_autonomy_level: Database["public"]["Enums"]["autonomy_level"]
+          organization_id: string
+          purpose: string
+          slug: string
+          status: Database["public"]["Enums"]["agent_status"]
+          updated_at: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          improvement_autonomy_level?: Database["public"]["Enums"]["autonomy_level"]
+          name: string
+          operational_autonomy_level?: Database["public"]["Enums"]["autonomy_level"]
+          organization_id: string
+          purpose?: string
+          slug: string
+          status?: Database["public"]["Enums"]["agent_status"]
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          improvement_autonomy_level?: Database["public"]["Enums"]["autonomy_level"]
+          name?: string
+          operational_autonomy_level?: Database["public"]["Enums"]["autonomy_level"]
+          organization_id?: string
+          purpose?: string
+          slug?: string
+          status?: Database["public"]["Enums"]["agent_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agents_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      applications: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          environment: Database["public"]["Enums"]["app_environment"]
+          id: string
+          name: string
+          organization_id: string
+          slug: string
+          status: Database["public"]["Enums"]["app_status"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          environment?: Database["public"]["Enums"]["app_environment"]
+          id?: string
+          name: string
+          organization_id: string
+          slug: string
+          status?: Database["public"]["Enums"]["app_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          environment?: Database["public"]["Enums"]["app_environment"]
+          id?: string
+          name?: string
+          organization_id?: string
+          slug?: string
+          status?: Database["public"]["Enums"]["app_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_events: {
         Row: {
           action: string
@@ -229,6 +393,69 @@ export type Database = {
           },
         ]
       }
+      models: {
+        Row: {
+          capabilities: string[]
+          context_window: number
+          created_at: string
+          id: string
+          input_cost_per_unit: number
+          metadata: Json
+          model_identifier: string
+          name: string
+          organization_id: string
+          output_cost_per_unit: number
+          provider_id: string
+          status: Database["public"]["Enums"]["model_status"]
+          updated_at: string
+        }
+        Insert: {
+          capabilities?: string[]
+          context_window?: number
+          created_at?: string
+          id?: string
+          input_cost_per_unit?: number
+          metadata?: Json
+          model_identifier: string
+          name: string
+          organization_id: string
+          output_cost_per_unit?: number
+          provider_id: string
+          status?: Database["public"]["Enums"]["model_status"]
+          updated_at?: string
+        }
+        Update: {
+          capabilities?: string[]
+          context_window?: number
+          created_at?: string
+          id?: string
+          input_cost_per_unit?: number
+          metadata?: Json
+          model_identifier?: string
+          name?: string
+          organization_id?: string
+          output_cost_per_unit?: number
+          provider_id?: string
+          status?: Database["public"]["Enums"]["model_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "models_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "models_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organisations: {
         Row: {
           billing_mode: Database["public"]["Enums"]["billing_mode"]
@@ -342,29 +569,79 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_credentials: {
+        Row: {
+          last4: string
+          provider_id: string
+          secret: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          last4: string
+          provider_id: string
+          secret: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          last4?: string
+          provider_id?: string
+          secret?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_credentials_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: true
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       providers: {
         Row: {
+          connection_mode: Database["public"]["Enums"]["connection_mode"]
           created_at: string
           id: string
           key_ref: string
+          name: string | null
           organisation_id: string
           provider: string
+          provider_type: Database["public"]["Enums"]["provider_type"]
+          slug: string | null
+          status: Database["public"]["Enums"]["provider_status"]
+          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string
-          id?: string
-          key_ref: string
-          organisation_id: string
-          provider: string
-          user_id?: string
-        }
-        Update: {
+          connection_mode?: Database["public"]["Enums"]["connection_mode"]
           created_at?: string
           id?: string
           key_ref?: string
+          name?: string | null
+          organisation_id: string
+          provider: string
+          provider_type?: Database["public"]["Enums"]["provider_type"]
+          slug?: string | null
+          status?: Database["public"]["Enums"]["provider_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          connection_mode?: Database["public"]["Enums"]["connection_mode"]
+          created_at?: string
+          id?: string
+          key_ref?: string
+          name?: string | null
           organisation_id?: string
           provider?: string
+          provider_type?: Database["public"]["Enums"]["provider_type"]
+          slug?: string | null
+          status?: Database["public"]["Enums"]["provider_status"]
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -547,6 +824,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_provider_credential: {
+        Args: { _provider: string; _secret: string }
+        Returns: string
+      }
       shares_org_with: { Args: { _user: string }; Returns: boolean }
       write_audit: {
         Args: {
@@ -562,7 +843,11 @@ export type Database = {
       }
     }
     Enums: {
+      agent_status: "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED"
+      app_environment: "DEVELOPMENT" | "STAGING" | "PRODUCTION"
       app_role: "admin" | "moderator" | "user"
+      app_status: "ACTIVE" | "PAUSED" | "ARCHIVED"
+      autonomy_level: "B0" | "L1" | "L2" | "L3" | "L4" | "L5"
       billing_mode:
         | "INTERNAL"
         | "FREE"
@@ -571,6 +856,7 @@ export type Database = {
         | "HYBRID"
         | "ENTERPRISE"
         | "SUSPENDED"
+      connection_mode: "BYOK" | "GATEWAY_MANAGED"
       member_role:
         | "PLATFORM_OWNER"
         | "ORG_OWNER"
@@ -578,8 +864,17 @@ export type Database = {
         | "DEVELOPER"
         | "OPERATOR"
         | "VIEWER"
+      model_status: "ACTIVE" | "DEPRECATED" | "DISABLED"
       org_status: "ACTIVE" | "SUSPENDED" | "ARCHIVED"
       org_type: "INTERNAL" | "CUSTOMER"
+      provider_status: "NOT_CONFIGURED" | "CONFIGURED" | "DISABLED"
+      provider_type:
+        | "OPENAI"
+        | "ANTHROPIC"
+        | "GOOGLE"
+        | "QWEN"
+        | "MISTRAL"
+        | "CUSTOM"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -707,7 +1002,11 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      agent_status: ["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"],
+      app_environment: ["DEVELOPMENT", "STAGING", "PRODUCTION"],
       app_role: ["admin", "moderator", "user"],
+      app_status: ["ACTIVE", "PAUSED", "ARCHIVED"],
+      autonomy_level: ["B0", "L1", "L2", "L3", "L4", "L5"],
       billing_mode: [
         "INTERNAL",
         "FREE",
@@ -717,6 +1016,7 @@ export const Constants = {
         "ENTERPRISE",
         "SUSPENDED",
       ],
+      connection_mode: ["BYOK", "GATEWAY_MANAGED"],
       member_role: [
         "PLATFORM_OWNER",
         "ORG_OWNER",
@@ -725,8 +1025,18 @@ export const Constants = {
         "OPERATOR",
         "VIEWER",
       ],
+      model_status: ["ACTIVE", "DEPRECATED", "DISABLED"],
       org_status: ["ACTIVE", "SUSPENDED", "ARCHIVED"],
       org_type: ["INTERNAL", "CUSTOMER"],
+      provider_status: ["NOT_CONFIGURED", "CONFIGURED", "DISABLED"],
+      provider_type: [
+        "OPENAI",
+        "ANTHROPIC",
+        "GOOGLE",
+        "QWEN",
+        "MISTRAL",
+        "CUSTOM",
+      ],
     },
   },
 } as const

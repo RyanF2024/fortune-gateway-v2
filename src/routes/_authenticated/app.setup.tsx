@@ -159,7 +159,14 @@ function SetupWizard() {
       if (e1) throw e1;
       const { data: prov, error: e2 } = await supabase
         .from("providers")
-        .insert({ user_id: userId, organisation_id: org.id, provider: config.provider, key_ref: config.keyRef.trim() })
+        .insert({
+          user_id: userId,
+          organisation_id: org.id,
+          provider: config.provider,
+          name: config.provider,
+          provider_type: (["openai", "anthropic", "google"].includes(config.provider) ? config.provider.toUpperCase() : "CUSTOM") as "OPENAI" | "ANTHROPIC" | "GOOGLE" | "CUSTOM",
+          key_ref: config.keyRef.trim(),
+        })
         .select("id").single();
       if (e2) throw e2;
       const { error: e3 } = await supabase.from("gateways").insert({
