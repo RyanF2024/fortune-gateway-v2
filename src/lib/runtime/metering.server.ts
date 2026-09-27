@@ -1,0 +1,29 @@
+// Usage metering and deterministic alert evaluation. Never allowed to fail a request.
+import type { Db } from "./common.server";
+
+export async function recordUsage(db: Db, org: string, entries: { meter: string; qty: number; idem: string; costUsd?: number }[]) {
+  for (const e of entries) {
+    if (!(e.qty > 0)) continue;
+    const { error } = await db.rpc("record_usage", { _org: org, _meter: e.meter, _qty: e.qty, _idem: e.idem, _provider_cost_usd: e.costUsd ?? 0 });
+    if (error) console.error("[runtime] record_usage failed", e.meter, error);
+  }
+}
+
+export async function evaluateAlerts(db: Db, org: string) {
+  const { error } = await db.rpc("evaluate_runtime_alerts", { _org: org });
+  if (error) console.error("[runtime] evaluate_runtime_alerts failed", error);
+}
+
+/** Post-run bookkeeping: meters + alerts. Swallows errors so telemetry never breaks the response. */
+export async function afterRun(db: Db, org: string, taskId: string, u: { tokens: number; costUsd: number; cacheHit?: boolean }) {
+  try {
+    await recordUsage(db, org, [
+      { meter: "gateway_requests", qty: 1, idem: `req:${taskId}`, costUsd: u.costUsd },
+      { meter: "tokens", qty: u.tokens, idem: `tok:${taskId}` },
+      ...(u.cacheHit ? [{ meter: "cache_hits", qty: 1, idem: `cache:${taskId}` }] : []),
+    ]);
+    await evaluateAlerts(db, org);
+  } catch (e) {
+    console.error("[runtime] afterRun failed", taskId, e);
+  }
+}
