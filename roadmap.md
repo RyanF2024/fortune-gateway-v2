@@ -5,3 +5,5 @@
 - [x] Phase 2 step 5: tools execute, caching, alerts, usage metering, FORTUNE $0-fee tracking
 - [x] Customer portal at /portal (record-only tier choice)
 - [x] Tier routing policy (plan sets reasoning effort + baseline capabilities)
+- [x] Phase 3 Economics slice 1: live Economics Control Tower (spend, cost/success, attribution, waste w/ evidence, savings estimates)
+- [ ] Phase 3 later: budgets, economic snapshots/time machine, simulator, FORTUNE platform revenue & margin, export/API
