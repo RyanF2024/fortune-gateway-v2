@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { btnGhost, btnPrimary } from "@/lib/registry";
 import { runExperimentStep, saveCandidateAsVersion } from "@/lib/improve.functions";
 import { agreement } from "@/lib/improve/screen";
+import { AcceptancePanel } from "@/components/gateway/ImproveAcceptance";
 import { fmtUsd } from "@/lib/runtime-queries";
 
 export const Route = createFileRoute("/_authenticated/app/improve/experiments/$id")({
@@ -90,7 +91,7 @@ function Experiment() {
         {d.cand?.origin === "AI" && <StatusCapsule tone="attention">PROPOSED BY AI</StatusCapsule>}
         {d.ex.status === "RUNNING" && d.isAdmin && <button className={btnPrimary} disabled={auto} onClick={() => setAuto(true)}>{auto ? "Running…" : d.ex.cursor ? "Continue test" : "Start test"}</button>}
         {auto && <button className={btnGhost} onClick={() => setAuto(false)}>Pause</button>}
-        {d.cand?.status === "TESTED" && <button className={btnGhost} onClick={doSave}>Save as draft version</button>}
+        {d.cand?.status === "ACCEPTED" && <button className={btnGhost} onClick={doSave}>Save as draft version</button>}
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -102,9 +103,11 @@ function Experiment() {
       {total > 0 && d.ex.cursor > 0 && (
         <p className="mt-3 text-sm">
           Projected at your recent volume: the candidate would {c.cost <= b.cost ? "save" : "add"} <b>{fmtUsd(Math.abs(b.cost - c.cost) * 1000)}</b> per 1,000 runs and be {c.lat <= b.lat ? "faster" : "slower"} by {Math.abs(Math.round(c.lat - b.lat))}ms per answer.
-          <span className="text-muted-foreground"> This is a measurement, not an approval — scoring and approval come in the next Improve step.</span>
+          <span className="text-muted-foreground"> This is a measurement, not an approval — score it against the acceptance rules below.</span>
         </p>
       )}
+
+      {d.cand && <AcceptancePanel experimentId={id} candidateId={d.cand.id} agentId={d.ex.agent_id} orgId={d.ex.organization_id} finished={d.ex.status !== "RUNNING"} isAdmin={d.isAdmin} />}
 
       <Panel title="Answers side by side" className="mt-6">
         {pairs.length === 0 ? <p className="text-sm text-muted-foreground">No runs replayed yet. {d.isAdmin ? "Press Start test." : "An admin needs to start the test."}</p> : (
