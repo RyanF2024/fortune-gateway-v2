@@ -135,10 +135,10 @@ export async function runRequest(
     return err(400, "INVALID_REQUEST", "Body must be valid JSON.");
   }
   const opts = parsed.options ?? {};
-  const timeoutMs = opts.timeout_ms === undefined ? DEFAULT_TIMEOUT_MS : Number(opts.timeout_ms);
+  const timeoutMs = opts["timeout_ms"] === undefined ? DEFAULT_TIMEOUT_MS : Number(opts["timeout_ms"]);
   if (!Number.isInteger(timeoutMs) || timeoutMs < MIN_TIMEOUT_MS || timeoutMs > MAX_TIMEOUT_MS)
     return err(400, "INVALID_REQUEST", `options.timeout_ms must be an integer between ${MIN_TIMEOUT_MS} and ${MAX_TIMEOUT_MS}.`);
-  const maxRetries = opts.max_retries === undefined ? DEFAULT_RETRIES : Number(opts.max_retries);
+  const maxRetries = opts["max_retries"] === undefined ? DEFAULT_RETRIES : Number(opts["max_retries"]);
   if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > MAX_RETRIES)
     return err(400, "INVALID_REQUEST", `options.max_retries must be an integer between 0 and ${MAX_RETRIES}.`);
   const org = key.organization_id;
@@ -267,10 +267,10 @@ export async function runRequest(
   let attempt = 0;
   let lastFailure: { status: number; code: string; message: string } | null = null;
   for (let mi = 0; mi < plan.length; mi++) {
-    const model = plan[mi];
+    const model = plan[mi]!;
     const provider = provById.get(model.provider_id)!;
     if (mi > 0) {
-      emit("FALLBACK_TRIGGERED", { from: plan[mi - 1].model_identifier, to: model.model_identifier, after: lastFailure?.code });
+      emit("FALLBACK_TRIGGERED", { from: plan[mi - 1]!.model_identifier, to: model.model_identifier, after: lastFailure?.code });
       sink("fallback", { to: model.model_identifier, after: lastFailure?.code });
     }
     emit("MODEL_SELECTED", { model: model.model_identifier });
