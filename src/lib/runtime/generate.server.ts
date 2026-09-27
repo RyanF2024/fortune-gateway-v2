@@ -56,7 +56,11 @@ export async function handleGenerate(request: Request): Promise<Response> {
   const auth = request.headers.get("authorization") ?? "";
   const raw = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
   if (!raw) return errorResponse(401, "UNAUTHENTICATED", "Missing API key. Send Authorization: Bearer <key>.", traceId);
-  const { data: keyRows } = await db.rpc("verify_api_key", { _raw: raw });
+  const { data: keyRows, error: keyErr } = await db.rpc("verify_api_key", { _raw: raw });
+  if (keyErr) {
+    console.error("[ai/generate] verify_api_key failed", traceId, keyErr);
+    return errorResponse(503, "AUTH_UNAVAILABLE", "Could not verify the API key right now. Try again shortly.", traceId);
+  }
   const key = keyRows?.[0];
   if (!key) return errorResponse(401, "UNAUTHENTICATED", "Invalid, revoked or expired API key.", traceId);
 
@@ -112,7 +116,10 @@ export async function handleGenerate(request: Request): Promise<Response> {
     requested_provider: parsed.provider ?? "auto", idempotency_key: parsed.idempotency_key ?? null, trace_id: traceId,
     metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default" } as any, status: "ROUTING", started_at: new Date().toISOString(),
   }).select("id").single();
-  if (taskErr || !task) return errorResponse(500, "INTERNAL_ERROR", "Could not create task.", traceId);
+  if (taskErr || !task) {
+    console.error("[ai/generate] task insert failed", traceId, taskErr);
+    return errorResponse(500, "INTERNAL_ERROR", "Could not create task.", traceId);
+  }
   const taskId = task.id as string;
 
   if (parsed.idempotency_key) {
