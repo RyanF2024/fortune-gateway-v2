@@ -45,24 +45,24 @@ export function BudgetsPanel({ orgId, canEdit, className }: { orgId: string; can
   const add = async () => {
     const v = Number(limit);
     if (!(v > 0)) { toast.error("Enter a monthly amount above $0"); return; }
-    if (scope !== "ORGANIZATION" && !target) { toast.error("Choose what the budget is for");
+    if (scope !== "ORGANIZATION" && !target) { toast.error("Choose what the budget is for"); return; }
     const { error } = await supabase.from("budgets").insert({
       organization_id: orgId, scope, monthly_limit_usd: v,
       application_id: scope === "APPLICATION" ? target : null, agent_id: scope === "AGENT" ? target : null,
     });
-    if (error) { toast.error(error.message.includes("budgets_target_uniq") ? "That already has a budget" : error.message);
+    if (error) { toast.error(error.message.includes("budgets_target_uniq") ? "That already has a budget" : error.message); return; }
     setLimit(""); setTarget(""); toast.success("Budget saved");
     qc.invalidateQueries({ queryKey: ["budgets", orgId] });
   };
   const remove = async (id: string) => {
     const { error } = await supabase.from("budgets").delete().eq("id", id);
-    if (error) { toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["budgets", orgId] });
   };
 
   const options = scope === "APPLICATION" ? q.data?.apps ?? [] : q.data?.agents ?? [];
   return (
-    <Panel title="Budgets · this month" className={className}>
+    <Panel title="Budgets · this month" className={className ?? ""}>
       {(q.data?.budgets ?? []).length === 0 ? <p className="text-sm text-muted-foreground">No budgets yet. Alerts are raised at 70%, 85% and 100%; requests are never stopped.</p> : (
         <ul className="space-y-3">
           {q.data!.budgets.map((b: any) => {
