@@ -85,9 +85,9 @@ function Experiment() {
     <AppShell live title="Replay test" subtitle={d.cand?.title}>
       <Link to="/app/improve" className="mono-label hover:text-foreground">← Improve</Link>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <StatusCapsule tone={d.ex.status === "COMPLETED" ? "verified" : d.ex.status === "RUNNING" ? "runtime" : "warning"}>{d.ex.status.replace(/_/g, " ")}</StatusCapsule>
+        <StatusCapsule tone={d.ex.status === "COMPLETED" ? "verified" : d.ex.status === "RUNNING" ? "runtime" : "attention"}>{d.ex.status.replace(/_/g, " ")}</StatusCapsule>
         <span className="mono-label">{d.ex.cursor}/{total} past runs replayed · spent ${Number(d.ex.spent_usd).toFixed(4)} of ${Number(d.ex.cost_cap_usd).toFixed(2)} cap</span>
-        {d.cand?.origin === "AI" && <StatusCapsule tone="warning">PROPOSED BY AI</StatusCapsule>}
+        {d.cand?.origin === "AI" && <StatusCapsule tone="attention">PROPOSED BY AI</StatusCapsule>}
         {d.ex.status === "RUNNING" && d.isAdmin && <button className={btnPrimary} disabled={auto} onClick={() => setAuto(true)}>{auto ? "Running…" : d.ex.cursor ? "Continue test" : "Start test"}</button>}
         {auto && <button className={btnGhost} onClick={() => setAuto(false)}>Pause</button>}
         {d.cand?.status === "TESTED" && <button className={btnGhost} onClick={doSave}>Save as draft version</button>}

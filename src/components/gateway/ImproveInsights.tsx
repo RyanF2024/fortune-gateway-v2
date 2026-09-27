@@ -4,7 +4,7 @@ import { Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { fmtUsd } from "@/lib/runtime-queries";
 import type { ChangeExplanation, Diagnosis, Experience } from "@/lib/improve/diagnose";
 
-const sevTone = (s: Diagnosis["severity"]) => (s === "high" ? "blocked" : s === "warn" ? "warning" : "runtime") as any;
+const sevTone = (s: Diagnosis["severity"]) => (s === "high" ? "blocked" : s === "warn" ? "attention" : "runtime") as any;
 
 export function DiagnosesPanel({ diagnoses, label }: { diagnoses: Diagnosis[]; label: (versionId: string) => string }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function ExperiencesPanel({ items, label }: { items: Experience[]; label:
         <ol className="space-y-1">{items.slice(0, 40).map((e) => (
           <li key={e.id} className="grid grid-cols-[9rem_10rem_6rem_1fr] gap-2 font-mono text-[11px]">
             <span className="text-muted-foreground">{new Date(e.at).toLocaleString()}</span>
-            <span className={e.kind === "POSITIVE_FEEDBACK" ? "text-verified" : e.kind === "SLOW_RUN" ? "text-warning" : "text-blocked"}>{e.kind}</span>
+            <span className={e.kind === "POSITIVE_FEEDBACK" ? "text-verified" : e.kind === "SLOW_RUN" ? "text-attention" : "text-blocked"}>{e.kind}</span>
             <span className="text-muted-foreground">{label(e.versionId)}</span>
             <Link to="/app/runs/$id" params={{ id: e.taskId }} className="truncate text-runtime hover:underline">{e.detail}</Link>
           </li>

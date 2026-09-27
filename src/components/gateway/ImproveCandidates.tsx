@@ -89,7 +89,7 @@ export function CandidatesPanel({ orgId, role, base, label, diagnoses, models }:
                 <button className={btnPrimary} disabled={busy || !form.title.trim()} onClick={() => submit(form)}>{busy ? "Working…" : "Submit for screening"}</button>
                 <button className={btnGhost} disabled={busy} onClick={aiDraft}>Draft prompt with AI</button>
                 <button className={btnGhost} onClick={() => setForm(null)}>Cancel</button>
-                {form.origin === "AI" && <StatusCapsule tone="warning">PROPOSED BY AI</StatusCapsule>}
+                {form.origin === "AI" && <StatusCapsule tone="attention">PROPOSED BY AI</StatusCapsule>}
               </div>
             </div>
           )}
