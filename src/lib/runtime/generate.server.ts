@@ -411,7 +411,7 @@ export async function runRequest(
           await writeCache(db, { organization_id: org, cache_key: cKey, task_id: taskId, model_id: model.id, output, input_tokens: result.inputTokens, output_tokens: result.outputTokens, cost_amount: cost, latency_ms: latency, ttl: cacheCfg.ttl });
           await db.from("execution_events").insert({ organization_id: org, task_id: taskId, event_type: "CACHE_STORED", sequence_number: ++seq, payload: { ttl_seconds: cacheCfg.ttl }, trace_id: traceId });
         }
-        await afterRun(db, org, taskId, { tokens: total, costUsd: cost });
+        await afterRun(db, org, taskId, { tokens: total, costUsd: cost, byok: provider.slug !== "lovable-ai" });
         return {
           kind: "done", status: 200, traceId,
           body: {
