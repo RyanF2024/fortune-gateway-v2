@@ -935,10 +935,12 @@ export type Database = {
           code: string
           created_at: string
           default_reasoning_effort: string
+          input_cost_per_1m: number
           interval: string
           is_public: boolean
           model_identifier: string
           name: string
+          output_cost_per_1m: number
           platform_fee_rate: number
           price_cents: number | null
           required_capabilities: string[]
@@ -949,10 +951,12 @@ export type Database = {
           code: string
           created_at?: string
           default_reasoning_effort?: string
+          input_cost_per_1m?: number
           interval?: string
           is_public?: boolean
           model_identifier?: string
           name: string
+          output_cost_per_1m?: number
           platform_fee_rate?: number
           price_cents?: number | null
           required_capabilities?: string[]
@@ -963,10 +967,12 @@ export type Database = {
           code?: string
           created_at?: string
           default_reasoning_effort?: string
+          input_cost_per_1m?: number
           interval?: string
           is_public?: boolean
           model_identifier?: string
           name?: string
+          output_cost_per_1m?: number
           platform_fee_rate?: number
           price_cents?: number | null
           required_capabilities?: string[]
