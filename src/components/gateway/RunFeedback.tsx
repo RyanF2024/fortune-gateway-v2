@@ -15,16 +15,16 @@ export function RunFeedback({ task }: { task: { id: string; organization_id: str
     queryFn: async () => (await supabase.from("run_feedback").select("id, rating, correction, comment, source, created_at").eq("task_id", task.id).order("created_at", { ascending: false })).data ?? [],
   });
   const submit = async () => {
-    if (!rating) return;
+    if (!rating) return undefined;
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
     const { error } = await supabase.from("run_feedback").insert({
       organization_id: task.organization_id, task_id: task.id, agent_id: task.agent_id,
       agent_version_id: task.metadata?.agent_version_id ?? null, rating,
-      correction: correction.trim() || null, comment: comment.trim() || null, source: "USER", created_by: u.user?.id,
+      correction: correction.trim() || null, comment: comment.trim() || null, source: "USER", created_by: u.user?.id ?? null,
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return undefined; }
     toast.success("Feedback recorded");
     setRating(null); setCorrection(""); setComment("");
     qc.invalidateQueries({ queryKey: ["feedback", task.id] });

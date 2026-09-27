@@ -75,7 +75,7 @@ export function ChangePanel({ title, x }: { title: string; x: ChangeExplanation 
             <p className="mt-1 font-mono text-sm">{usd(x.cost.from)} → {usd(x.cost.to)}{delta(x.cost.from, x.cost.to)}</p>
             {x.enoughData ? <ul className="mt-1 space-y-1">{x.cost.reasons.map((r, i) => <li key={i} className="text-xs text-muted-foreground">• {r}</li>)}</ul>
               : <p className="mt-1 text-xs text-muted-foreground">Needs runs on both versions to explain.</p>}
-            {x.priceEffect != null && x.volumeEffect != null && <p className="mt-1 font-mono text-[11px] text-muted-foreground">price effect {fmtUsd(x.priceEffect)} · token volume effect {fmtUsd(x.volumeEffect)}</p>}
+            {x.cost.priceEffect != null && x.cost.volumeEffect != null && <p className="mt-1 font-mono text-[11px] text-muted-foreground">price effect {fmtUsd(x.cost.priceEffect)} · token volume effect {fmtUsd(x.cost.volumeEffect)}</p>}
           </div>
           <div>
             <div className="mono-label">avg speed</div>
