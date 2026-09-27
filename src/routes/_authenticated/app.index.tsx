@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/gateway/AppShell";
 import { GatewayFabric } from "@/components/gateway/GatewayFabric";
+import { AlertsPanel } from "@/components/gateway/AlertsPanel";
 import { WelcomePanel } from "@/components/gateway/WelcomePanel";
 import { GatewayRail } from "@/components/gateway/GatewayRail";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -43,6 +44,7 @@ function ControlTower() {
         <Metric label="cost" value={fmtUsd(s.cost)} tone="improve" />
         <Metric label="tokens" value={s.tokens.toLocaleString()} tone="context" />
       </div>
+      <AlertsPanel orgId={orgId} className="mt-6" />
       <div className="mt-6 mb-2 mono-label">improve · economics · assurance panels below are demo data until those modules go live</div>
 
       <GatewayFabric className="mt-6" />

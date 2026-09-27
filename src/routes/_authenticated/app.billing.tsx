@@ -63,6 +63,40 @@ function BillingPage() {
     },
   });
 
+  const usage = useQuery({
+    queryKey: ["billing-usage", orgId, org?.plan],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const start = new Date(); start.setUTCDate(1); start.setUTCHours(0, 0, 0, 0);
+      const [u, r] = await Promise.all([
+        supabase.from("billing_usage_records").select("quantity, platform_amount_cents, provider_cost_cents, meter_id, billing_meters(key, name, unit)")
+          .eq("organization_id", orgId).gte("period_start", start.toISOString()),
+        supabase.from("billing_price_rules").select("meter_id, included_quantity").eq("plan_code", String(org?.plan ?? "").toUpperCase()),
+      ]);
+      if (u.error) throw u.error;
+      const inc = new Map((r.data ?? []).map((x) => [x.meter_id, Number(x.included_quantity)]));
+      const rows = (u.data ?? []).map((x) => ({ ...x, included: inc.get(x.meter_id) ?? null }));
+      return {
+        rows,
+        providerCents: rows.reduce((a, x) => a + x.provider_cost_cents, 0),
+        platformCents: rows.reduce((a, x) => a + x.platform_amount_cents, 0),
+      };
+    },
+  });
+  const usageTable = !usage.data?.rows.length ? (
+    <p className="text-sm text-muted-foreground">No usage this month yet. Every request, token, tool call and cache hit is counted here.</p>
+  ) : (
+    <DataTable
+      columns={["meter", "used this month", "included in plan", "platform charge"]}
+      rows={usage.data.rows.map((x) => [
+        x.billing_meters?.name ?? "—",
+        `${Number(x.quantity).toLocaleString()} ${x.billing_meters?.unit ?? ""}`,
+        x.included == null ? "—" : Number(x.included).toLocaleString(),
+        money(x.platform_amount_cents),
+      ])}
+    />
+  );
+
   const internal = org?.organization_type === "INTERNAL";
   const plan = planByCode(sub.data?.plan_code ?? org?.plan);
   const providerBilling = sub.data?.provider_billing === "GATEWAY_MANAGED" ? "Gateway-managed" : "BYOK";
@@ -78,7 +112,7 @@ function BillingPage() {
               <Row label="plan" value="FOUNDER" />
               <Row label="platform fee" value="$0" note="FORTUNE never pays platform fees." />
               <Row label="billing mode" value={org?.billing_mode ?? "INTERNAL"} />
-              <Row label="provider costs" value="Tracked internally" note="Real provider cost and performance are recorded once the runtime is live — nothing is estimated." />
+              <Row label="provider cost this month" value={money(usage.data?.providerCents ?? 0)} note="Actual provider cost recorded from real runs — nothing is estimated." />
             </Panel>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
@@ -90,11 +124,14 @@ function BillingPage() {
                 <p className="mt-2 text-xs text-muted-foreground">Plan changes and payments open with the runtime. No charges are taken today.</p>
               </Panel>
               <Panel title="Usage and credits">
-                <Row label="usage" value="Coming online with Runtime Phase" note="Requests, assurance runs and retained traces will be metered here." />
+                <Row label="provider cost this month" value={money(usage.data?.providerCents ?? 0)} note="Listed separately from platform charges." />
+                <Row label="platform charges this month" value={money(usage.data?.platformCents ?? 0)} note="Usage beyond your plan's included amounts. No payments are taken yet." />
                 <Row label="credits" value={credits.data?.enabled ? money(credits.data.balance_cents) : "Not enabled"} />
               </Panel>
             </div>
           )}
+
+          <Panel title="Usage this month">{usageTable}</Panel>
 
           <Panel title="Invoices">
             {invoices.isLoading ? <p className="mono-label">loading…</p> : !invoices.data?.length ? (

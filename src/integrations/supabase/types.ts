@@ -397,6 +397,38 @@ export type Database = {
           },
         ]
       }
+      alert_settings: {
+        Row: {
+          daily_spend_limit: number | null
+          failure_rate_threshold: number
+          organization_id: string
+          p95_latency_ms: number
+          updated_at: string
+        }
+        Insert: {
+          daily_spend_limit?: number | null
+          failure_rate_threshold?: number
+          organization_id: string
+          p95_latency_ms?: number
+          updated_at?: string
+        }
+        Update: {
+          daily_spend_limit?: number | null
+          failure_rate_threshold?: number
+          organization_id?: string
+          p95_latency_ms?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_keys: {
         Row: {
           application_id: string | null
@@ -1572,6 +1604,73 @@ export type Database = {
           },
         ]
       }
+      response_cache: {
+        Row: {
+          cache_key: string
+          cost_amount: number
+          created_at: string
+          expires_at: string
+          hit_count: number
+          input_tokens: number
+          latency_ms: number | null
+          model_id: string | null
+          organization_id: string
+          output: Json
+          output_tokens: number
+          task_id: string | null
+        }
+        Insert: {
+          cache_key: string
+          cost_amount?: number
+          created_at?: string
+          expires_at: string
+          hit_count?: number
+          input_tokens?: number
+          latency_ms?: number | null
+          model_id?: string | null
+          organization_id: string
+          output: Json
+          output_tokens?: number
+          task_id?: string | null
+        }
+        Update: {
+          cache_key?: string
+          cost_amount?: number
+          created_at?: string
+          expires_at?: string
+          hit_count?: number
+          input_tokens?: number
+          latency_ms?: number | null
+          model_id?: string | null
+          organization_id?: string
+          output?: Json
+          output_tokens?: number
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "response_cache_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "response_cache_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "response_cache_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       routing_decisions: {
         Row: {
           candidates: Json
@@ -1637,6 +1736,56 @@ export type Database = {
           },
         ]
       }
+      runtime_alerts: {
+        Row: {
+          details: Json
+          first_seen: string
+          id: string
+          last_seen: string
+          message: string
+          organization_id: string
+          resolved_at: string | null
+          rule: string
+          severity: string
+          status: string
+          updated_by: string | null
+        }
+        Insert: {
+          details?: Json
+          first_seen?: string
+          id?: string
+          last_seen?: string
+          message: string
+          organization_id: string
+          resolved_at?: string | null
+          rule: string
+          severity?: string
+          status?: string
+          updated_by?: string | null
+        }
+        Update: {
+          details?: Json
+          first_seen?: string
+          id?: string
+          last_seen?: string
+          message?: string
+          organization_id?: string
+          resolved_at?: string | null
+          rule?: string
+          severity?: string
+          status?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runtime_alerts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       setup_wizard_progress: {
         Row: {
           config: Json
@@ -1660,6 +1809,159 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      tool_executions: {
+        Row: {
+          agent_id: string | null
+          api_key_id: string | null
+          application_id: string | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision: string
+          id: string
+          input: Json
+          latency_ms: number | null
+          organization_id: string
+          output: Json | null
+          reason: string
+          risk_class: string
+          task_id: string | null
+          tool_id: string
+          trace_id: string
+        }
+        Insert: {
+          agent_id?: string | null
+          api_key_id?: string | null
+          application_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision: string
+          id?: string
+          input?: Json
+          latency_ms?: number | null
+          organization_id: string
+          output?: Json | null
+          reason: string
+          risk_class: string
+          task_id?: string | null
+          tool_id: string
+          trace_id: string
+        }
+        Update: {
+          agent_id?: string | null
+          api_key_id?: string | null
+          application_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string
+          id?: string
+          input?: Json
+          latency_ms?: number | null
+          organization_id?: string
+          output?: Json | null
+          reason?: string
+          risk_class?: string
+          task_id?: string | null
+          tool_id?: string
+          trace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tool_executions_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tool_executions_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tool_executions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tool_executions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tool_executions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tool_executions_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: false
+            referencedRelation: "tools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tools: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          input_schema: Json
+          name: string
+          organization_id: string
+          risk_class: string
+          slug: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          input_schema?: Json
+          name: string
+          organization_id: string
+          risk_class?: string
+          slug: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          input_schema?: Json
+          name?: string
+          organization_id?: string
+          risk_class?: string
+          slug?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tools_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       troubleshoot_logs: {
         Row: {
@@ -1729,6 +2031,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _alert: {
+        Args: {
+          _active: boolean
+          _details: Json
+          _msg: string
+          _org: string
+          _rule: string
+          _sev: string
+        }
+        Returns: undefined
+      }
       add_org_member: {
         Args: {
           _email: string
@@ -1806,6 +2119,10 @@ export type Database = {
           key_prefix: string
         }[]
       }
+      decide_tool_execution: {
+        Args: { _approve: boolean; _id: string; _note?: string }
+        Returns: undefined
+      }
       ensure_managed_runtime: {
         Args: { _org: string }
         Returns: {
@@ -1813,6 +2130,7 @@ export type Database = {
           provider_id: string
         }[]
       }
+      evaluate_runtime_alerts: { Args: { _org: string }; Returns: undefined }
       get_provider_secret: { Args: { _provider: string }; Returns: string }
       has_org_role: {
         Args: { _min: Database["public"]["Enums"]["member_role"]; _org: string }
@@ -1842,6 +2160,16 @@ export type Database = {
         Args: { _org: string }
         Returns: Database["public"]["Enums"]["member_role"]
       }
+      record_usage: {
+        Args: {
+          _idem: string
+          _meter: string
+          _org: string
+          _provider_cost_usd?: number
+          _qty: number
+        }
+        Returns: undefined
+      }
       remove_org_member: { Args: { _member: string }; Returns: undefined }
       rerun_deployment: { Args: { _id: string }; Returns: undefined }
       revoke_api_key: { Args: { _id: string }; Returns: undefined }
@@ -1850,6 +2178,10 @@ export type Database = {
         Returns: number
       }
       seed_sample_data: { Args: { _org: string }; Returns: Json }
+      set_alert_status: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
+      }
       set_member_role: {
         Args: {
           _member: string

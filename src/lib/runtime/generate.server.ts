@@ -3,6 +3,12 @@
 import { z } from "zod";
 import { runManagedAdapter, type AdapterResult, type GatewayMessage } from "./gateway-adapter.server";
 import { isByokType, runByokAdapter } from "./byok-adapters.server";
+import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse } from "./common.server";
+import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
+import { afterRun } from "./metering.server";
+
+export { authenticate, errorBody, errorResponse, newTraceId, taskToResponse } from "./common.server";
+export type { AuthedKey } from "./common.server";
 
 const RequestSchema = z.object({
   application: z.string().min(1).max(120),
@@ -18,6 +24,7 @@ const RequestSchema = z.object({
   routing_policy: z.string().max(100).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
   idempotency_key: z.string().min(1).max(200).optional(),
+  cache: z.object({ enabled: z.boolean(), ttl_seconds: z.number().optional() }).optional(),
 });
 type Parsed = z.infer<typeof RequestSchema>;
 
@@ -28,77 +35,6 @@ const DEFAULT_RETRIES = 2;
 const MAX_RETRIES = 3;
 const APPLIED_OPTIONS = new Set(["timeout_ms", "max_retries"]);
 const TERMINAL = ["COMPLETED", "FAILED", "TIMEOUT", "CANCELLED"];
-
-// Error catalogue: every code the runtime returns, with whether a caller may retry it.
-const RETRYABLE = new Set([
-  "RATE_LIMITED", "PROVIDER_RATE_LIMITED", "PROVIDER_ERROR", "PROVIDER_UNREACHABLE",
-  "PROVIDER_STREAM_INTERRUPTED", "TIMEOUT", "AUTH_UNAVAILABLE", "INTERNAL_ERROR", "IDEMPOTENCY_IN_PROGRESS",
-]);
-
-export function errorBody(code: string, message: string, traceId: string, taskId?: string) {
-  return { object: "error", error: { code, message, retryable: RETRYABLE.has(code) }, ...(taskId ? { id: taskId } : {}), trace_id: traceId };
-}
-export function errorResponse(status: number, code: string, message: string, traceId: string, taskId?: string, headers: Record<string, string> = {}) {
-  return Response.json(errorBody(code, message, traceId, taskId), { status, headers: { "X-Trace-Id": traceId, ...headers } });
-}
-
-export const newTraceId = () => `trace_${crypto.randomUUID().replace(/-/g, "")}`;
-
-async function sha256(s: string) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-export function taskToResponse(t: any, model: any, provider: any) {
-  return {
-    id: t.id,
-    object: "ai.response",
-    status: String(t.status).toLowerCase(),
-    model: model ? { id: model.id, name: model.name } : null,
-    provider: provider ? { id: provider.id, name: provider.name } : null,
-    output: t.output ?? [],
-    usage: { input_tokens: t.input_tokens, output_tokens: t.output_tokens, total_tokens: t.total_tokens },
-    cost: { amount: Number(t.cost_amount), currency: "USD" },
-    latency_ms: t.latency_ms,
-    ...(t.error_code ? { error: { code: t.error_code, message: t.error_message, retryable: RETRYABLE.has(t.error_code) } } : {}),
-    trace_id: t.trace_id,
-  };
-}
-
-async function getDb() {
-  return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
-}
-type Db = Awaited<ReturnType<typeof getDb>>;
-
-export type AuthedKey = { key_id: string; organization_id: string; application_id: string | null; environment: string };
-
-/** Authenticate the API key and apply its per-minute rate limit. */
-export async function authenticate(request: Request, traceId: string): Promise<{ db: Db; key: AuthedKey; rateHeaders: Record<string, string> } | Response> {
-  const db = await getDb();
-  const auth = request.headers.get("authorization") ?? "";
-  const raw = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
-  if (!raw) return errorResponse(401, "UNAUTHENTICATED", "Missing API key. Send Authorization: Bearer <key>.", traceId);
-  const { data: keyRows, error: keyErr } = await db.rpc("verify_api_key", { _raw: raw });
-  if (keyErr) {
-    console.error("[runtime] verify_api_key failed", traceId, keyErr);
-    return errorResponse(503, "AUTH_UNAVAILABLE", "Could not verify the API key right now. Try again shortly.", traceId);
-  }
-  const key = keyRows?.[0] as AuthedKey | undefined;
-  if (!key) return errorResponse(401, "UNAUTHENTICATED", "Invalid, revoked or expired API key.", traceId);
-
-  const { data: rl, error: rlErr } = await db.rpc("consume_rate_limit", { _key: key.key_id });
-  const r = rl?.[0];
-  if (rlErr || !r) {
-    console.error("[runtime] consume_rate_limit failed", traceId, rlErr);
-    return errorResponse(503, "AUTH_UNAVAILABLE", "Could not check the rate limit right now. Try again shortly.", traceId);
-  }
-  const resetSec = Math.max(1, Math.ceil((new Date(r.reset_at).getTime() - Date.now()) / 1000));
-  const rateHeaders = { "X-RateLimit-Limit": String(r.limit_per_minute), "X-RateLimit-Remaining": String(r.remaining), "X-RateLimit-Reset": String(resetSec) };
-  if (!r.allowed) {
-    return errorResponse(429, "RATE_LIMITED", `This API key allows ${r.limit_per_minute} requests per minute. Retry in ${resetSec}s.`, traceId, undefined, { ...rateHeaders, "Retry-After": String(resetSec) });
-  }
-  return { db, key, rateHeaders };
-}
 
 type Sink = (event: string, data: Record<string, unknown>) => void;
 export type RunOutcome =
@@ -143,13 +79,17 @@ export async function runRequest(
   if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > MAX_RETRIES)
     return err(400, "INVALID_REQUEST", `options.max_retries must be an integer between 0 and ${MAX_RETRIES}.`);
   const org = key.organization_id;
+  let cacheCfg: { ttl: number } | null = null;
+  if (parsed.cache?.enabled) {
+    const ttl = parsed.cache.ttl_seconds ?? DEFAULT_CACHE_TTL;
+    if (!Number.isInteger(ttl) || ttl < 1 || ttl > MAX_CACHE_TTL) return err(400, "INVALID_REQUEST", `cache.ttl_seconds must be an integer between 1 and ${MAX_CACHE_TTL}.`);
+    cacheCfg = { ttl };
+  }
 
   // Resolve application (key scope + environment isolation)
-  const { data: app } = await db.from("applications").select("id, slug, status, environment").eq("organization_id", org).eq("slug", parsed.application).maybeSingle();
-  if (!app) return err(404, "APPLICATION_NOT_FOUND", `No application '${parsed.application}' in this organisation.`);
-  if (key.application_id && key.application_id !== app.id) return err(403, "KEY_SCOPE_VIOLATION", "This API key is scoped to a different application.");
-  if (app.environment !== key.environment) return err(403, "ENVIRONMENT_MISMATCH", `Key environment ${key.environment} cannot call a ${app.environment} application.`);
-  if (app.status !== "ACTIVE") return err(403, "APPLICATION_INACTIVE", `Application is ${app.status}.`);
+  const resolved = await resolveApplication(db, key, parsed.application);
+  if (!("app" in resolved)) return err(resolved.status, resolved.code, resolved.message);
+  const app = resolved.app;
 
   // Resolve agent
   let agent: { id: string; slug: string; status: string } | null = null;
@@ -251,6 +191,7 @@ export async function runRequest(
       status: code === "TIMEOUT" ? "TIMEOUT" : code === "CANCELLED" ? "CANCELLED" : "FAILED", error_code: code, error_message: message,
       failed_at: new Date().toISOString(), latency_ms: Date.now() - started,
     }).eq("id", taskId).not("status", "in", "(COMPLETED)");
+    await afterRun(db, org, taskId, { tokens: 0, costUsd: 0 });
     return { kind: "done", status, body: errorBody(code, message, traceId, taskId), traceId };
   };
 
@@ -262,6 +203,41 @@ export async function runRequest(
   }).select("id").single();
   emit("ROUTING_COMPLETED", { rule, reason, fallback_models: fallbacks.map((f) => f.model_identifier), max_retries: maxRetries, timeout_ms: timeoutMs });
   sink("routing.completed", { rule, model: primary.model_identifier, fallback_models: fallbacks.map((f) => f.model_identifier) });
+
+  // Cache: exact-match reuse of an earlier answer for the same app + model + input + options.
+  const cKey = cacheCfg ? await cacheKey(app.id, primary.id, parsed.input, parsed.options) : null;
+  if (cacheCfg && cKey) {
+    const hit = await readCache(db, org, cKey);
+    const primaryProvider = provById.get(primary.provider_id);
+    if (hit) {
+      const output = hit.output as any[];
+      const text = output?.[0]?.content ?? "";
+      if (text) onDelta?.(String(text));
+      emit("CACHE_HIT", { source_task_id: hit.task_id, saved_cost_usd: Number(hit.cost_amount), saved_latency_ms: hit.latency_ms });
+      const latency = Date.now() - started;
+      await Promise.all([
+        db.from("ai_tasks").update({
+          status: "COMPLETED", output: output as any, completed_at: new Date().toISOString(), latency_ms: latency,
+          selected_model_id: primary.id, selected_provider_id: primary.provider_id,
+          input_tokens: 0, output_tokens: 0, total_tokens: 0, cost_amount: 0,
+          metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default", cache_hit: true, cache_source_task_id: hit.task_id, saved_cost_usd: Number(hit.cost_amount), saved_latency_ms: hit.latency_ms } as any,
+        }).eq("id", taskId),
+        flush(),
+      ]);
+      await afterRun(db, org, taskId, { tokens: 0, costUsd: 0, cacheHit: true });
+      return {
+        kind: "done", status: 200, traceId,
+        body: {
+          id: taskId, object: "ai.response", status: "completed", cache_hit: true,
+          model: { id: primary.id, name: primary.name }, provider: primaryProvider ? { id: primaryProvider.id, name: primaryProvider.name } : null,
+          output, attempts: 0, fallback_used: false,
+          usage: { input_tokens: 0, output_tokens: 0, total_tokens: 0 }, cost: { amount: 0, currency: "USD" },
+          saved: { cost_usd: Number(hit.cost_amount), latency_ms: hit.latency_ms }, latency_ms: latency, trace_id: traceId,
+        },
+      };
+    }
+    emit("CACHE_MISS", {});
+  }
 
   const ignored = Object.keys(opts).filter((k) => !APPLIED_OPTIONS.has(k));
   const isCancelled = async () => {
@@ -345,6 +321,11 @@ export async function runRequest(
           }).eq("id", taskId),
           flush(),
         ]);
+        if (cacheCfg && cKey) {
+          await writeCache(db, { organization_id: org, cache_key: cKey, task_id: taskId, model_id: model.id, output, input_tokens: result.inputTokens, output_tokens: result.outputTokens, cost_amount: cost, latency_ms: latency, ttl: cacheCfg.ttl });
+          await db.from("execution_events").insert({ organization_id: org, task_id: taskId, event_type: "CACHE_STORED", sequence_number: ++seq, payload: { ttl_seconds: cacheCfg.ttl }, trace_id: traceId });
+        }
+        await afterRun(db, org, taskId, { tokens: total, costUsd: cost });
         return {
           kind: "done", status: 200, traceId,
           body: {
