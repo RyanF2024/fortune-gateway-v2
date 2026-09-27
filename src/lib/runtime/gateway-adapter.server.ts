@@ -9,6 +9,8 @@ export type GatewayMessage = {
   tool_call_id?: string;
 };
 export type GatewayToolDef = { name: string; description: string; parameters: Record<string, unknown> };
+export const REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 export type ToolCallOut = { call_id: string; name: string; arguments: string };
 
 /** Maps Gateway messages (incl. tool calls/results) to Responses input items. */
@@ -40,6 +42,7 @@ export async function runManagedAdapter(
   signal: AbortSignal,
   onDelta?: (text: string) => void,
   tools?: { defs: GatewayToolDef[]; choice: "auto" | "none" | "required" },
+  reasoningEffort: ReasoningEffort = "low",
 ): Promise<AdapterResult> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) return { ok: false, status: 500, code: "PROVIDER_NOT_CONFIGURED", message: "Managed AI is not configured.", retryable: false };
@@ -59,7 +62,7 @@ export async function runManagedAdapter(
         } : {}),
         stream: true,
         store: false,
-        reasoning: { effort: "low", summary: "auto" },
+        reasoning: { effort: reasoningEffort, summary: "auto" },
         include: ["reasoning.encrypted_content"],
       }),
     });
