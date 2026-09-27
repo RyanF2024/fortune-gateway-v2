@@ -1,0 +1,158 @@
+// Improve step 3: candidates, screening and replay experiments. Writes use service role only after role checks.
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { screenCandidate } from "@/lib/improve/screen";
+
+const ProposalSchema = z.object({
+  system_prompt: z.string().max(20000),
+  model_identifier: z.string().max(200).nullable(),
+  reasoning_effort: z.string().max(20).nullable(),
+  cache_enabled: z.boolean(),
+}).passthrough();
+
+async function managedModels(db: any, org: string) {
+  const { data: prov } = await db.from("providers").select("id").eq("organisation_id", org).eq("slug", "lovable-ai");
+  const ids = (prov ?? []).map((p: any) => p.id);
+  if (!ids.length) return [] as { model_identifier: string; input_cost_per_unit: number; output_cost_per_unit: number }[];
+  const { data } = await db.from("models").select("model_identifier, input_cost_per_unit, output_cost_per_unit").eq("organization_id", org).eq("status", "ACTIVE").in("provider_id", ids);
+  return (data ?? []) as { model_identifier: string; input_cost_per_unit: number; output_cost_per_unit: number }[];
+}
+
+async function requireRole(sb: any, org: string, min: "DEVELOPER" | "ADMIN") {
+  const { data } = await sb.rpc("has_org_role", { _org: org, _min: min });
+  if (!data) throw new Error(`You need ${min.toLowerCase()} rights for this`);
+}
+
+export const createCandidate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({
+    baseVersionId: z.string().uuid(), title: z.string().min(1).max(200), rationale: z.string().max(4000),
+    diagnosisRule: z.string().max(60).nullable(), origin: z.enum(["TEMPLATE", "HUMAN", "AI"]), proposal: ProposalSchema,
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: base } = await context.supabase.from("agent_versions").select("id, organization_id, agent_id, system_prompt, model_identifier, reasoning_effort, cache_enabled, tool_slugs").eq("id", data.baseVersionId).maybeSingle();
+    if (!base) throw new Error("Base version not found");
+    await requireRole(context.supabase, base.organization_id, "DEVELOPER");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const models = await managedModels(supabaseAdmin, base.organization_id);
+    const screening = screenCandidate(data.proposal, base as any, models.map((m) => m.model_identifier));
+    const { data: row, error } = await supabaseAdmin.from("improvement_candidates").insert({
+      organization_id: base.organization_id, agent_id: base.agent_id, base_version_id: base.id, title: data.title,
+      rationale: data.rationale, diagnosis_rule: data.diagnosisRule, origin: data.origin, proposal: data.proposal as any,
+      status: screening.pass ? "SCREEN_PASSED" : "SCREEN_FAILED", screening: screening as any, created_by: context.userId,
+    }).select("id").single();
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.rpc("write_audit", { _org: base.organization_id, _action: "improve.candidate.created", _etype: "improvement_candidate", _eid: row.id, _prev: null as any, _new: { title: data.title, origin: data.origin, pass: screening.pass } as any, _meta: {} as any });
+    return { id: row.id, screening };
+  });
+
+/** AI drafts a prompt rewrite only. It is always labelled AI-proposed and still goes through screening and replay. */
+export const draftPromptWithAi = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ baseVersionId: z.string().uuid(), problem: z.string().max(2000) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: base } = await context.supabase.from("agent_versions").select("organization_id, system_prompt").eq("id", data.baseVersionId).maybeSingle();
+    if (!base) throw new Error("Base version not found");
+    await requireRole(context.supabase, base.organization_id, "DEVELOPER");
+    const { runManagedAdapter } = await import("@/lib/runtime/gateway-adapter.server");
+    const r = await runManagedAdapter("openai/gpt-6-astra", [
+      { role: "system", content: "You rewrite AI agent instruction prompts. Return only the rewritten prompt text, no commentary, under 600 words. Keep every rule, constraint and safety instruction from the original." },
+      { role: "user", content: `Problem observed:\n${data.problem || "(none given — make it clearer and more concise)"}\n\nCurrent instruction prompt:\n${base.system_prompt || "(empty)"}` },
+    ], AbortSignal.timeout(90000));
+    if (!r.ok) throw new Error(r.message);
+    return { prompt: r.text.trim().slice(0, 20000) };
+  });
+
+export const startExperiment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ candidateId: z.string().uuid(), sampleSize: z.number().int().min(1).max(20), costCapUsd: z.number().positive().max(25) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, status").eq("id", data.candidateId).maybeSingle();
+    if (!c) throw new Error("Candidate not found");
+    await requireRole(context.supabase, c.organization_id, "ADMIN");
+    if (c.status === "SCREEN_FAILED") throw new Error("This candidate failed screening and can't be tested");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: src } = await supabaseAdmin.from("ai_tasks").select("id").eq("organization_id", c.organization_id).eq("agent_id", c.agent_id)
+      .eq("status", "COMPLETED").not("output", "is", null).order("created_at", { ascending: false }).limit(data.sampleSize);
+    const ids = (src ?? []).map((t) => t.id);
+    if (!ids.length) throw new Error("This agent has no completed runs to replay yet");
+    const { data: ex, error } = await supabaseAdmin.from("replay_experiments").insert({
+      organization_id: c.organization_id, candidate_id: c.id, agent_id: c.agent_id, base_version_id: c.base_version_id,
+      source_task_ids: ids, cost_cap_usd: data.costCapUsd, created_by: context.userId,
+    }).select("id").single();
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.rpc("write_audit", { _org: c.organization_id, _action: "improve.experiment.started", _etype: "replay_experiment", _eid: ex.id, _prev: null as any, _new: { items: ids.length, cap: data.costCapUsd } as any, _meta: {} as any });
+    return { id: ex.id, items: ids.length };
+  });
+
+/** Processes the next 2 replay items (baseline + candidate on identical inputs). Resumable; the client calls it until done. */
+export const runExperimentStep = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ experimentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: exv } = await context.supabase.from("replay_experiments").select("organization_id").eq("id", data.experimentId).maybeSingle();
+    if (!exv) throw new Error("Experiment not found");
+    await requireRole(context.supabase, exv.organization_id, "ADMIN");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { runManagedAdapter } = await import("@/lib/runtime/gateway-adapter.server");
+    const { data: ex } = await db.from("replay_experiments").select("*").eq("id", data.experimentId).single();
+    if (!ex || ex.status !== "RUNNING") return { status: ex?.status ?? "FAILED", cursor: ex?.cursor ?? 0, total: ex?.source_task_ids.length ?? 0 };
+    const [{ data: base }, { data: cand }, { data: org }] = await Promise.all([
+      db.from("agent_versions").select("system_prompt, model_identifier, reasoning_effort").eq("id", ex.base_version_id).single(),
+      db.from("improvement_candidates").select("proposal").eq("id", ex.candidate_id).single(),
+      db.from("organisations").select("plan").eq("id", ex.organization_id).single(),
+    ]);
+    const { data: tier } = await db.from("billing_plans").select("model_identifier, default_reasoning_effort").eq("code", (org?.plan ?? "FREE").toUpperCase()).maybeSingle();
+    const models = await managedModels(db, ex.organization_id);
+    const p = cand!.proposal as any;
+    const arms = {
+      BASELINE: { prompt: base!.system_prompt, model: base!.model_identifier ?? tier?.model_identifier ?? "openai/gpt-6-astra", effort: base!.reasoning_effort ?? tier?.default_reasoning_effort ?? "low" },
+      CANDIDATE: { prompt: String(p.system_prompt ?? ""), model: p.model_identifier ?? tier?.model_identifier ?? "openai/gpt-6-astra", effort: p.reasoning_effort ?? tier?.default_reasoning_effort ?? "low" },
+    } as const;
+    const batch = ex.source_task_ids.slice(ex.cursor, ex.cursor + 2);
+    const { data: srcs } = await db.from("ai_tasks").select("id, input_snapshot").in("id", batch);
+    let spent = Number(ex.spent_usd);
+    await Promise.all((srcs ?? []).flatMap((s) => (["BASELINE", "CANDIDATE"] as const).map(async (arm) => {
+      const a = arms[arm];
+      const input = ((s.input_snapshot as any[]) ?? []).filter((m) => m.role !== "system" && m.role !== "tool" && typeof m.content === "string");
+      const msgs = (a.prompt ? [{ role: "system", content: a.prompt }, ...input] : input) as any[];
+      const started = Date.now();
+      const price = models.find((m) => m.model_identifier === a.model);
+      const r = price ? await runManagedAdapter(a.model, msgs, AbortSignal.timeout(90000), undefined, undefined, a.effort as any)
+        : { ok: false as const, status: 422, code: "MODEL_NOT_MANAGED", message: "", retryable: false };
+      const cost = r.ok && price ? (r.inputTokens * Number(price.input_cost_per_unit) + r.outputTokens * Number(price.output_cost_per_unit)) / 1e6 : 0;
+      spent += cost;
+      await db.from("replay_runs").upsert({
+        organization_id: ex.organization_id, experiment_id: ex.id, source_task_id: s.id, arm, model_identifier: a.model, reasoning_effort: a.effort,
+        status: r.ok ? "COMPLETED" : "FAILED", output: r.ok ? r.text.slice(0, 20000) : null, input_tokens: r.ok ? r.inputTokens : 0, output_tokens: r.ok ? r.outputTokens : 0,
+        cost_usd: cost, latency_ms: Date.now() - started, error_code: r.ok ? null : r.code,
+      }, { onConflict: "experiment_id,source_task_id,arm", ignoreDuplicates: true });
+    })));
+    const cursor = ex.cursor + batch.length;
+    const done = cursor >= ex.source_task_ids.length;
+    const status = spent >= Number(ex.cost_cap_usd) && !done ? "STOPPED_COST_CAP" : done ? "COMPLETED" : "RUNNING";
+    await db.from("replay_experiments").update({ cursor, spent_usd: spent, status, completed_at: status === "RUNNING" ? null : new Date().toISOString() }).eq("id", ex.id);
+    if (status === "COMPLETED") await db.from("improvement_candidates").update({ status: "TESTED" }).eq("id", ex.candidate_id).eq("status", "SCREEN_PASSED");
+    return { status, cursor, total: ex.source_task_ids.length };
+  });
+
+/** Saves a tested candidate as a draft agent version (not live). Going live stays a separate admin action. */
+export const saveCandidateAsVersion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ candidateId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, title, origin, proposal, status").eq("id", data.candidateId).maybeSingle();
+    if (!c) throw new Error("Candidate not found");
+    if (c.status !== "TESTED") throw new Error("Only candidates with a finished replay test can be saved as a version");
+    const { data: base } = await context.supabase.from("agent_versions").select("tool_slugs").eq("id", c.base_version_id).single();
+    const p = c.proposal as any;
+    const { data: vid, error } = await context.supabase.rpc("create_agent_version", {
+      _agent: c.agent_id, _system_prompt: p.system_prompt ?? "", _model: p.model_identifier ?? "", _effort: p.reasoning_effort ?? "",
+      _cache: !!p.cache_enabled, _tools: base?.tool_slugs ?? [], _notes: `Improve candidate: ${c.title} (${c.origin.toLowerCase()}-proposed, replay tested)`, _activate: false,
+    });
+    if (error) throw new Error(error.message);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("improvement_candidates").update({ status: "SAVED_AS_VERSION", saved_version_id: vid as string }).eq("id", c.id);
+    return { versionId: vid as string };
+  });

@@ -52,6 +52,7 @@ import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_
 import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
 import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
 import { Route as ApiPublicV1FeedbackRouteImport } from './routes/api/public/v1/feedback'
+import { Route as AuthenticatedAppImproveExperimentsIdRouteImport } from './routes/_authenticated/app.improve.experiments.$id'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
 import { Route as ApiPublicV1EconomicsSummaryRouteImport } from './routes/api/public/v1/economics/summary'
@@ -291,6 +292,12 @@ const ApiPublicV1FeedbackRoute = ApiPublicV1FeedbackRouteImport.update({
   path: '/api/public/v1/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAppImproveExperimentsIdRoute =
+  AuthenticatedAppImproveExperimentsIdRouteImport.update({
+    id: '/experiments/$id',
+    path: '/experiments/$id',
+    getParentRoute: () => AuthenticatedAppImproveRoute,
+  } as any)
 const ApiPublicV1AiGenerateRoute = ApiPublicV1AiGenerateRouteImport.update({
   id: '/api/public/v1/ai/generate',
   path: '/api/public/v1/ai/generate',
@@ -349,7 +356,7 @@ export interface FileRoutesByFullPath {
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
-  '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
   '/app/models': typeof AuthenticatedAppModelsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/providers': typeof AuthenticatedAppProvidersRoute
@@ -373,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
@@ -398,7 +406,7 @@ export interface FileRoutesByTo {
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
-  '/app/improve': typeof AuthenticatedAppImproveRoute
+  '/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
   '/app/models': typeof AuthenticatedAppModelsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/providers': typeof AuthenticatedAppProvidersRoute
@@ -422,6 +430,7 @@ export interface FileRoutesByTo {
   '/app/agents': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
@@ -451,7 +460,7 @@ export interface FileRoutesById {
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/_authenticated/app/fabric': typeof AuthenticatedAppFabricRoute
   '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
-  '/_authenticated/app/improve': typeof AuthenticatedAppImproveRoute
+  '/_authenticated/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
   '/_authenticated/app/models': typeof AuthenticatedAppModelsRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/app/providers': typeof AuthenticatedAppProvidersRoute
@@ -475,6 +484,7 @@ export interface FileRoutesById {
   '/_authenticated/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/_authenticated/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/_authenticated/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/_authenticated/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
@@ -528,6 +538,7 @@ export interface FileRouteTypes {
     | '/app/agents/'
     | '/app/applications/'
     | '/app/deployments/'
+    | '/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/economics/summary'
@@ -577,6 +588,7 @@ export interface FileRouteTypes {
     | '/app/agents'
     | '/app/applications'
     | '/app/deployments'
+    | '/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/economics/summary'
@@ -629,6 +641,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/agents/'
     | '/_authenticated/app/applications/'
     | '/_authenticated/app/deployments/'
+    | '/_authenticated/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/economics/summary'
@@ -959,6 +972,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1FeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/app/improve/experiments/$id': {
+      id: '/_authenticated/app/improve/experiments/$id'
+      path: '/experiments/$id'
+      fullPath: '/app/improve/experiments/$id'
+      preLoaderRoute: typeof AuthenticatedAppImproveExperimentsIdRouteImport
+      parentRoute: typeof AuthenticatedAppImproveRoute
+    }
     '/api/public/v1/ai/generate': {
       id: '/api/public/v1/ai/generate'
       path: '/api/public/v1/ai/generate'
@@ -1032,6 +1052,21 @@ const AuthenticatedAppAdminRouteWithChildren =
     AuthenticatedAppAdminRouteChildren,
   )
 
+interface AuthenticatedAppImproveRouteChildren {
+  AuthenticatedAppImproveExperimentsIdRoute: typeof AuthenticatedAppImproveExperimentsIdRoute
+}
+
+const AuthenticatedAppImproveRouteChildren: AuthenticatedAppImproveRouteChildren =
+  {
+    AuthenticatedAppImproveExperimentsIdRoute:
+      AuthenticatedAppImproveExperimentsIdRoute,
+  }
+
+const AuthenticatedAppImproveRouteWithChildren =
+  AuthenticatedAppImproveRoute._addFileChildren(
+    AuthenticatedAppImproveRouteChildren,
+  )
+
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRouteWithChildren
   AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
@@ -1042,7 +1077,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
   AuthenticatedAppFabricRoute: typeof AuthenticatedAppFabricRoute
   AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
-  AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRoute
+  AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRouteWithChildren
   AuthenticatedAppModelsRoute: typeof AuthenticatedAppModelsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppProvidersRoute: typeof AuthenticatedAppProvidersRoute
@@ -1072,7 +1107,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
   AuthenticatedAppFabricRoute: AuthenticatedAppFabricRoute,
   AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
-  AuthenticatedAppImproveRoute: AuthenticatedAppImproveRoute,
+  AuthenticatedAppImproveRoute: AuthenticatedAppImproveRouteWithChildren,
   AuthenticatedAppModelsRoute: AuthenticatedAppModelsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppProvidersRoute: AuthenticatedAppProvidersRoute,
