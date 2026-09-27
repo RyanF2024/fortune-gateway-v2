@@ -111,13 +111,24 @@ export async function runRequest(
   // Resolve agent
   let agent: { id: string; slug: string; status: string; active_version_id: string | null } | null = null;
   let ver: { id: string; version_number: number; system_prompt: string; model_identifier: string | null; reasoning_effort: string | null; cache_enabled: boolean } | null = null;
+  let rollout: { id: string; arm: "canary" | "baseline"; share: number } | null = null;
   if (parsed.agent) {
     const { data } = await db.from("agents").select("id, slug, status, active_version_id").eq("application_id", app.id).eq("slug", parsed.agent).maybeSingle();
     if (!data) return err(404, "AGENT_NOT_FOUND", `No agent '${parsed.agent}' in application '${app.slug}'.`);
     if (data.status === "PAUSED" || data.status === "ARCHIVED") return err(403, "AGENT_INACTIVE", `Agent is ${data.status}.`);
     agent = data;
-    if (data.active_version_id) {
-      const { data: v } = await db.from("agent_versions").select("id, version_number, system_prompt, model_identifier, reasoning_effort, cache_enabled").eq("id", data.active_version_id).maybeSingle();
+    let verId = data.active_version_id;
+    // Gradual rollout: a fixed share of requests (bucketed by trace id, never random) runs the new version.
+    const { data: ro } = await db.from("version_rollouts").select("id, version_id, stages, stage_index").eq("agent_id", data.id).eq("status", "ACTIVE").maybeSingle();
+    if (ro && verId) {
+      const share = (ro.stages as number[])[ro.stage_index] ?? 0;
+      let h = 0; for (const ch of traceId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const canary = h % 100 < share;
+      rollout = { id: ro.id, arm: canary ? "canary" : "baseline", share };
+      if (canary) verId = ro.version_id;
+    }
+    if (verId) {
+      const { data: v } = await db.from("agent_versions").select("id, version_number, system_prompt, model_identifier, reasoning_effort, cache_enabled").eq("id", verId).maybeSingle();
       ver = v ?? null;
     }
   }
