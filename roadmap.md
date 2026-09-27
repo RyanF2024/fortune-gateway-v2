@@ -11,6 +11,6 @@
 - [x] Phase 3: CSV export + GET /api/public/v1/economics/summary
 - [x] Phase 4 Improve step 1: agent versions (immutable), runtime applies live version, versions/diff/rollback, Improve page real data
 - [x] Phase 4 Improve step 2: experiences + feedback API + rule-based diagnoses
-- [ ] Phase 4 Improve step 3: candidates, screening, replay datasets/experiments
+- [x] Phase 4 Improve step 3: candidates, screening, replay datasets/experiments
 - [ ] Phase 4 Improve step 4: evaluators, acceptance policy/decisions
 - [ ] Phase 4 Improve step 5: shadow/canary deployment, auto-rollback, lineage graph, control room
