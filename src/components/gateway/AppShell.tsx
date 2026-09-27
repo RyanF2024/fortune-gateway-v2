@@ -20,6 +20,7 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
       { label: "Agents", to: "/app/agents" },
       { label: "Providers", to: "/app/providers" },
       { label: "Models", to: "/app/models" },
+      { label: "Developer", to: "/app/developer" },
     ],
   },
   {
