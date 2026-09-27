@@ -266,7 +266,7 @@ export async function runRequest(
     organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, api_key_id: key.key_id,
     environment: key.environment as any, input_snapshot: parsed.input as any, requested_model: parsed.model ?? "auto",
     requested_provider: parsed.provider ?? "auto", idempotency_key: parsed.idempotency_key ?? null, trace_id: traceId, request_mode: mode,
-    metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default", ...(ver ? { agent_version_id: ver.id, agent_version: ver.version_number } : {}) } as any, status: "ROUTING", started_at: new Date().toISOString(),
+    metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default", ...(ver ? { agent_version_id: ver.id, agent_version: ver.version_number } : {}), ...(rollout ? { rollout_id: rollout.id, rollout_arm: rollout.arm, rollout_share: rollout.share } : {}) } as any, status: "ROUTING", started_at: new Date().toISOString(),
   }).select("id").single();
   if (taskErr || !task) {
     console.error("[runtime] task insert failed", traceId, taskErr);
@@ -292,7 +292,7 @@ export async function runRequest(
   emit("TASK_CREATED", { request_mode: mode });
   emit("AUTHENTICATED", { key_id: key.key_id, environment: key.environment });
   emit("APPLICATION_RESOLVED", { application: app.slug });
-  if (agent) emit("AGENT_RESOLVED", { agent: agent.slug, version: ver?.version_number ?? null });
+  if (agent) emit("AGENT_RESOLVED", { agent: agent.slug, version: ver?.version_number ?? null, rollout: rollout ? `${rollout.arm} (${rollout.share}%)` : null });
 
   const finishFailed = async (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Promise<RunOutcome> => {
     emit(code === "CANCELLED" ? "TASK_CANCELLED" : "EXECUTION_FAILED", { code, message, ...extra });
@@ -301,7 +301,7 @@ export async function runRequest(
       status: code === "TIMEOUT" ? "TIMEOUT" : code === "CANCELLED" ? "CANCELLED" : "FAILED", error_code: code, error_message: message,
       failed_at: new Date().toISOString(), latency_ms: Date.now() - started,
     }).eq("id", taskId).not("status", "in", "(COMPLETED)");
-    await afterRun(db, org, taskId, { tokens: 0, costUsd: 0 });
+    await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: 0, costUsd: 0 });
     return { kind: "done", status, body: errorBody(code, message, traceId, taskId), traceId };
   };
 
@@ -334,7 +334,7 @@ export async function runRequest(
         }).eq("id", taskId),
         flush(),
       ]);
-      await afterRun(db, org, taskId, { tokens: 0, costUsd: 0, cacheHit: true });
+      await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: 0, costUsd: 0, cacheHit: true });
       return {
         kind: "done", status: 200, traceId,
         body: {
@@ -455,7 +455,7 @@ export async function runRequest(
           await writeCache(db, { organization_id: org, cache_key: cKey, task_id: taskId, model_id: model.id, output, input_tokens: result.inputTokens, output_tokens: result.outputTokens, cost_amount: cost, latency_ms: latency, ttl: cacheCfg.ttl });
           await db.from("execution_events").insert({ organization_id: org, task_id: taskId, event_type: "CACHE_STORED", sequence_number: ++seq, payload: { ttl_seconds: cacheCfg.ttl }, trace_id: traceId });
         }
-        await afterRun(db, org, taskId, { tokens: total, costUsd: cost, byok: provider.slug !== "lovable-ai" });
+        await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: total, costUsd: cost, byok: provider.slug !== "lovable-ai" });
         return {
           kind: "done", status: 200, traceId,
           body: {

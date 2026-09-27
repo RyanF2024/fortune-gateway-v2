@@ -17,7 +17,7 @@ export async function evaluateAlerts(db: Db, org: string) {
 }
 
 /** Post-run bookkeeping: meters + alerts. Swallows errors so telemetry never breaks the response. */
-export async function afterRun(db: Db, org: string, taskId: string, u: { tokens: number; costUsd: number; cacheHit?: boolean; byok?: boolean }) {
+export async function afterRun(db: Db, org: string, taskId: string, u: { rolloutAgent?: string; tokens: number; costUsd: number; cacheHit?: boolean; byok?: boolean }) {
   try {
     await recordUsage(db, org, [
       { meter: "gateway_requests", qty: 1, idem: `req:${taskId}`, costUsd: u.costUsd },
@@ -29,6 +29,10 @@ export async function afterRun(db: Db, org: string, taskId: string, u: { tokens:
       if (error) console.error("[runtime] accrue_invoice failed", error);
     }
     await evaluateAlerts(db, org);
+    if (u.rolloutAgent) {
+      const { error } = await db.rpc("evaluate_rollout", { _agent: u.rolloutAgent });
+      if (error) console.error("[runtime] evaluate_rollout failed", error);
+    }
   } catch (e) {
     console.error("[runtime] afterRun failed", taskId, e);
   }
