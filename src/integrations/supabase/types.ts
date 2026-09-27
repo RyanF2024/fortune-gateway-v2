@@ -68,8 +68,82 @@ export type Database = {
           },
         ]
       }
+      agent_versions: {
+        Row: {
+          agent_id: string
+          cache_enabled: boolean
+          change_notes: string
+          created_at: string
+          created_by: string | null
+          id: string
+          model_identifier: string | null
+          organization_id: string
+          parent_version_id: string | null
+          reasoning_effort: string | null
+          source: string
+          system_prompt: string
+          tool_slugs: string[]
+          version_number: number
+        }
+        Insert: {
+          agent_id: string
+          cache_enabled?: boolean
+          change_notes?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          model_identifier?: string | null
+          organization_id: string
+          parent_version_id?: string | null
+          reasoning_effort?: string | null
+          source?: string
+          system_prompt?: string
+          tool_slugs?: string[]
+          version_number: number
+        }
+        Update: {
+          agent_id?: string
+          cache_enabled?: boolean
+          change_notes?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          model_identifier?: string | null
+          organization_id?: string
+          parent_version_id?: string | null
+          reasoning_effort?: string | null
+          source?: string
+          system_prompt?: string
+          tool_slugs?: string[]
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_versions_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_versions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_versions_parent_version_id_fkey"
+            columns: ["parent_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agents: {
         Row: {
+          active_version_id: string | null
           application_id: string
           created_at: string
           created_by: string
@@ -85,6 +159,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          active_version_id?: string | null
           application_id: string
           created_at?: string
           created_by?: string
@@ -100,6 +175,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          active_version_id?: string | null
           application_id?: string
           created_at?: string
           created_by?: string
@@ -115,6 +191,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "agents_active_version_id_fkey"
+            columns: ["active_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "agents_application_id_fkey"
             columns: ["application_id"]
@@ -2194,6 +2277,7 @@ export type Database = {
         Args: { _byok: boolean; _cost_usd: number; _org: string }
         Returns: undefined
       }
+      activate_agent_version: { Args: { _version: string }; Returns: undefined }
       add_org_member: {
         Args: {
           _email: string
@@ -2259,6 +2343,19 @@ export type Database = {
           remaining: number
           reset_at: string
         }[]
+      }
+      create_agent_version: {
+        Args: {
+          _activate: boolean
+          _agent: string
+          _cache: boolean
+          _effort: string
+          _model: string
+          _notes: string
+          _system_prompt: string
+          _tools: string[]
+        }
+        Returns: string
       }
       create_api_key: {
         Args: {
