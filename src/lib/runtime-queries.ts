@@ -9,6 +9,7 @@ export type RunRow = {
   selected_model_id: string | null; selected_provider_id: string | null; application_id: string;
   applications: { name: string; slug: string } | null; models: { name: string; model_identifier: string } | null;
   providers: { name: string } | null;
+  metadata: Record<string, any> | null;
 };
 
 export function useRuns(orgId: string, limit = 500) {
@@ -19,7 +20,7 @@ export function useRuns(orgId: string, limit = 500) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("ai_tasks")
-        .select("id, trace_id, status, created_at, latency_ms, cost_amount, input_tokens, output_tokens, total_tokens, error_code, requested_model, request_mode, environment, selected_model_id, selected_provider_id, application_id, applications(name, slug), models:selected_model_id(name, model_identifier), providers:selected_provider_id(name)")
+        .select("id, trace_id, status, created_at, latency_ms, cost_amount, input_tokens, output_tokens, total_tokens, error_code, metadata, requested_model, request_mode, environment, selected_model_id, selected_provider_id, application_id, applications(name, slug), models:selected_model_id(name, model_identifier), providers:selected_provider_id(name)")
         .eq("organization_id", orgId)
         .order("created_at", { ascending: false })
         .limit(limit);

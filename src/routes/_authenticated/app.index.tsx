@@ -43,6 +43,7 @@ function ControlTower() {
         <Metric label="cost" value={fmtUsd(s.cost)} tone="improve" />
         <Metric label="tokens" value={s.tokens.toLocaleString()} tone="context" />
       </div>
+      <AlertsPanel orgId={orgId} className="mt-6" />
       <div className="mt-6 mb-2 mono-label">improve · economics · assurance panels below are demo data until those modules go live</div>
 
       <GatewayFabric className="mt-6" />
