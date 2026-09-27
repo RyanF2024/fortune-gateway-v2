@@ -3,7 +3,10 @@ import { useState } from "react";
 import { GatewayFabric } from "@/components/gateway/GatewayFabric";
 import { RequestSimulator } from "@/components/gateway/RequestSimulator";
 import { Panel, SectionHeading, StatusCapsule } from "@/components/gateway/primitives";
-import { publicTelemetry, pricingTiers } from "@/lib/gateway-data";
+import { publicTelemetry } from "@/lib/gateway-data";
+import { PLANS } from "@/lib/plans";
+
+const pricingTiers = PLANS.filter((p) => p.public).map((p) => ({ ...p, highlight: p.code === "PRO" }));
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
