@@ -29,7 +29,7 @@ function PortalPage() {
 
   const tiers = useQuery({
     queryKey: ["plan-policies"],
-    queryFn: async () => (await supabase.from("billing_plans").select("code, default_reasoning_effort, required_capabilities, platform_fee_rate")).data ?? [],
+    queryFn: async () => (await supabase.from("billing_plans").select("code, default_reasoning_effort, required_capabilities, platform_fee_rate, model_identifier")).data ?? [],
   });
   const usage = useQuery({
     queryKey: ["portal-usage", orgId],
@@ -129,6 +129,7 @@ function PortalPage() {
                         <p className="mt-2 text-xs text-muted-foreground">{p.line}</p>
                         {pol && (
                           <ul className="mt-3 space-y-1 text-xs">
+                            <li>Model: <span className="font-mono">{pol.model_identifier}</span></li>
                             <li>Thinking level: <span className="font-mono">{pol.default_reasoning_effort}</span></li>
                             <li>Abilities: <span className="font-mono">{(pol.required_capabilities ?? []).join(", ")}</span></li>
                             <li>Platform fee: <span className="font-mono">{(Number(pol.platform_fee_rate) * 100).toFixed(1)}%</span></li>

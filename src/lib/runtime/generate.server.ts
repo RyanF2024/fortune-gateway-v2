@@ -137,7 +137,7 @@ export async function runRequest(
   const { data: managed } = await db.rpc("ensure_managed_runtime", { _org: org });
   const managedRow = managed?.[0];
   if (!managedRow) return err(500, "ROUTING_FAILED", "Managed runtime unavailable.");
-  const { data: models } = await db.from("models").select("id, name, model_identifier, status, provider_id, input_cost_per_unit, output_cost_per_unit").eq("organization_id", org).eq("status", "ACTIVE");
+  const { data: models } = await db.from("models").select("id, name, model_identifier, status, provider_id, input_cost_per_unit, output_cost_per_unit, capabilities").eq("organization_id", org).eq("status", "ACTIVE");
   const { data: providers } = await db.from("providers").select("id, name, slug, connection_mode, status, provider_type, key_ref").eq("organisation_id", org);
   const provById = new Map((providers ?? []).map((p) => [p.id, p]));
   const hasAdapter = (providerId: string) => {
