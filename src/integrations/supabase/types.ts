@@ -1541,6 +1541,89 @@ export type Database = {
           },
         ]
       }
+      improvement_candidates: {
+        Row: {
+          agent_id: string
+          base_version_id: string
+          created_at: string
+          created_by: string
+          diagnosis_rule: string | null
+          id: string
+          organization_id: string
+          origin: string
+          proposal: Json
+          rationale: string
+          saved_version_id: string | null
+          screening: Json
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          agent_id: string
+          base_version_id: string
+          created_at?: string
+          created_by: string
+          diagnosis_rule?: string | null
+          id?: string
+          organization_id: string
+          origin: string
+          proposal: Json
+          rationale?: string
+          saved_version_id?: string | null
+          screening?: Json
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          base_version_id?: string
+          created_at?: string
+          created_by?: string
+          diagnosis_rule?: string | null
+          id?: string
+          organization_id?: string
+          origin?: string
+          proposal?: Json
+          rationale?: string
+          saved_version_id?: string | null
+          screening?: Json
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "improvement_candidates_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "improvement_candidates_base_version_id_fkey"
+            columns: ["base_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "improvement_candidates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "improvement_candidates_saved_version_id_fkey"
+            columns: ["saved_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       models: {
         Row: {
           availability: string
@@ -1831,6 +1914,159 @@ export type Database = {
             columns: ["organisation_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      replay_experiments: {
+        Row: {
+          agent_id: string
+          base_version_id: string
+          candidate_id: string
+          completed_at: string | null
+          cost_cap_usd: number
+          created_at: string
+          created_by: string
+          cursor: number
+          id: string
+          organization_id: string
+          source_task_ids: string[]
+          spent_usd: number
+          status: string
+        }
+        Insert: {
+          agent_id: string
+          base_version_id: string
+          candidate_id: string
+          completed_at?: string | null
+          cost_cap_usd?: number
+          created_at?: string
+          created_by: string
+          cursor?: number
+          id?: string
+          organization_id: string
+          source_task_ids: string[]
+          spent_usd?: number
+          status?: string
+        }
+        Update: {
+          agent_id?: string
+          base_version_id?: string
+          candidate_id?: string
+          completed_at?: string | null
+          cost_cap_usd?: number
+          created_at?: string
+          created_by?: string
+          cursor?: number
+          id?: string
+          organization_id?: string
+          source_task_ids?: string[]
+          spent_usd?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "replay_experiments_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_experiments_base_version_id_fkey"
+            columns: ["base_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_experiments_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "improvement_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_experiments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      replay_runs: {
+        Row: {
+          arm: string
+          cost_usd: number
+          created_at: string
+          error_code: string | null
+          experiment_id: string
+          id: string
+          input_tokens: number
+          latency_ms: number | null
+          model_identifier: string
+          organization_id: string
+          output: string | null
+          output_tokens: number
+          reasoning_effort: string
+          source_task_id: string
+          status: string
+        }
+        Insert: {
+          arm: string
+          cost_usd?: number
+          created_at?: string
+          error_code?: string | null
+          experiment_id: string
+          id?: string
+          input_tokens?: number
+          latency_ms?: number | null
+          model_identifier: string
+          organization_id: string
+          output?: string | null
+          output_tokens?: number
+          reasoning_effort: string
+          source_task_id: string
+          status: string
+        }
+        Update: {
+          arm?: string
+          cost_usd?: number
+          created_at?: string
+          error_code?: string | null
+          experiment_id?: string
+          id?: string
+          input_tokens?: number
+          latency_ms?: number | null
+          model_identifier?: string
+          organization_id?: string
+          output?: string | null
+          output_tokens?: number
+          reasoning_effort?: string
+          source_task_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "replay_runs_experiment_id_fkey"
+            columns: ["experiment_id"]
+            isOneToOne: false
+            referencedRelation: "replay_experiments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_runs_source_task_id_fkey"
+            columns: ["source_task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
             referencedColumns: ["id"]
           },
         ]
