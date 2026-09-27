@@ -7,7 +7,7 @@ import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication,
 import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
 import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
-import type { GatewayToolDef } from "./gateway-adapter.server";
+import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./gateway-adapter.server";
 
 export { authenticate, errorBody, errorResponse, newTraceId, taskToResponse } from "./common.server";
 export type { AuthedKey } from "./common.server";
@@ -46,7 +46,7 @@ const MIN_TIMEOUT_MS = 5_000;
 const MAX_TIMEOUT_MS = 120_000;
 const DEFAULT_RETRIES = 2;
 const MAX_RETRIES = 3;
-const APPLIED_OPTIONS = new Set(["timeout_ms", "max_retries"]);
+const APPLIED_OPTIONS = new Set(["timeout_ms", "max_retries", "reasoning_effort"]);
 const TERMINAL = ["COMPLETED", "FAILED", "TIMEOUT", "CANCELLED"];
 
 type Sink = (event: string, data: Record<string, unknown>) => void;
@@ -91,6 +91,10 @@ export async function runRequest(
   const maxRetries = opts["max_retries"] === undefined ? DEFAULT_RETRIES : Number(opts["max_retries"]);
   if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > MAX_RETRIES)
     return err(400, "INVALID_REQUEST", `options.max_retries must be an integer between 0 and ${MAX_RETRIES}.`);
+  const effortRaw = opts["reasoning_effort"];
+  if (effortRaw !== undefined && !REASONING_EFFORTS.includes(effortRaw as ReasoningEffort))
+    return err(400, "INVALID_REQUEST", `options.reasoning_effort must be one of: ${REASONING_EFFORTS.join(", ")}.`);
+  const reasoningEffort = (effortRaw as ReasoningEffort | undefined) ?? "low";
   const org = key.organization_id;
   let cacheCfg: { ttl: number } | null = null;
   if (parsed.cache?.enabled) {
@@ -336,7 +340,7 @@ export async function runRequest(
         provider_id: provider.id, model_id: model.id, routing_decision_id: decision?.id ?? null, trace_id: traceId, response_type: "text",
       }).select("id").single();
       const execId = exec?.id ?? null;
-      emit("EXECUTION_STARTED", { attempt, model: model.model_identifier, ...(ignored.length && attempt === 1 ? { ignored_options: ignored } : {}) }, execId);
+      emit("EXECUTION_STARTED", { attempt, model: model.model_identifier, reasoning_effort: provider.slug === "lovable-ai" ? reasoningEffort : null, ...(ignored.length && attempt === 1 ? { ignored_options: ignored } : {}) }, execId);
       await flush();
       sink("attempt.started", { attempt, model: model.model_identifier });
 
@@ -352,7 +356,7 @@ export async function runRequest(
       let result: AdapterResult;
       if (provider.slug === "lovable-ai") {
         result = await runManagedAdapter(model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, deltaFn,
-          toolDefs.length ? { defs: toolDefs, choice: parsed.tool_choice ?? "auto" } : undefined);
+          toolDefs.length ? { defs: toolDefs, choice: parsed.tool_choice ?? "auto" } : undefined, reasoningEffort);
       } else {
         const { data: secret } = await db.rpc("get_provider_secret", { _provider: provider.id });
         result = secret && isByokType(provider.provider_type)
@@ -418,7 +422,10 @@ export async function runRequest(
             ...(withheld.length ? { tools_withheld: withheld } : {}),
             usage: { input_tokens: result.inputTokens, output_tokens: result.outputTokens, total_tokens: total },
             cost: { amount: cost, currency: "USD" }, latency_ms: latency, trace_id: traceId,
-            ...(ignored.length ? { warnings: [`Options not applied by this model: ${ignored.join(", ")}`] } : {}),
+            reasoning_effort: provider.slug === "lovable-ai" ? reasoningEffort : null,
+            ...(ignored.length || (effortRaw !== undefined && provider.slug !== "lovable-ai")
+              ? { warnings: [...(ignored.length ? [`Options not applied by this model: ${ignored.join(", ")}`] : []), ...(effortRaw !== undefined && provider.slug !== "lovable-ai" ? ["reasoning_effort applies only to the managed model and was not sent to this provider."] : [])] }
+              : {}),
           },
         };
       }
