@@ -1,7 +1,8 @@
 // Runtime core: Rules -> Resolve -> Execute -> Observe -> Record.
 // No AI decides routing; every step (retries and fallback included) is deterministic and recorded.
 import { z } from "zod";
-import { runManagedAdapter, type GatewayMessage } from "./gateway-adapter.server";
+import { runManagedAdapter, type AdapterResult, type GatewayMessage } from "./gateway-adapter.server";
+import { isByokType, runByokAdapter } from "./byok-adapters.server";
 
 const RequestSchema = z.object({
   application: z.string().min(1).max(120),
@@ -180,9 +181,14 @@ export async function runRequest(
   const managedRow = managed?.[0];
   if (!managedRow) return err(500, "ROUTING_FAILED", "Managed runtime unavailable.");
   const { data: models } = await db.from("models").select("id, name, model_identifier, status, provider_id, input_cost_per_unit, output_cost_per_unit").eq("organization_id", org).eq("status", "ACTIVE");
-  const { data: providers } = await db.from("providers").select("id, name, slug, connection_mode, status").eq("organisation_id", org);
+  const { data: providers } = await db.from("providers").select("id, name, slug, connection_mode, status, provider_type, key_ref").eq("organisation_id", org);
   const provById = new Map((providers ?? []).map((p) => [p.id, p]));
-  const hasAdapter = (providerId: string) => provById.get(providerId)?.slug === "lovable-ai";
+  const hasAdapter = (providerId: string) => {
+    const p = provById.get(providerId);
+    if (!p || p.status === "DISABLED") return false;
+    if (p.slug === "lovable-ai") return true;
+    return p.connection_mode === "BYOK" && isByokType(p.provider_type) && p.status === "CONFIGURED" && (p.key_ref ?? "").startsWith("••");
+  };
   const findModel = (ref: string) => (models ?? []).find((m) => m.model_identifier === ref || m.id === ref);
   type ModelRow = NonNullable<typeof models>[number];
 
@@ -304,7 +310,16 @@ export async function runRequest(
       const poll = setInterval(async () => { if (await isCancelled()) { why = "cancelled"; ctrl.abort(); } }, 2000);
       const execStart = Date.now();
       let sentDelta = false;
-      const result = await runManagedAdapter(model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, (t) => { sentDelta = true; onDelta?.(t); });
+      const deltaFn = (t: string) => { sentDelta = true; onDelta?.(t); };
+      let result: AdapterResult;
+      if (provider.slug === "lovable-ai") {
+        result = await runManagedAdapter(model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, deltaFn);
+      } else {
+        const { data: secret } = await db.rpc("get_provider_secret", { _provider: provider.id });
+        result = secret && isByokType(provider.provider_type)
+          ? await runByokAdapter(provider.provider_type, secret, model.model_identifier, parsed.input as GatewayMessage[], ctrl.signal, deltaFn)
+          : { ok: false, status: 422, code: "PROVIDER_NOT_CONNECTED", message: "This provider has no stored key.", retryable: false };
+      }
       clearTimeout(timer); clearInterval(poll); request.signal.removeEventListener("abort", onAbort);
       const execLatency = Date.now() - execStart;
 
