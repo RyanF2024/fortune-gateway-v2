@@ -131,6 +131,72 @@ export type Database = {
           },
         ]
       }
+      api_keys: {
+        Row: {
+          application_id: string | null
+          created_at: string
+          created_by: string
+          environment: Database["public"]["Enums"]["app_environment"]
+          expires_at: string | null
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          organization_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          status: Database["public"]["Enums"]["api_key_status"]
+        }
+        Insert: {
+          application_id?: string | null
+          created_at?: string
+          created_by: string
+          environment?: Database["public"]["Enums"]["app_environment"]
+          expires_at?: string | null
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+          organization_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: Database["public"]["Enums"]["api_key_status"]
+        }
+        Update: {
+          application_id?: string | null
+          created_at?: string
+          created_by?: string
+          environment?: Database["public"]["Enums"]["app_environment"]
+          expires_at?: string | null
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          organization_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: Database["public"]["Enums"]["api_key_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_keys_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_keys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
           created_at: string
@@ -783,6 +849,20 @@ export type Database = {
         Returns: undefined
       }
       claim_first_admin: { Args: never; Returns: boolean }
+      create_api_key: {
+        Args: {
+          _application?: string
+          _env: Database["public"]["Enums"]["app_environment"]
+          _expires_at?: string
+          _name: string
+          _org: string
+        }
+        Returns: {
+          api_key: string
+          id: string
+          key_prefix: string
+        }[]
+      }
       has_org_role: {
         Args: { _min: Database["public"]["Enums"]["member_role"]; _org: string }
         Returns: boolean
@@ -813,6 +893,7 @@ export type Database = {
       }
       remove_org_member: { Args: { _member: string }; Returns: undefined }
       rerun_deployment: { Args: { _id: string }; Returns: undefined }
+      revoke_api_key: { Args: { _id: string }; Returns: undefined }
       role_rank: {
         Args: { _r: Database["public"]["Enums"]["member_role"] }
         Returns: number
@@ -829,6 +910,15 @@ export type Database = {
         Returns: string
       }
       shares_org_with: { Args: { _user: string }; Returns: boolean }
+      verify_api_key: {
+        Args: { _raw: string }
+        Returns: {
+          application_id: string
+          environment: Database["public"]["Enums"]["app_environment"]
+          key_id: string
+          organization_id: string
+        }[]
+      }
       write_audit: {
         Args: {
           _action: string
@@ -844,6 +934,7 @@ export type Database = {
     }
     Enums: {
       agent_status: "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED"
+      api_key_status: "ACTIVE" | "REVOKED" | "EXPIRED"
       app_environment: "DEVELOPMENT" | "STAGING" | "PRODUCTION"
       app_role: "admin" | "moderator" | "user"
       app_status: "ACTIVE" | "PAUSED" | "ARCHIVED"
@@ -1003,6 +1094,7 @@ export const Constants = {
   public: {
     Enums: {
       agent_status: ["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"],
+      api_key_status: ["ACTIVE", "REVOKED", "EXPIRED"],
       app_environment: ["DEVELOPMENT", "STAGING", "PRODUCTION"],
       app_role: ["admin", "moderator", "user"],
       app_status: ["ACTIVE", "PAUSED", "ARCHIVED"],
