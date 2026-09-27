@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
+import { AlertsPanel } from "@/components/gateway/AlertsPanel";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,6 +55,7 @@ function Runtime() {
   const all = runs.data ?? [];
   const day = since(all, 24);
   const s = summarize(day);
+  const cacheHits = day.filter((r) => r.metadata?.["cache_hit"]);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return all.filter((r) => (status === "ALL" || r.status === status) && (!needle ||
@@ -77,6 +79,12 @@ function Runtime() {
             <Metric label="cost" value={fmtUsd(s.cost)} tone="improve" />
             <Metric label="tokens" value={s.tokens.toLocaleString()} tone="context" />
           </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <Metric label="cache hit rate" value={fmtPct(day.length ? cacheHits.length / day.length : null)} note={`${cacheHits.length} hits`} tone="context" />
+            <Metric label="cost saved by cache" value={fmtUsd(cacheHits.reduce((a, r) => a + Number(r.metadata?.["saved_cost_usd"] ?? 0), 0))} tone="improve" />
+            <Metric label="time saved by cache" value={fmtMs(cacheHits.reduce((a, r) => a + Number(r.metadata?.["saved_latency_ms"] ?? 0), 0))} tone="inference" />
+          </div>
+          <AlertsPanel orgId={orgId} className="mt-6" />
 
           <Panel className="mt-6" title="Runs" bodyClassName="p-0 sm:p-0">
             <div className="flex flex-wrap gap-2 border-b border-border p-3">
@@ -98,7 +106,7 @@ function Runtime() {
                   fmtMs(r.latency_ms),
                   r.total_tokens.toLocaleString(),
                   fmtUsd(Number(r.cost_amount)),
-                  <StatusCapsule key="s" tone={runTone(r.status)}>{r.error_code ?? r.status}</StatusCapsule>,
+                  <StatusCapsule key="s" tone={runTone(r.status)}>{r.error_code ?? (r.metadata?.["cache_hit"] ? "CACHED" : r.status)}</StatusCapsule>,
                 ])}
               />
             )}

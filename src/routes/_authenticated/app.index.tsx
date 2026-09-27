@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/gateway/AppShell";
 import { GatewayFabric } from "@/components/gateway/GatewayFabric";
+import { AlertsPanel } from "@/components/gateway/AlertsPanel";
 import { WelcomePanel } from "@/components/gateway/WelcomePanel";
 import { GatewayRail } from "@/components/gateway/GatewayRail";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
