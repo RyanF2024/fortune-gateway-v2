@@ -2714,6 +2714,92 @@ export type Database = {
         }
         Relationships: []
       }
+      version_rollouts: {
+        Row: {
+          agent_id: string
+          baseline_version_id: string | null
+          created_at: string
+          finished_at: string | null
+          history: Json
+          id: string
+          last_check: Json
+          organization_id: string
+          reason: string | null
+          stage_index: number
+          stage_started_at: string
+          stages: number[]
+          started_by: string | null
+          status: string
+          updated_at: string
+          version_id: string
+        }
+        Insert: {
+          agent_id: string
+          baseline_version_id?: string | null
+          created_at?: string
+          finished_at?: string | null
+          history?: Json
+          id?: string
+          last_check?: Json
+          organization_id: string
+          reason?: string | null
+          stage_index?: number
+          stage_started_at?: string
+          stages?: number[]
+          started_by?: string | null
+          status?: string
+          updated_at?: string
+          version_id: string
+        }
+        Update: {
+          agent_id?: string
+          baseline_version_id?: string | null
+          created_at?: string
+          finished_at?: string | null
+          history?: Json
+          id?: string
+          last_check?: Json
+          organization_id?: string
+          reason?: string | null
+          stage_index?: number
+          stage_started_at?: string
+          stages?: number[]
+          started_by?: string | null
+          status?: string
+          updated_at?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "version_rollouts_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "version_rollouts_baseline_version_id_fkey"
+            columns: ["baseline_version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "version_rollouts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "version_rollouts_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2789,6 +2875,7 @@ export type Database = {
         Args: { _id: string; _state: string }
         Returns: undefined
       }
+      cancel_rollout: { Args: { _id: string }; Returns: undefined }
       choose_plan: { Args: { _org: string; _plan: string }; Returns: undefined }
       claim_first_admin: { Args: never; Returns: boolean }
       close_due_invoices: { Args: { _org?: string }; Returns: number }
@@ -2840,6 +2927,7 @@ export type Database = {
         }[]
       }
       evaluate_budget_alerts: { Args: { _org: string }; Returns: undefined }
+      evaluate_rollout: { Args: { _agent: string }; Returns: string }
       evaluate_runtime_alerts: { Args: { _org: string }; Returns: undefined }
       get_provider_secret: { Args: { _provider: string }; Returns: string }
       has_org_role: {
@@ -2904,6 +2992,10 @@ export type Database = {
         Returns: string
       }
       shares_org_with: { Args: { _user: string }; Returns: boolean }
+      start_rollout: {
+        Args: { _stages: number[]; _version: string }
+        Returns: string
+      }
       verify_api_key: {
         Args: { _raw: string }
         Returns: {
