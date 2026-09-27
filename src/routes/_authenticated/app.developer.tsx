@@ -27,7 +27,7 @@ const EXPIRY = [
   ["365", "1 year"],
 ] as const;
 
-const ENDPOINT = "https://gateway.fortune.run/v1";
+const ENDPOINT = "https://fortune-gateway-app.lovable.app/api/public/v1";
 
 function keyStatus(k: { status: string; expires_at: string | null }) {
   if (k.status === "ACTIVE" && k.expires_at && new Date(k.expires_at) <= new Date()) return "EXPIRED";
@@ -135,11 +135,11 @@ function DeveloperPage() {
   }
 
   const keyPh = form.env === "PRODUCTION" ? "gw_live_…" : "gw_test_…";
-  const headers = `-H "Authorization: Bearer $FORTUNE_GATEWAY_KEY" \\\n  -H "X-Gateway-Id: ${gatewayId || "<gateway-id>"}" \\\n  -H "X-Application-Id: ${appId || "<application-id>"}"`;
+  const body = `{"application": "<application-slug>", "agent": "<agent-slug>", "input": [{"role": "user", "content": "Summarise this ticket…"}]}`;
   const examples = {
-    curl: `curl ${ENDPOINT}/responses \\\n  ${headers} \\\n  -H "Content-Type: application/json" \\\n  -d '{"input": "Summarise this ticket…"}'`,
-    ts: `const res = await fetch("${ENDPOINT}/responses", {\n  method: "POST",\n  headers: {\n    Authorization: \`Bearer \${process.env.FORTUNE_GATEWAY_KEY}\`,\n    "X-Gateway-Id": "${gatewayId || "<gateway-id>"}",\n    "X-Application-Id": "${appId || "<application-id>"}",\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify({ input: "Summarise this ticket…" }),\n});\nconst data = await res.json();`,
-    py: `import os, requests\n\nres = requests.post(\n    "${ENDPOINT}/responses",\n    headers={\n        "Authorization": f"Bearer {os.environ['FORTUNE_GATEWAY_KEY']}",\n        "X-Gateway-Id": "${gatewayId || "<gateway-id>"}",\n        "X-Application-Id": "${appId || "<application-id>"}",\n    },\n    json={"input": "Summarise this ticket…"},\n)\nprint(res.json())`,
+    curl: `curl ${ENDPOINT}/ai/generate \\\n  -H "Authorization: Bearer $FORTUNE_GATEWAY_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${body}'`,
+    ts: `const res = await fetch("${ENDPOINT}/ai/generate", {\n  method: "POST",\n  headers: {\n    Authorization: \`Bearer \${process.env.FORTUNE_GATEWAY_KEY}\`,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify(${body}),\n});\nconst data = await res.json(); // data.output[0].content, data.usage, data.cost, data.trace_id`,
+    py: `import os, requests\n\nres = requests.post(\n    "${ENDPOINT}/ai/generate",\n    headers={"Authorization": f"Bearer {os.environ['FORTUNE_GATEWAY_KEY']}"},\n    json=${body},\n)\nprint(res.json())`,
   };
 
   return (
@@ -234,9 +234,10 @@ function DeveloperPage() {
             </Panel>
           </div>
 
-          <Panel title="Integration" action={<StatusCapsule tone="attention">RUNTIME API — PHASE 2</StatusCapsule>}>
+          <Panel title="Integration" action={<StatusCapsule tone="runtime">RUNTIME API — LIVE</StatusCapsule>}>
             <p className="mb-3 text-sm text-muted-foreground">
-              This is a preview of how calls will look. The endpoint is not live yet — requests sent now will not be answered.
+              <code className="font-mono">POST /v1/ai/generate</code> is live. Requests run on the managed model and every run is recorded with tokens, latency, cost and a trace id.
+              The key's environment must match the application's environment.
             </p>
             <div className="mb-3 flex items-center gap-2">
               <span className="mono-label">endpoint</span>
