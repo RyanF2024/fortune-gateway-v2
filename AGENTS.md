@@ -37,3 +37,4 @@
 - Response cache is exact-match per org (`response_cache`, service-role only; key = app + model + input + options); a cache hit still creates a COMPLETED task with cost 0 and `metadata.cache_hit` so it shows in telemetry.
 - Metering and alerts run after every run via service-role `record_usage` / `evaluate_runtime_alerts` (src/lib/runtime/metering.server.ts) and never fail a request; INTERNAL / 0%-fee orgs accrue $0 platform charges while provider cost is still recorded.
 - Runtime code is split into src/lib/runtime/{common,cache,metering,tools,generate}.server.ts — shared auth/errors live in common.server.ts.
+- Capability routing: requests may send `required_capabilities`; routing rejects explicit/fallback models lacking a tag (MODEL_CAPABILITY_MISSING, 422) and swaps the managed default for the first connected model that has them — deterministic registry check, no AI.

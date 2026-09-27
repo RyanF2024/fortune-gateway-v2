@@ -20,6 +20,7 @@ const RequestSchema = z.object({
   options: z.record(z.string(), z.unknown()).optional(),
   model: z.string().max(200).optional(),
   fallback_models: z.array(z.string().min(1).max(200)).max(3).optional(),
+  required_capabilities: z.array(z.string().min(1).max(40)).max(10).optional(),
   provider: z.string().max(200).optional(),
   routing_policy: z.string().max(100).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
@@ -131,6 +132,11 @@ export async function runRequest(
   };
   const findModel = (ref: string) => (models ?? []).find((m) => m.model_identifier === ref || m.id === ref);
   type ModelRow = NonNullable<typeof models>[number];
+  // Capability-aware routing: deterministic check against the registry tags.
+  const required = Array.from(new Set((parsed.required_capabilities ?? []).map((c) => c.toLowerCase())));
+  const missingCaps = (m: ModelRow) => required.filter((c) => !((m as any).capabilities ?? []).map((x: string) => x.toLowerCase()).includes(c));
+  const capErr = (label: string, m: ModelRow) =>
+    err(422, "MODEL_CAPABILITY_MISSING", `${label} '${m.model_identifier}' lacks required capabilities: ${missingCaps(m).join(", ")}.`);
 
   let primary: ModelRow | undefined = (models ?? []).find((m) => m.id === managedRow.model_id);
   let rule = "default_managed";
@@ -139,14 +145,22 @@ export async function runRequest(
     const match = findModel(parsed.model);
     if (!match) return err(400, "MODEL_NOT_FOUND", `Model '${parsed.model}' is not registered and active in this organisation.`);
     if (!hasAdapter(match.provider_id)) return err(422, "PROVIDER_NOT_CONNECTED", `Model '${parsed.model}' belongs to a provider without a live connection yet.`);
+    if (missingCaps(match).length) return capErr("Model", match);
     primary = match; rule = "explicit_model"; reason = "Caller requested this model explicitly.";
+  } else if (required.length && primary && missingCaps(primary).length) {
+    const alt = (models ?? []).find((m) => hasAdapter(m.provider_id) && missingCaps(m).length === 0);
+    if (!alt) return err(422, "MODEL_CAPABILITY_MISSING", `No connected active model offers: ${required.join(", ")}.`);
+    primary = alt; rule = "capability_match";
+    reason = `Managed default lacks ${missingCaps((models ?? []).find((m) => m.id === managedRow.model_id)!).join(", ")}; selected first connected model with all required capabilities.`;
   }
   if (!primary) return err(500, "ROUTING_FAILED", "No executable model found.");
+  if (required.length && rule === "default_managed") reason += ` Meets required capabilities: ${required.join(", ")}.`;
   const fallbacks: ModelRow[] = [];
   for (const ref of parsed.fallback_models ?? []) {
     const m = findModel(ref);
     if (!m) return err(400, "MODEL_NOT_FOUND", `Fallback model '${ref}' is not registered and active in this organisation.`);
     if (!hasAdapter(m.provider_id)) return err(422, "PROVIDER_NOT_CONNECTED", `Fallback model '${ref}' belongs to a provider without a live connection yet.`);
+    if (missingCaps(m).length) return capErr("Fallback model", m);
     if (m.id !== primary.id && !fallbacks.some((f) => f.id === m.id)) fallbacks.push(m);
   }
   const plan = [primary, ...fallbacks];
