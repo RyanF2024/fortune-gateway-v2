@@ -1,7 +1,26 @@
 // Managed provider adapter: Lovable AI Gateway (OpenAI Responses, streamed).
 // Translates provider output into the Gateway's normalized shape.
 
-export type GatewayMessage = { role: "system" | "user" | "assistant"; content: string };
+export type ToolCallIn = { id: string; name: string; arguments: string };
+export type GatewayMessage = {
+  role: "system" | "user" | "assistant" | "tool";
+  content: string;
+  tool_calls?: ToolCallIn[];
+  tool_call_id?: string;
+};
+export type GatewayToolDef = { name: string; description: string; parameters: Record<string, unknown> };
+export type ToolCallOut = { call_id: string; name: string; arguments: string };
+
+/** Maps Gateway messages (incl. tool calls/results) to Responses input items. */
+function toResponsesInput(messages: GatewayMessage[]) {
+  const items: any[] = [];
+  for (const m of messages) {
+    if (m.role === "tool") { items.push({ type: "function_call_output", call_id: m.tool_call_id, output: m.content }); continue; }
+    if (m.content) items.push({ role: m.role, content: m.content });
+    if (m.role === "assistant") for (const c of m.tool_calls ?? []) items.push({ type: "function_call", call_id: c.id, name: c.name, arguments: c.arguments });
+  }
+  return items;
+}
 
 export type AdapterResult =
   | {
@@ -11,6 +30,7 @@ export type AdapterResult =
       outputTokens: number;
       finishReason: string;
       firstTokenAt: number | null;
+      toolCalls?: ToolCallOut[];
     }
   | { ok: false; status: number; code: string; message: string; retryable: boolean };
 
@@ -19,6 +39,7 @@ export async function runManagedAdapter(
   messages: GatewayMessage[],
   signal: AbortSignal,
   onDelta?: (text: string) => void,
+  tools?: { defs: GatewayToolDef[]; choice: "auto" | "none" | "required" },
 ): Promise<AdapterResult> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) return { ok: false, status: 500, code: "PROVIDER_NOT_CONFIGURED", message: "Managed AI is not configured.", retryable: false };
@@ -31,7 +52,11 @@ export async function runManagedAdapter(
       headers: { "Content-Type": "application/json", "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "fetch" },
       body: JSON.stringify({
         model: modelIdentifier,
-        input: messages.map((m) => ({ role: m.role, content: m.content })),
+        input: toResponsesInput(messages),
+        ...(tools && tools.defs.length ? {
+          tools: tools.defs.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.parameters })),
+          tool_choice: tools.choice,
+        } : {}),
         stream: true,
         store: false,
         reasoning: { effort: "low", summary: "auto" },
@@ -61,6 +86,7 @@ export async function runManagedAdapter(
   let finishReason = "stop";
   let firstTokenAt: number | null = null;
   let failure: AdapterResult | null = null;
+  const toolCalls: ToolCallOut[] = [];
 
   try {
     for (;;) {
@@ -79,6 +105,9 @@ export async function runManagedAdapter(
           if (firstTokenAt === null) firstTokenAt = Date.now();
           text += ev.delta;
           onDelta?.(ev.delta);
+        } else if (ev.type === "response.output_item.done" && ev.item?.type === "function_call") {
+          if (firstTokenAt === null) firstTokenAt = Date.now();
+          toolCalls.push({ call_id: String(ev.item.call_id ?? ev.item.id), name: String(ev.item.name), arguments: String(ev.item.arguments ?? "{}") });
         } else if (ev.type === "response.completed" || ev.type === "response.incomplete") {
           inputTokens = ev.response?.usage?.input_tokens ?? 0;
           outputTokens = ev.response?.usage?.output_tokens ?? 0;
@@ -96,5 +125,6 @@ export async function runManagedAdapter(
     return { ok: false, status: 502, code: "PROVIDER_STREAM_INTERRUPTED", message: "The provider stream was interrupted.", retryable: true };
   }
   if (failure) return failure;
-  return { ok: true, text, inputTokens, outputTokens, finishReason, firstTokenAt };
+  if (toolCalls.length && finishReason === "stop") finishReason = "tool_calls";
+  return { ok: true, text, inputTokens, outputTokens, finishReason, firstTokenAt, ...(toolCalls.length ? { toolCalls } : {}) };
 }
