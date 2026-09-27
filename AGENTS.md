@@ -32,3 +32,4 @@
 - Rate limits are per API key (`api_keys.rate_limit_per_minute`, fixed 1-minute window via service-role `consume_rate_limit`) — keeps limits enforced in the database, not in worker memory.
 - Cancellation is a status write (`/v1/ai/tasks/{id}/cancel`); the running request polls task status and aborts — workers share no memory.
 - BYOK execution (OpenAI/Anthropic/Google) lives in `src/lib/runtime/byok-adapters.server.ts`; secrets are read only via service-role `get_provider_secret`, and provider health/model availability are written only by the ADMIN-gated `checkProviderHealth` server function (lists models, spends no tokens).
+- Runtime pages read telemetry through the browser client (`src/lib/runtime-queries.ts`) so RLS scopes rows; aggregates are computed client-side over recent runs. The playground calls the public runtime API with a pasted key held in memory only.
