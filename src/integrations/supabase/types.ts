@@ -14,6 +14,146 @@ export type Database = {
   }
   public: {
     Tables: {
+      acceptance_decisions: {
+        Row: {
+          candidate_id: string
+          created_at: string
+          decided_by: string | null
+          experiment_id: string
+          gates: Json
+          id: string
+          kind: string
+          note: string | null
+          organization_id: string
+          policy: Json
+          scores: Json
+          verdict: string
+          version_id: string | null
+        }
+        Insert: {
+          candidate_id: string
+          created_at?: string
+          decided_by?: string | null
+          experiment_id: string
+          gates?: Json
+          id?: string
+          kind: string
+          note?: string | null
+          organization_id: string
+          policy?: Json
+          scores?: Json
+          verdict: string
+          version_id?: string | null
+        }
+        Update: {
+          candidate_id?: string
+          created_at?: string
+          decided_by?: string | null
+          experiment_id?: string
+          gates?: Json
+          id?: string
+          kind?: string
+          note?: string | null
+          organization_id?: string
+          policy?: Json
+          scores?: Json
+          verdict?: string
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acceptance_decisions_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "improvement_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acceptance_decisions_experiment_id_fkey"
+            columns: ["experiment_id"]
+            isOneToOne: false
+            referencedRelation: "replay_experiments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acceptance_decisions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acceptance_decisions_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acceptance_policies: {
+        Row: {
+          agent_id: string
+          max_cost_increase_pct: number
+          max_extra_failures: number
+          max_latency_increase_pct: number
+          max_length_change_pct: number
+          min_agreement: number
+          min_runs: number
+          organization_id: string
+          require_human_approval: boolean
+          require_improvement: boolean
+          require_json_if_baseline_json: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          agent_id: string
+          max_cost_increase_pct?: number
+          max_extra_failures?: number
+          max_latency_increase_pct?: number
+          max_length_change_pct?: number
+          min_agreement?: number
+          min_runs?: number
+          organization_id: string
+          require_human_approval?: boolean
+          require_improvement?: boolean
+          require_json_if_baseline_json?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          agent_id?: string
+          max_cost_increase_pct?: number
+          max_extra_failures?: number
+          max_latency_increase_pct?: number
+          max_length_change_pct?: number
+          min_agreement?: number
+          min_runs?: number
+          organization_id?: string
+          require_human_approval?: boolean
+          require_improvement?: boolean
+          require_json_if_baseline_json?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acceptance_policies_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acceptance_policies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_contracts: {
         Row: {
           agent_id: string
