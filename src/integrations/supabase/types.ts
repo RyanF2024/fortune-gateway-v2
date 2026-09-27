@@ -410,6 +410,7 @@ export type Database = {
           last_used_at: string | null
           name: string
           organization_id: string
+          rate_limit_per_minute: number
           revoked_at: string | null
           revoked_by: string | null
           status: Database["public"]["Enums"]["api_key_status"]
@@ -426,6 +427,7 @@ export type Database = {
           last_used_at?: string | null
           name: string
           organization_id: string
+          rate_limit_per_minute?: number
           revoked_at?: string | null
           revoked_by?: string | null
           status?: Database["public"]["Enums"]["api_key_status"]
@@ -442,6 +444,7 @@ export type Database = {
           last_used_at?: string | null
           name?: string
           organization_id?: string
+          rate_limit_per_minute?: number
           revoked_at?: string | null
           revoked_by?: string | null
           status?: Database["public"]["Enums"]["api_key_status"]
@@ -459,6 +462,32 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_rate_limits: {
+        Row: {
+          api_key_id: string
+          request_count: number
+          window_start: string
+        }
+        Insert: {
+          api_key_id: string
+          request_count?: number
+          window_start: string
+        }
+        Update: {
+          api_key_id?: string
+          request_count?: number
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_rate_limits_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
             referencedColumns: ["id"]
           },
         ]
@@ -1736,6 +1765,15 @@ export type Database = {
         Returns: undefined
       }
       claim_first_admin: { Args: never; Returns: boolean }
+      consume_rate_limit: {
+        Args: { _key: string }
+        Returns: {
+          allowed: boolean
+          limit_per_minute: number
+          remaining: number
+          reset_at: string
+        }[]
+      }
       create_api_key: {
         Args: {
           _application?: string
