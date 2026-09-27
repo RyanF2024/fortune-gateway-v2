@@ -20,3 +20,4 @@
 - Registry tables (applications, agents, agent_contracts, providers, models, gateways, deployments) use membership RLS: read = member, write = DEVELOPER+ (deployments OPERATOR+), with same-org checks on every foreign key; changes audited by `audit_row` trigger.
 - New tables use `organization_id`; legacy providers/gateways/deployments keep `organisation_id` (not renamed to avoid breaking changes).
 - API keys are generated and SHA-256 hashed inside the `create_api_key` RPC; only the prefix is stored readable and `key_hash` has no client column grant — the raw key exists only in the one-time creation response.
+- Billing tables (`billing_*`) are client read-only (catalogue public, org rows for members); all writes are service-role only so future Stripe webhooks are the single writer. Plan suggestion is deterministic (`suggestPlan` in src/lib/plans.ts).

@@ -51,6 +51,7 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     items: [
       { label: "Team & roles", to: "/app/team" },
       { label: "Audit log", to: "/app/audit" },
+      { label: "Billing", to: "/app/billing" },
       { label: "Profile", to: "/app/profile" },
     ],
   },
