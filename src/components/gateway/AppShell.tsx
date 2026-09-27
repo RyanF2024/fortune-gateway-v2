@@ -14,6 +14,15 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     ],
   },
   {
+    group: "registry",
+    items: [
+      { label: "Applications", to: "/app/applications" },
+      { label: "Agents", to: "/app/agents" },
+      { label: "Providers", to: "/app/providers" },
+      { label: "Models", to: "/app/models" },
+    ],
+  },
+  {
     group: "runtime",
     items: [{ label: "Runtime", to: "/app/runtime" }],
   },
