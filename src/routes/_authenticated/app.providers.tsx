@@ -137,11 +137,9 @@ function ProvidersPage() {
                   <dt className="text-muted-foreground">health</dt>
                   <dd><StatusCapsule tone={healthTone(p.health_status)}>{p.health_status}</StatusCapsule></dd>
                   {p.health_checked_at && (<><dt className="text-muted-foreground">last check</dt><dd>{new Date(p.health_checked_at).toLocaleString()}{p.health_latency_ms != null ? ` · ${p.health_latency_ms}ms` : ""}</dd></>)}
-                </dl>
-                {(checkMsg[p.id] || p.health_error) && <p className="mt-2 font-mono text-[10px] text-muted-foreground">{checkMsg[p.id] ?? p.health_error}</p>}
-                <dl className="hidden">
                   <dt className="text-muted-foreground">models</dt><dd>{(p.models as unknown as { count: number }[])?.[0]?.count ?? 0}</dd>
                 </dl>
+                {(checkMsg[p.id] || p.health_error) && <p className="mt-2 font-mono text-[10px] text-muted-foreground">{checkMsg[p.id] ?? p.health_error}</p>}
                 {canEdit && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {isAdmin && (
