@@ -166,10 +166,13 @@ export async function runRequest(
   if (tier?.model_identifier && (!parsed.model || parsed.model === "auto") && primary?.model_identifier !== tier.model_identifier) {
     let tm = (models ?? []).find((m) => m.model_identifier === tier.model_identifier && m.provider_id === managedRow.provider_id);
     if (!tm) {
+      const inRate = Number(tier.input_cost_per_1m ?? 0);
+      const outRate = Number(tier.output_cost_per_1m ?? 0);
       const { data: ins } = await db.from("models").insert({
         organization_id: org, provider_id: managedRow.provider_id, name: `${tier.model_identifier} (${tier.code} tier)`,
         model_identifier: tier.model_identifier, capabilities: Array.from(new Set(["text", ...(tier.required_capabilities ?? [])])),
-        metadata: { managed: true, tier: tier.code, pricing: "unset" },
+        input_cost_per_unit: inRate, output_cost_per_unit: outRate,
+        metadata: { managed: true, tier: tier.code, pricing: inRate || outRate ? "tier_default" : "unset" },
       }).select("id, name, model_identifier, status, provider_id, input_cost_per_unit, output_cost_per_unit, capabilities").single();
       if (ins) { tm = ins as ModelRow; models?.push(tm); }
     }
