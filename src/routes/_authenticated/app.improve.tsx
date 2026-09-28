@@ -71,6 +71,7 @@ function Improve() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-4 font-mono text-[11px]">
               <Link to="/app/control-room" className="text-runtime hover:underline">Control room →</Link>
+              <Link to="/app/assure/control" className="text-runtime hover:underline">Assurance control room →</Link>
               <Link to="/app/lineage" className="text-runtime hover:underline">Family tree →</Link>
               <Link to="/app/improvement-results" className="text-runtime hover:underline">Results summary →</Link>
             </div>
