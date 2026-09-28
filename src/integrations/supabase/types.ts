@@ -1061,6 +1061,8 @@ export type Database = {
           finished_at: string | null
           id: string
           organization_id: string
+          protected_count: number
+          snapshot_hash: string | null
           spent_usd: number
           started_by: string
           status: string
@@ -1076,6 +1078,8 @@ export type Database = {
           finished_at?: string | null
           id?: string
           organization_id: string
+          protected_count?: number
+          snapshot_hash?: string | null
           spent_usd?: number
           started_by: string
           status?: string
@@ -1091,6 +1095,8 @@ export type Database = {
           finished_at?: string | null
           id?: string
           organization_id?: string
+          protected_count?: number
+          snapshot_hash?: string | null
           spent_usd?: number
           started_by?: string
           status?: string
@@ -1133,6 +1139,7 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          is_protected: boolean
           name: string
           organization_id: string
           status: string
@@ -1143,6 +1150,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          is_protected?: boolean
           name: string
           organization_id: string
           status?: string
@@ -1153,6 +1161,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          is_protected?: boolean
           name?: string
           organization_id?: string
           status?: string
@@ -3528,6 +3537,7 @@ export type Database = {
         Args: { _id: string; _state: string }
         Returns: undefined
       }
+      assure_test_is_protected: { Args: { _test: string }; Returns: boolean }
       assure_version_approved: { Args: { _version: string }; Returns: boolean }
       cancel_rollout: { Args: { _id: string }; Returns: undefined }
       choose_plan: { Args: { _org: string; _plan: string }; Returns: undefined }

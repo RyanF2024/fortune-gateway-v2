@@ -267,6 +267,13 @@
       "when": 1790577572619,
       "tag": "0037_assure_step3_dual_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790577765607,
+      "tag": "0038_assure_step4_protected_tests",
+      "breakpoints": true
     }
   ]
 }
