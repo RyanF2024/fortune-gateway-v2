@@ -24,12 +24,15 @@ import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppAssureRouteImport } from './routes/_authenticated/app.assure'
 import { Route as AuthenticatedAppAuditRouteImport } from './routes/_authenticated/app.audit'
 import { Route as AuthenticatedAppBillingRouteImport } from './routes/_authenticated/app.billing'
+import { Route as AuthenticatedAppControlRoomRouteImport } from './routes/_authenticated/app.control-room'
 import { Route as AuthenticatedAppDeployRouteImport } from './routes/_authenticated/app.deploy'
 import { Route as AuthenticatedAppDeveloperRouteImport } from './routes/_authenticated/app.developer'
 import { Route as AuthenticatedAppEconomicsRouteImport } from './routes/_authenticated/app.economics'
 import { Route as AuthenticatedAppFabricRouteImport } from './routes/_authenticated/app.fabric'
 import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authenticated/app.governance'
 import { Route as AuthenticatedAppImproveRouteImport } from './routes/_authenticated/app.improve'
+import { Route as AuthenticatedAppImprovementResultsRouteImport } from './routes/_authenticated/app.improvement-results'
+import { Route as AuthenticatedAppLineageRouteImport } from './routes/_authenticated/app.lineage'
 import { Route as AuthenticatedAppModelsRouteImport } from './routes/_authenticated/app.models'
 import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authenticated/app.profile'
 import { Route as AuthenticatedAppProvidersRouteImport } from './routes/_authenticated/app.providers'
@@ -135,6 +138,12 @@ const AuthenticatedAppBillingRoute = AuthenticatedAppBillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppControlRoomRoute =
+  AuthenticatedAppControlRoomRouteImport.update({
+    id: '/control-room',
+    path: '/control-room',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppDeployRoute = AuthenticatedAppDeployRouteImport.update({
   id: '/deploy',
   path: '/deploy',
@@ -166,6 +175,17 @@ const AuthenticatedAppGovernanceRoute =
 const AuthenticatedAppImproveRoute = AuthenticatedAppImproveRouteImport.update({
   id: '/improve',
   path: '/improve',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppImprovementResultsRoute =
+  AuthenticatedAppImprovementResultsRouteImport.update({
+    id: '/improvement-results',
+    path: '/improvement-results',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppLineageRoute = AuthenticatedAppLineageRouteImport.update({
+  id: '/lineage',
+  path: '/lineage',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppModelsRoute = AuthenticatedAppModelsRouteImport.update({
@@ -351,12 +371,15 @@ export interface FileRoutesByFullPath {
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/audit': typeof AuthenticatedAppAuditRoute
   '/app/billing': typeof AuthenticatedAppBillingRoute
+  '/app/control-room': typeof AuthenticatedAppControlRoomRoute
   '/app/deploy': typeof AuthenticatedAppDeployRoute
   '/app/developer': typeof AuthenticatedAppDeveloperRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
+  '/app/improvement-results': typeof AuthenticatedAppImprovementResultsRoute
+  '/app/lineage': typeof AuthenticatedAppLineageRoute
   '/app/models': typeof AuthenticatedAppModelsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/providers': typeof AuthenticatedAppProvidersRoute
@@ -401,12 +424,15 @@ export interface FileRoutesByTo {
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/audit': typeof AuthenticatedAppAuditRoute
   '/app/billing': typeof AuthenticatedAppBillingRoute
+  '/app/control-room': typeof AuthenticatedAppControlRoomRoute
   '/app/deploy': typeof AuthenticatedAppDeployRoute
   '/app/developer': typeof AuthenticatedAppDeveloperRoute
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
+  '/app/improvement-results': typeof AuthenticatedAppImprovementResultsRoute
+  '/app/lineage': typeof AuthenticatedAppLineageRoute
   '/app/models': typeof AuthenticatedAppModelsRoute
   '/app/profile': typeof AuthenticatedAppProfileRoute
   '/app/providers': typeof AuthenticatedAppProvidersRoute
@@ -455,12 +481,15 @@ export interface FileRoutesById {
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
   '/_authenticated/app/audit': typeof AuthenticatedAppAuditRoute
   '/_authenticated/app/billing': typeof AuthenticatedAppBillingRoute
+  '/_authenticated/app/control-room': typeof AuthenticatedAppControlRoomRoute
   '/_authenticated/app/deploy': typeof AuthenticatedAppDeployRoute
   '/_authenticated/app/developer': typeof AuthenticatedAppDeveloperRoute
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/_authenticated/app/fabric': typeof AuthenticatedAppFabricRoute
   '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
   '/_authenticated/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
+  '/_authenticated/app/improvement-results': typeof AuthenticatedAppImprovementResultsRoute
+  '/_authenticated/app/lineage': typeof AuthenticatedAppLineageRoute
   '/_authenticated/app/models': typeof AuthenticatedAppModelsRoute
   '/_authenticated/app/profile': typeof AuthenticatedAppProfileRoute
   '/_authenticated/app/providers': typeof AuthenticatedAppProvidersRoute
@@ -509,12 +538,15 @@ export interface FileRouteTypes {
     | '/app/assure'
     | '/app/audit'
     | '/app/billing'
+    | '/app/control-room'
     | '/app/deploy'
     | '/app/developer'
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
     | '/app/improve'
+    | '/app/improvement-results'
+    | '/app/lineage'
     | '/app/models'
     | '/app/profile'
     | '/app/providers'
@@ -559,12 +591,15 @@ export interface FileRouteTypes {
     | '/app/assure'
     | '/app/audit'
     | '/app/billing'
+    | '/app/control-room'
     | '/app/deploy'
     | '/app/developer'
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
     | '/app/improve'
+    | '/app/improvement-results'
+    | '/app/lineage'
     | '/app/models'
     | '/app/profile'
     | '/app/providers'
@@ -612,12 +647,15 @@ export interface FileRouteTypes {
     | '/_authenticated/app/assure'
     | '/_authenticated/app/audit'
     | '/_authenticated/app/billing'
+    | '/_authenticated/app/control-room'
     | '/_authenticated/app/deploy'
     | '/_authenticated/app/developer'
     | '/_authenticated/app/economics'
     | '/_authenticated/app/fabric'
     | '/_authenticated/app/governance'
     | '/_authenticated/app/improve'
+    | '/_authenticated/app/improvement-results'
+    | '/_authenticated/app/lineage'
     | '/_authenticated/app/models'
     | '/_authenticated/app/profile'
     | '/_authenticated/app/providers'
@@ -776,6 +814,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppBillingRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/control-room': {
+      id: '/_authenticated/app/control-room'
+      path: '/control-room'
+      fullPath: '/app/control-room'
+      preLoaderRoute: typeof AuthenticatedAppControlRoomRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/deploy': {
       id: '/_authenticated/app/deploy'
       path: '/deploy'
@@ -816,6 +861,20 @@ declare module '@tanstack/react-router' {
       path: '/improve'
       fullPath: '/app/improve'
       preLoaderRoute: typeof AuthenticatedAppImproveRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/improvement-results': {
+      id: '/_authenticated/app/improvement-results'
+      path: '/improvement-results'
+      fullPath: '/app/improvement-results'
+      preLoaderRoute: typeof AuthenticatedAppImprovementResultsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/lineage': {
+      id: '/_authenticated/app/lineage'
+      path: '/lineage'
+      fullPath: '/app/lineage'
+      preLoaderRoute: typeof AuthenticatedAppLineageRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/models': {
@@ -1072,12 +1131,15 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
   AuthenticatedAppAuditRoute: typeof AuthenticatedAppAuditRoute
   AuthenticatedAppBillingRoute: typeof AuthenticatedAppBillingRoute
+  AuthenticatedAppControlRoomRoute: typeof AuthenticatedAppControlRoomRoute
   AuthenticatedAppDeployRoute: typeof AuthenticatedAppDeployRoute
   AuthenticatedAppDeveloperRoute: typeof AuthenticatedAppDeveloperRoute
   AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
   AuthenticatedAppFabricRoute: typeof AuthenticatedAppFabricRoute
   AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
   AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRouteWithChildren
+  AuthenticatedAppImprovementResultsRoute: typeof AuthenticatedAppImprovementResultsRoute
+  AuthenticatedAppLineageRoute: typeof AuthenticatedAppLineageRoute
   AuthenticatedAppModelsRoute: typeof AuthenticatedAppModelsRoute
   AuthenticatedAppProfileRoute: typeof AuthenticatedAppProfileRoute
   AuthenticatedAppProvidersRoute: typeof AuthenticatedAppProvidersRoute
@@ -1102,12 +1164,16 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAssureRoute: AuthenticatedAppAssureRoute,
   AuthenticatedAppAuditRoute: AuthenticatedAppAuditRoute,
   AuthenticatedAppBillingRoute: AuthenticatedAppBillingRoute,
+  AuthenticatedAppControlRoomRoute: AuthenticatedAppControlRoomRoute,
   AuthenticatedAppDeployRoute: AuthenticatedAppDeployRoute,
   AuthenticatedAppDeveloperRoute: AuthenticatedAppDeveloperRoute,
   AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
   AuthenticatedAppFabricRoute: AuthenticatedAppFabricRoute,
   AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
   AuthenticatedAppImproveRoute: AuthenticatedAppImproveRouteWithChildren,
+  AuthenticatedAppImprovementResultsRoute:
+    AuthenticatedAppImprovementResultsRoute,
+  AuthenticatedAppLineageRoute: AuthenticatedAppLineageRoute,
   AuthenticatedAppModelsRoute: AuthenticatedAppModelsRoute,
   AuthenticatedAppProfileRoute: AuthenticatedAppProfileRoute,
   AuthenticatedAppProvidersRoute: AuthenticatedAppProvidersRoute,

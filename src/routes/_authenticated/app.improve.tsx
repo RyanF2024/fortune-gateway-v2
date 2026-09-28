@@ -68,7 +68,14 @@ function Improve() {
     <AppShell live title="Why did it change?" subtitle="Every live agent version, traced back to the version before it and the reason it changed.">
       {!orgId ? <NoOrg loading={loading} /> : !d ? <p className="text-sm text-muted-foreground">Loading…</p> : (
         <>
-          <div className="mb-4 flex justify-end"><OrgPicker orgs={orgs} orgId={orgId} setOrgId={setOrgId} role={role} /></div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex gap-4 font-mono text-[11px]">
+              <Link to="/app/control-room" className="text-runtime hover:underline">Control room →</Link>
+              <Link to="/app/lineage" className="text-runtime hover:underline">Family tree →</Link>
+              <Link to="/app/improvement-results" className="text-runtime hover:underline">Results summary →</Link>
+            </div>
+            <OrgPicker orgs={orgs} orgId={orgId} setOrgId={setOrgId} role={role} />
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric label="agent versions" value={String(d.versions.length)} note={`${recent30.length} in last 30d`} tone="improve" />
             <Metric label="live versions" value={String(live.size)} note={`of ${d.agents.length} agents`} tone="verified" />

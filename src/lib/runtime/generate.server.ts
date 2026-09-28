@@ -2,6 +2,7 @@
 // No AI decides routing; every step (retries and fallback included) is deterministic and recorded.
 import { z } from "zod";
 import { runManagedAdapter, type AdapterResult, type GatewayMessage } from "./gateway-adapter.server";
+import { startShadow, type ShadowLive } from "./shadow.server";
 import { isByokType, runByokAdapter } from "./byok-adapters.server";
 import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse } from "./common.server";
 import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
@@ -358,6 +359,7 @@ export async function runRequest(
   // Execute: per model, up to 1 + maxRetries attempts on retryable failures; then the next fallback model.
   let attempt = 0;
   let lastFailure: { status: number; code: string; message: string } | null = null;
+  let shadowP: Promise<((live: ShadowLive) => Promise<void>) | null> | undefined;
   for (let mi = 0; mi < plan.length; mi++) {
     const model = plan[mi]!;
     const provider = provById.get(model.provider_id)!;
@@ -398,6 +400,11 @@ export async function runRequest(
       let sentDelta = false;
       const deltaFn = (t: string) => { sentDelta = true; onDelta?.(t); };
       let result: AdapterResult;
+      if (shadowP === undefined) {
+        shadowP = agent && !toolDefs.length && rollout?.arm !== "canary"
+          ? startShadow(db, { org, agentId: agent.id, traceId, input: parsed.input as GatewayMessage[], liveModel: model.model_identifier })
+          : Promise.resolve(null);
+      }
       if (provider.slug === "lovable-ai") {
         result = await runManagedAdapter(model.model_identifier, modelInput, ctrl.signal, deltaFn,
           toolDefs.length ? { defs: toolDefs, choice: parsed.tool_choice ?? "auto" } : undefined, reasoningEffort);
@@ -456,6 +463,8 @@ export async function runRequest(
           await db.from("execution_events").insert({ organization_id: org, task_id: taskId, event_type: "CACHE_STORED", sequence_number: ++seq, payload: { ttl_seconds: cacheCfg.ttl }, trace_id: traceId });
         }
         await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: total, costUsd: cost, byok: provider.slug !== "lovable-ai" });
+        const finishShadow = shadowP ? await shadowP : null;
+        if (finishShadow) await finishShadow({ taskId, liveOutput: result.text, liveCost: cost, liveLatency: latency });
         return {
           kind: "done", status: 200, traceId,
           body: {
