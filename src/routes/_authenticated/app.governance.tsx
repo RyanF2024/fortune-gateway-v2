@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
+import { auditQuery } from "@/lib/org-queries";
+import { useCurrentOrg } from "@/lib/registry";
 
 export const Route = createFileRoute("/_authenticated/app/governance")({
   staticData: { sitemap: false },
@@ -17,12 +20,10 @@ export const Route = createFileRoute("/_authenticated/app/governance")({
   component: Governance,
 });
 
-const audit = [
-  { ts: "12:04:19Z", actor: "user:ryan", action: "version.promote", target: "desk-triage v27", result: "allowed" },
-  { ts: "11:58:02Z", actor: "acceptance-engine", action: "candidate.accept", target: "candidate #184", result: "allowed" },
-  { ts: "11:41:55Z", actor: "agent:atlas-research", action: "tool.invoke", target: "payments.refund", result: "blocked" },
-  { ts: "09:12:07Z", actor: "system", action: "assurance.run", target: "412 threat cases", result: "allowed" },
-];
+const auditLiveQuery = (orgId: string) => ({
+  ...auditQuery(orgId),
+  refetchInterval: 15_000,
+});
 
 const autonomy = [
   ["L0", "observe only", "no action taken without a human"],
@@ -34,8 +35,11 @@ const autonomy = [
 ];
 
 function Governance() {
+  const { orgId } = useCurrentOrg();
+  const events = useQuery(auditLiveQuery(orgId ?? "all"));
+
   return (
-    <AppShell title="Governance" subtitle="Tenancy, autonomy, protected surfaces and audit integrity.">
+    <AppShell live title="Governance" subtitle="Tenancy, autonomy, protected surfaces and audit integrity.">
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel title="Organization">
           <dl className="space-y-2">
@@ -60,16 +64,23 @@ function Governance() {
       </div>
 
       <Panel title="Audit trail" className="mt-6" bodyClassName="p-0">
-        <DataTable
-          columns={["timestamp", "actor", "action", "target", "result"]}
-          rows={audit.map((a) => [
-            a.ts,
-            a.actor,
-            a.action,
-            a.target,
-            <StatusCapsule tone={a.result === "blocked" ? "blocked" : "verified"}>{a.result}</StatusCapsule>,
-          ])}
-        />
+        {events.isLoading ? (
+          <p className="mono-label p-4">loading…</p>
+        ) : events.error ? (
+          <p className="p-4 text-sm text-blocked">{events.error.message}</p>
+        ) : !events.data?.length ? (
+          <p className="p-4 text-sm text-muted-foreground">No audit events yet. Changes to members, roles and registry rows will appear here.</p>
+        ) : (
+          <DataTable
+            columns={["timestamp", "actor", "action", "target"]}
+            rows={events.data.map((e) => [
+              new Date(e.created_at).toLocaleString(),
+              `${e.actor_type}${e.actor_user_id ? ` · ${e.actor_user_id.slice(0, 8)}` : ""}`,
+              <StatusCapsule tone={e.action.includes("removed") || e.action.includes("revoked") ? "blocked" : e.action.includes("changed") ? "attention" : "verified"}>{e.action}</StatusCapsule>,
+              `${e.entity_type}${e.entity_id ? ` · ${e.entity_id.slice(0, 8)}` : ""}`,
+            ])}
+          />
+        )}
       </Panel>
 
       <Panel title="Protected surfaces" className="mt-6">
