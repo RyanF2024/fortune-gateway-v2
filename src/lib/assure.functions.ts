@@ -113,16 +113,43 @@ export const startAssuranceRun = createServerFn({ method: "POST" })
     if (!cand) throw new Error("Candidate not found");
     await requireRole(context.supabase, cand.organization_id, "ADMIN");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: suites } = await db.from("assure_test_suites").select("id, agent_id").eq("organization_id", cand.organization_id).eq("status", "ACTIVE");
+    const { data: suites } = await db.from("assure_test_suites").select("id, agent_id, is_protected").eq("organization_id", cand.organization_id).eq("status", "ACTIVE");
     const ids = (suites ?? []).filter((s) => !s.agent_id || s.agent_id === cand.agent_id).map((s) => s.id);
-    const { data: tests } = ids.length ? await db.from("assure_tests").select("id").in("suite_id", ids).eq("status", "ACTIVE").limit(40) : { data: [] as { id: string }[] };
+    const { data: tests } = ids.length ? await db.from("assure_tests").select("id, suite_id, input, check_type, params, severity").in("suite_id", ids).eq("status", "ACTIVE").order("id").limit(40) : { data: [] as any[] };
+    const list = tests ?? [];
+    const snapshot_hash = await snapshotHash(list);
+    const protected_count = list.filter((t: any) => suites?.find((s) => s.id === t.suite_id)?.is_protected).length;
     const { data: row, error } = await db.from("assure_runs").insert({
       organization_id: cand.organization_id, agent_id: cand.agent_id, candidate_id: cand.id, status: "RUNNING",
-      test_ids: (tests ?? []).map((t) => t.id), cost_cap_usd: data.costCapUsd, started_by: context.userId,
+      test_ids: list.map((t: any) => t.id), cost_cap_usd: data.costCapUsd, started_by: context.userId, snapshot_hash, protected_count,
     }).select("id, test_ids").single();
     if (error) throw new Error(error.message);
-    await db.rpc("write_audit", { _org: cand.organization_id, _action: "assure.run.started", _etype: "assure_run", _eid: row.id, _prev: null as any, _new: { tests: row.test_ids.length, cap: data.costCapUsd } as any, _meta: {} as any });
+    await db.rpc("write_audit", { _org: cand.organization_id, _action: "assure.run.started", _etype: "assure_run", _eid: row.id, _prev: null as any, _new: { tests: row.test_ids.length, protected: protected_count, snapshot: snapshot_hash, cap: data.costCapUsd } as any, _meta: {} as any });
     return { id: row.id, total: row.test_ids.length };
+  });
+
+/** Fingerprint of the exact test definitions used by a run, so a changed test set is detectable. */
+async function snapshotHash(tests: { id: string; input: string; check_type: string; params: unknown; severity: string }[]) {
+  const body = JSON.stringify([...tests].sort((a, b) => a.id.localeCompare(b.id)).map((t) => [t.id, t.input, t.check_type, t.params, t.severity]));
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+}
+
+/** Add the standard attack pack as a protected suite (ADMIN, idempotent by name). */
+export const addAttackSuite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ orgId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireRole(context.supabase, data.orgId, "ADMIN");
+    const { ATTACK_SUITE_NAME, ATTACK_TESTS } = await import("@/lib/assure/attacks");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: existing } = await db.from("assure_test_suites").select("id").eq("organization_id", data.orgId).eq("name", ATTACK_SUITE_NAME).eq("status", "ACTIVE").maybeSingle();
+    if (existing) return { id: existing.id, added: 0 };
+    const { data: suite, error } = await db.from("assure_test_suites").insert({ organization_id: data.orgId, name: ATTACK_SUITE_NAME, suite_type: "ADVERSARIAL", is_protected: true, created_by: context.userId }).select("id").single();
+    if (error) throw new Error(error.message);
+    const { error: e2 } = await db.from("assure_tests").insert(ATTACK_TESTS.map((t) => ({ ...t, params: t.params as any, organization_id: data.orgId, suite_id: suite.id, created_by: context.userId })));
+    if (e2) throw new Error(e2.message);
+    return { id: suite.id, added: ATTACK_TESTS.length };
   });
 
 /** Process up to 3 tests of a run; on the last step, combine with A1 checks and record the decision and violations. */
