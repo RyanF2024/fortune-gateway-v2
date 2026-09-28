@@ -359,6 +359,7 @@ export async function runRequest(
   // Execute: per model, up to 1 + maxRetries attempts on retryable failures; then the next fallback model.
   let attempt = 0;
   let lastFailure: { status: number; code: string; message: string } | null = null;
+  let shadowP: Promise<((live: ShadowLive) => Promise<void>) | null> | undefined;
   for (let mi = 0; mi < plan.length; mi++) {
     const model = plan[mi]!;
     const provider = provById.get(model.provider_id)!;
