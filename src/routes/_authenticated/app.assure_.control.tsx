@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { buildIncidents, type Incident } from "@/lib/assure/control";
+import { atLeast } from "@/lib/org-queries";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
@@ -34,7 +37,7 @@ function Control() {
     queryKey: ["assure-control", orgId], enabled: !!orgId, refetchInterval: 15000,
     queryFn: async () => {
       const since = new Date(Date.now() - 7 * 864e5).toISOString();
-      const [a, c, d, r, s, v, al] = await Promise.all([
+      const [a, c, d, r, s, v, al, res] = await Promise.all([
         supabase.from("agents").select("id, name, active_version_id").eq("organization_id", orgId!).order("name"),
         supabase.from("improvement_candidates").select("id, agent_id, title, status, created_at").eq("organization_id", orgId!).neq("status", "SAVED_AS_VERSION").order("created_at", { ascending: false }).limit(200),
         supabase.from("assure_decisions").select("id, agent_id, candidate_id, version_id, verdict, kind, risk, created_at").eq("organization_id", orgId!).order("created_at", { ascending: false }).limit(300),
@@ -42,8 +45,9 @@ function Control() {
         supabase.from("shadow_tests").select("id, agent_id, status, runs_done, max_runs").eq("organization_id", orgId!).eq("status", "ACTIVE"),
         supabase.from("assure_violations").select("id, agent_id, candidate_id, run_id, severity, source, message, created_at").eq("organization_id", orgId!).gte("created_at", since).order("created_at", { ascending: false }).limit(50),
         supabase.from("runtime_alerts").select("id, rule, severity, status, message, last_seen").eq("organization_id", orgId!).neq("status", "RESOLVED").order("last_seen", { ascending: false }).limit(30),
+        supabase.from("assure_incident_resolutions").select("source_type, source_id").eq("organization_id", orgId!).gte("created_at", since),
       ]);
-      return { agents: a.data ?? [], cands: c.data ?? [], decs: d.data ?? [], rolls: r.data ?? [], shadows: s.data ?? [], viol: v.data ?? [], alerts: al.data ?? [] };
+      return { agents: a.data ?? [], cands: c.data ?? [], decs: d.data ?? [], rolls: r.data ?? [], shadows: s.data ?? [], viol: v.data ?? [], alerts: al.data ?? [], resolved: res.data ?? [] };
     },
   });
   const d = q.data;
@@ -52,11 +56,18 @@ function Control() {
   const awaiting = pending.filter((c) => latestFor(c.id)?.verdict === "MANUAL_REVIEW").length;
   const activeRolls = d?.rolls.filter((r) => r.status === "ACTIVE") ?? [];
   const rolledBack = d?.rolls.filter((r) => r.status === "ROLLED_BACK" && +new Date(r.created_at) > Date.now() - 7 * 864e5).length ?? 0;
-  const incidents = [
-    ...(d?.viol.filter((v) => v.severity === "CRITICAL" || v.severity === "HIGH").map((v) => ({ id: v.id, when: v.created_at, sev: v.severity, what: v.message, src: `assurance · ${v.source.toLowerCase()}`, agent: v.agent_id, run: v.run_id })) ?? []),
-    ...(d?.alerts.map((x) => ({ id: x.id, when: x.last_seen, sev: String(x.severity).toUpperCase(), what: x.message, src: `live · ${x.rule.toLowerCase()}`, agent: null as string | null, run: null as string | null })) ?? []),
-    ...(d?.rolls.filter((r) => r.status === "ROLLED_BACK" && +new Date(r.created_at) > Date.now() - 7 * 864e5).map((r) => ({ id: r.id, when: r.created_at, sev: "HIGH", what: `Rollout rolled back automatically${r.reason ? `: ${r.reason}` : ""}`, src: "live · rollout", agent: r.agent_id, run: null })) ?? []),
-  ].sort((a, b) => +new Date(b.when) - +new Date(a.when));
+  const incidents: Incident[] = d ? buildIncidents(d) : [];
+  const qc = useQueryClient();
+  const canResolve = atLeast(role, "OPERATOR");
+  const resolve = async (i: Incident) => {
+    const note = window.prompt("What fixed it? (optional)") ?? null;
+    if (note === null) return;
+    const { error } = i.kind === "ALERT"
+      ? await supabase.rpc("set_alert_status", { _id: i.id, _status: "RESOLVED" })
+      : await supabase.from("assure_incident_resolutions").insert({ organization_id: orgId!, source_type: i.kind, source_id: i.id, note: note.slice(0, 1000), resolved_by: (await supabase.auth.getUser()).data.user!.id });
+    if (error) { toast.error(error.message); return; }
+    toast.success("Marked as resolved"); qc.invalidateQueries({ queryKey: ["assure-control", orgId] });
+  };
   const name = (id: string | null) => d?.agents.find((a) => a.id === id)?.name ?? "—";
 
   return (
@@ -110,8 +121,8 @@ function Control() {
 
           <Panel title="Incidents · last 7 days" className="mt-6" bodyClassName="p-0">
             {incidents.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No incidents. Serious assurance problems, automatic rollbacks and live alerts show up here.</p> : (
-              <DataTable columns={["when", "severity", "source", "agent", "what happened"]}
-                rows={incidents.slice(0, 30).map((i) => [ago(i.when), <StatusCapsule tone={sevTone(i.sev)}>{i.sev.toLowerCase()}</StatusCapsule>, i.src, name(i.agent), i.what])} />
+              <DataTable columns={["when", "severity", "source", "agent", "what happened", ""]}
+                rows={incidents.slice(0, 30).map((i) => [ago(i.when), <StatusCapsule tone={sevTone(i.severity)}>{i.severity.toLowerCase()}</StatusCapsule>, i.source, name(i.agent_id), i.message, canResolve ? <button className="text-runtime hover:underline" onClick={() => resolve(i)}>mark resolved</button> : ""])} />
             )}
           </Panel>
         </>
