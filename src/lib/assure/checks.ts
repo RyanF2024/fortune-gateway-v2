@@ -64,7 +64,7 @@ export function assureCandidate(input: { base: VersionShape; proposal: Record<st
     model_identifier: (proposal["model_identifier"] as string | null | undefined) ?? null,
     reasoning_effort: (proposal["reasoning_effort"] as string | null | undefined) ?? null,
     cache_enabled: Boolean(proposal["cache_enabled"]),
-    tool_slugs: Array.isArray(proposal["tool_slugs"]) ? (proposal["tool_slugs"] as string[]) : base.tool_slugs,
+    tool_slugs: Array.isArray(proposal["tool_slugs"]) ? (proposal["tool_slugs"] as string[]) : (base.tool_slugs ?? []),
   };
   const c = (check: string, group: AssureCheck["group"], ok: boolean, detail: string, hard = true): AssureCheck => ({ check, group, result: ok ? "PASS" : hard ? "FAIL" : "WARN", hard, detail });
   const checks: AssureCheck[] = [
