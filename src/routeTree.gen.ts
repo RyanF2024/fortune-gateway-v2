@@ -20,6 +20,7 @@ import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/ap
 import { Route as AuthenticatedPortalRouteImport } from './routes/_authenticated/portal'
 import { Route as ApiTroubleshootRouteImport } from './routes/api/troubleshoot'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppAcceptRouteImport } from './routes/_authenticated/app.accept'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/app.admin'
 import { Route as AuthenticatedAppAssureRouteImport } from './routes/_authenticated/app.assure'
 import { Route as AuthenticatedAppAuditRouteImport } from './routes/_authenticated/app.audit'
@@ -119,6 +120,11 @@ const ApiTroubleshootRoute = ApiTroubleshootRouteImport.update({
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppAcceptRoute = AuthenticatedAppAcceptRouteImport.update({
+  id: '/accept',
+  path: '/accept',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppAdminRoute = AuthenticatedAppAdminRouteImport.update({
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/portal': typeof AuthenticatedPortalRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
+  '/app/accept': typeof AuthenticatedAppAcceptRoute
   '/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/audit': typeof AuthenticatedAppAuditRoute
@@ -445,6 +452,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/portal': typeof AuthenticatedPortalRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
+  '/app/accept': typeof AuthenticatedAppAcceptRoute
   '/app/assure': typeof AuthenticatedAppAssureRoute
   '/app/audit': typeof AuthenticatedAppAuditRoute
   '/app/billing': typeof AuthenticatedAppBillingRoute
@@ -504,6 +512,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/portal': typeof AuthenticatedPortalRoute
   '/api/troubleshoot': typeof ApiTroubleshootRoute
+  '/_authenticated/app/accept': typeof AuthenticatedAppAcceptRoute
   '/_authenticated/app/admin': typeof AuthenticatedAppAdminRouteWithChildren
   '/_authenticated/app/assure': typeof AuthenticatedAppAssureRoute
   '/_authenticated/app/audit': typeof AuthenticatedAppAuditRoute
@@ -564,6 +573,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/portal'
     | '/api/troubleshoot'
+    | '/app/accept'
     | '/app/admin'
     | '/app/assure'
     | '/app/audit'
@@ -621,6 +631,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/portal'
     | '/api/troubleshoot'
+    | '/app/accept'
     | '/app/assure'
     | '/app/audit'
     | '/app/billing'
@@ -679,6 +690,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/portal'
     | '/api/troubleshoot'
+    | '/_authenticated/app/accept'
     | '/_authenticated/app/admin'
     | '/_authenticated/app/assure'
     | '/_authenticated/app/audit'
@@ -824,6 +836,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/app/'
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/accept': {
+      id: '/_authenticated/app/accept'
+      path: '/accept'
+      fullPath: '/app/accept'
+      preLoaderRoute: typeof AuthenticatedAppAcceptRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/admin': {
@@ -1188,6 +1207,7 @@ const AuthenticatedAppImproveRouteWithChildren =
   )
 
 interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppAcceptRoute: typeof AuthenticatedAppAcceptRoute
   AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRouteWithChildren
   AuthenticatedAppAssureRoute: typeof AuthenticatedAppAssureRoute
   AuthenticatedAppAuditRoute: typeof AuthenticatedAppAuditRoute
@@ -1223,6 +1243,7 @@ interface AuthenticatedAppRouteChildren {
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppAcceptRoute: AuthenticatedAppAcceptRoute,
   AuthenticatedAppAdminRoute: AuthenticatedAppAdminRouteWithChildren,
   AuthenticatedAppAssureRoute: AuthenticatedAppAssureRoute,
   AuthenticatedAppAuditRoute: AuthenticatedAppAuditRoute,
