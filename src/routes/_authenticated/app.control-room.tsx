@@ -42,12 +42,12 @@ function ControlRoom() {
 
   const startShadow = async () => {
     const { error } = await (supabase as any).rpc("start_shadow_test", { _version: form.version, _sample_pct: form.pct, _max_runs: form.max });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Background test started"); refresh();
   };
   const stopShadow = async (id: string) => {
     const { error } = await (supabase as any).rpc("stop_shadow_test", { _id: id });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     refresh();
   };
 

@@ -14,4 +14,4 @@
 - [x] Phase 4 Improve step 3: candidates, screening, replay datasets/experiments
 - [x] Phase 4 Improve step 4: evaluators, acceptance policy/decisions
 - [x] Phase 4 Improve step 5: gradual rollout with automatic promote/rollback
-- [ ] Improve extras: shadow mode, lineage graph, control room KPIs (not requested yet)
+- [x] Improve extras: shadow runs wired, control room, family tree, results summary
