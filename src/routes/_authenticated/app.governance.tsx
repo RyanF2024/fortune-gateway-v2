@@ -35,8 +35,11 @@ const autonomy = [
 ];
 
 function Governance() {
+  const { orgId } = useCurrentOrg();
+  const events = useQuery(auditLiveQuery(orgId ?? "all"));
+
   return (
-    <AppShell title="Governance" subtitle="Tenancy, autonomy, protected surfaces and audit integrity.">
+    <AppShell live title="Governance" subtitle="Tenancy, autonomy, protected surfaces and audit integrity.">
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel title="Organization">
           <dl className="space-y-2">
