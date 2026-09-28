@@ -14,6 +14,67 @@ export type Database = {
   }
   public: {
     Tables: {
+      accept_approvals: {
+        Row: {
+          approver_id: string
+          approver_role: string
+          created_at: string
+          decision_id: string
+          id: string
+          manifest_hash: string | null
+          note: string
+          organization_id: string
+          request_id: string
+          vote: string
+        }
+        Insert: {
+          approver_id: string
+          approver_role: string
+          created_at?: string
+          decision_id: string
+          id?: string
+          manifest_hash?: string | null
+          note?: string
+          organization_id: string
+          request_id: string
+          vote: string
+        }
+        Update: {
+          approver_id?: string
+          approver_role?: string
+          created_at?: string
+          decision_id?: string
+          id?: string
+          manifest_hash?: string | null
+          note?: string
+          organization_id?: string
+          request_id?: string
+          vote?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accept_approvals_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "accept_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_approvals_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_approvals_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "accept_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accept_decisions: {
         Row: {
           artifact_hash: string | null
