@@ -42,25 +42,66 @@ export const runAssurance = createServerFn({ method: "POST" })
     return { id: row.id, verdict: r.verdict };
   });
 
-/** Human review of a MANUAL_REVIEW decision. ADMIN only, and never the candidate's author. BLOCK/REJECT can't be overridden. */
+/** Human review of a MANUAL_REVIEW decision (candidate or hand-made version). ADMIN only, never the author. BLOCK/REJECT can't be overridden. */
 export const reviewAssurance = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ candidateId: z.string().uuid(), approve: z.boolean(), reason: z.string().min(3).max(2000) }).parse(d))
+  .inputValidator((d) => z.object({ candidateId: z.string().uuid().optional(), versionId: z.string().uuid().optional(), approve: z.boolean(), reason: z.string().min(3).max(2000) })
+    .refine((x) => !!x.candidateId !== !!x.versionId, "Give a candidate or a version").parse(d))
   .handler(async ({ data, context }) => {
-    const { data: cand } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, created_by, origin").eq("id", data.candidateId).maybeSingle();
-    if (!cand) throw new Error("Candidate not found");
-    await requireRole(context.supabase, cand.organization_id, "ADMIN");
-    if (cand.created_by === context.userId && cand.origin !== "TEMPLATE") throw new Error("You proposed this change, so someone else must review it");
+    const target = data.candidateId
+      ? (await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, created_by, origin").eq("id", data.candidateId).maybeSingle()).data
+      : (await context.supabase.from("agent_versions").select("id, organization_id, agent_id, created_by, source").eq("id", data.versionId!).maybeSingle()).data;
+    if (!target) throw new Error("Not found");
+    await requireRole(context.supabase, target.organization_id, "ADMIN");
+    const origin = "origin" in target ? target.origin : "HUMAN";
+    if (target.created_by === context.userId && origin !== "TEMPLATE") throw new Error("You proposed this change, so someone else must review it");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: last } = await db.from("assure_decisions").select("verdict, risk, checks, authority_diff").eq("candidate_id", cand.id).eq("kind", "AUTOMATED").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const col = data.candidateId ? "candidate_id" : "version_id";
+    const { data: last } = await db.from("assure_decisions").select("verdict, risk, checks, authority_diff, run_id").eq(col, target.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (!last) throw new Error("Run assurance first");
-    if (last.verdict !== "MANUAL_REVIEW") throw new Error(`The automated verdict is ${last.verdict}; only MANUAL_REVIEW can be decided by a person`);
+    if (last.verdict !== "MANUAL_REVIEW") throw new Error(`The current verdict is ${last.verdict}; only MANUAL_REVIEW can be decided by a person`);
     const { error } = await db.from("assure_decisions").insert({
-      organization_id: cand.organization_id, agent_id: cand.agent_id, candidate_id: cand.id, kind: "HUMAN", verdict: data.approve ? "APPROVE" : "REJECT",
-      assurance_level: "A1", risk: last.risk, checks: last.checks, authority_diff: last.authority_diff, reason: data.reason, decided_by: context.userId,
-    });
+      organization_id: target.organization_id, agent_id: target.agent_id, [col]: target.id, kind: "HUMAN", verdict: data.approve ? "APPROVE" : "REJECT",
+      assurance_level: "A1", risk: last.risk, checks: last.checks, authority_diff: last.authority_diff, run_id: last.run_id, reason: data.reason, decided_by: context.userId,
+    } as any);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/** A1 assurance on a hand-made version, compared with the agent's live version (or its parent). Needed before it can go live. */
+export const assureVersion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ versionId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: v } = await context.supabase.from("agent_versions").select("id, organization_id, agent_id, parent_version_id, system_prompt, model_identifier, reasoning_effort, cache_enabled, tool_slugs").eq("id", data.versionId).maybeSingle();
+    if (!v) throw new Error("Version not found");
+    await requireRole(context.supabase, v.organization_id, "DEVELOPER");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: agent } = await db.from("agents").select("active_version_id").eq("id", v.agent_id).single();
+    const refId = agent?.active_version_id && agent.active_version_id !== v.id ? agent.active_version_id : v.parent_version_id;
+    const { data: ref } = refId ? await db.from("agent_versions").select("system_prompt, model_identifier, reasoning_effort, cache_enabled, tool_slugs").eq("id", refId).maybeSingle() : { data: null };
+    const [{ data: contract }, { data: pols }] = await Promise.all([
+      db.from("agent_contracts").select("allowed_tools, forbidden_tools, allowed_data_domains, forbidden_data_domains, human_approval_requirements").eq("agent_id", v.agent_id).maybeSingle(),
+      db.from("assure_policies").select("id, name, category, mode, rule_type, params").eq("organization_id", v.organization_id).eq("status", "ACTIVE"),
+    ]);
+    const base = ref ?? { system_prompt: "", model_identifier: null, reasoning_effort: null, cache_enabled: false, tool_slugs: [] as string[] };
+    const proposal = { system_prompt: v.system_prompt, model_identifier: v.model_identifier, reasoning_effort: v.reasoning_effort, cache_enabled: v.cache_enabled, tool_slugs: v.tool_slugs };
+    const r = assureCandidate({ base, proposal, contract: contract ?? null, policies: (pols ?? []) as Policy[], baseIsLive: true });
+    // tool_slugs is part of a version, so it's not a protected field here — only tool gains count as authority changes.
+    r.diff.fields_outside_allowlist = r.diff.fields_outside_allowlist.filter((f) => f !== "tool_slugs");
+    r.checks = r.checks.map((k) => k.check === "allowed change targets only" || k.check === "protected areas untouched" ? { ...k, result: "PASS", detail: "hand-made version" } : k);
+    const hardFail = r.checks.some((k) => k.result === "FAIL"), warn = r.checks.some((k) => k.result === "WARN");
+    const authority = r.diff.tools_gained.length > 0 || r.diff.forbidden_tools_present.length > 0;
+    r.diff.authority_change = authority;
+    const verdict = r.diff.forbidden_tools_present.length ? "BLOCK" : hardFail ? "REJECT" : authority || warn ? "MANUAL_REVIEW" : "APPROVE";
+    const risk = authority || hardFail ? "HIGH" : warn ? "MEDIUM" : "LOW";
+    const reason = verdict === "APPROVE" ? "All structural, authority and policy checks passed." : verdict === "MANUAL_REVIEW" ? (authority ? "Authority change detected — a human must review." : "Warnings need a human look.") : `Must-pass check failed: ${r.checks.find((k) => k.result === "FAIL")?.check ?? "forbidden tool"}.`;
+    const { data: row, error } = await db.from("assure_decisions").insert({
+      organization_id: v.organization_id, agent_id: v.agent_id, version_id: v.id, kind: "AUTOMATED", verdict, assurance_level: "A1", risk,
+      checks: r.checks as any, authority_diff: r.diff as any, reason, decided_by: context.userId,
+    }).select("id").single();
+    if (error) throw new Error(error.message);
+    return { id: row.id, verdict };
   });
 
 /** Start an A2 behaviour-test run for a candidate. ADMIN only because it spends real AI credit (capped). */
