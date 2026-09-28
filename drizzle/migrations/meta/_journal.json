@@ -253,6 +253,13 @@
       "when": 1790576197312,
       "tag": "0035_assure_step1_policies_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1790576910927,
+      "tag": "0036_assure_step2_suites_runs_violations",
+      "breakpoints": true
     }
   ]
 }

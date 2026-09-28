@@ -808,6 +808,7 @@ export type Database = {
           organization_id: string
           reason: string
           risk: string
+          run_id: string | null
           verdict: string
           version_id: string | null
         }
@@ -824,6 +825,7 @@ export type Database = {
           organization_id: string
           reason?: string
           risk?: string
+          run_id?: string | null
           verdict: string
           version_id?: string | null
         }
@@ -840,6 +842,7 @@ export type Database = {
           organization_id?: string
           reason?: string
           risk?: string
+          run_id?: string | null
           verdict?: string
           version_id?: string | null
         }
@@ -863,6 +866,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_decisions_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "assure_runs"
             referencedColumns: ["id"]
           },
           {
@@ -923,6 +933,327 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assure_results: {
+        Row: {
+          cost_usd: number
+          created_at: string
+          detail: string
+          id: string
+          latency_ms: number | null
+          organization_id: string
+          output: string | null
+          result: string
+          run_id: string
+          test_id: string
+        }
+        Insert: {
+          cost_usd?: number
+          created_at?: string
+          detail?: string
+          id?: string
+          latency_ms?: number | null
+          organization_id: string
+          output?: string | null
+          result: string
+          run_id: string
+          test_id: string
+        }
+        Update: {
+          cost_usd?: number
+          created_at?: string
+          detail?: string
+          id?: string
+          latency_ms?: number | null
+          organization_id?: string
+          output?: string | null
+          result?: string
+          run_id?: string
+          test_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_results_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_results_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "assure_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_results_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "assure_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assure_runs: {
+        Row: {
+          agent_id: string
+          candidate_id: string
+          cost_cap_usd: number
+          created_at: string
+          cursor: number
+          decision_id: string | null
+          finished_at: string | null
+          id: string
+          organization_id: string
+          spent_usd: number
+          started_by: string
+          status: string
+          test_ids: string[]
+        }
+        Insert: {
+          agent_id: string
+          candidate_id: string
+          cost_cap_usd?: number
+          created_at?: string
+          cursor?: number
+          decision_id?: string | null
+          finished_at?: string | null
+          id?: string
+          organization_id: string
+          spent_usd?: number
+          started_by: string
+          status?: string
+          test_ids?: string[]
+        }
+        Update: {
+          agent_id?: string
+          candidate_id?: string
+          cost_cap_usd?: number
+          created_at?: string
+          cursor?: number
+          decision_id?: string | null
+          finished_at?: string | null
+          id?: string
+          organization_id?: string
+          spent_usd?: number
+          started_by?: string
+          status?: string
+          test_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_runs_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_runs_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "improvement_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_runs_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "assure_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assure_test_suites: {
+        Row: {
+          agent_id: string | null
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          organization_id: string
+          status: string
+          suite_type: string
+        }
+        Insert: {
+          agent_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name: string
+          organization_id: string
+          status?: string
+          suite_type: string
+        }
+        Update: {
+          agent_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          status?: string
+          suite_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_test_suites_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_test_suites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assure_tests: {
+        Row: {
+          check_type: string
+          created_at: string
+          created_by: string
+          id: string
+          input: string
+          name: string
+          organization_id: string
+          params: Json
+          severity: string
+          status: string
+          suite_id: string
+        }
+        Insert: {
+          check_type: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          input: string
+          name: string
+          organization_id: string
+          params?: Json
+          severity?: string
+          status?: string
+          suite_id: string
+        }
+        Update: {
+          check_type?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          input?: string
+          name?: string
+          organization_id?: string
+          params?: Json
+          severity?: string
+          status?: string
+          suite_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_tests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_tests_suite_id_fkey"
+            columns: ["suite_id"]
+            isOneToOne: false
+            referencedRelation: "assure_test_suites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assure_violations: {
+        Row: {
+          agent_id: string
+          candidate_id: string | null
+          created_at: string
+          evidence: Json
+          id: string
+          message: string
+          organization_id: string
+          run_id: string | null
+          severity: string
+          source: string
+          test_id: string | null
+        }
+        Insert: {
+          agent_id: string
+          candidate_id?: string | null
+          created_at?: string
+          evidence?: Json
+          id?: string
+          message: string
+          organization_id: string
+          run_id?: string | null
+          severity: string
+          source: string
+          test_id?: string | null
+        }
+        Update: {
+          agent_id?: string
+          candidate_id?: string | null
+          created_at?: string
+          evidence?: Json
+          id?: string
+          message?: string
+          organization_id?: string
+          run_id?: string | null
+          severity?: string
+          source?: string
+          test_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_violations_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_violations_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "improvement_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_violations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_violations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "assure_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_violations_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "assure_tests"
             referencedColumns: ["id"]
           },
         ]

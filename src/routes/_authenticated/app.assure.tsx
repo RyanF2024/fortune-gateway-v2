@@ -11,6 +11,7 @@ import { useCurrentOrg, inputCls, btnGhost, btnPrimary } from "@/lib/registry";
 import { atLeast } from "@/lib/org-queries";
 import { runAssurance, reviewAssurance } from "@/lib/assure.functions";
 import type { AssureCheck, AuthorityDiff } from "@/lib/assure/checks";
+import { RunTestsButton, RunsPanel, SuitesPanel, useAssureTests } from "@/components/gateway/AssureTests";
 
 export const Route = createFileRoute("/_authenticated/app/assure")({
   staticData: { sitemap: false },
@@ -58,6 +59,8 @@ function Assure() {
   const { orgs, loading, orgId, setOrgId, role } = useCurrentOrg();
   const q = useAssure(orgId);
   const d = q.data;
+  const t = useAssureTests(orgId).data;
+  const crit = t?.violations.filter((v) => v.severity === "CRITICAL" || v.severity === "HIGH").length ?? 0;
   const admin = atLeast(role, "ADMIN"), dev = atLeast(role, "DEVELOPER");
   const latest = (cid: string) => d?.decisions.find((x) => x.candidate_id === cid);
   const blocked = d?.decisions.filter((x) => x.verdict === "BLOCK" || x.verdict === "REJECT").length ?? 0;
@@ -76,9 +79,13 @@ function Assure() {
             <Metric label="awaiting human review" value={String(review)} note="authority changes & warnings" tone={review ? "attention" : "verified"} />
             <Metric label="blocked or rejected" value={String(blocked)} note="all time" tone={blocked ? "blocked" : "verified"} />
             <Metric label="authority changes caught" value={String(authority)} note="new tools or protected fields" tone={authority ? "attention" : "verified"} />
+            <Metric label="serious problems · 30d" value={String(crit)} note={`${t?.violations.length ?? 0} recorded in total`} tone={crit ? "blocked" : "verified"} />
+            <Metric label="behaviour tests" value={String(t?.tests.filter((x) => x.status === "ACTIVE").length ?? 0)} note={`${t?.suites.filter((x) => x.status === "ACTIVE").length ?? 0} suites`} tone="runtime" />
           </div>
 
           <CandidatesPanel d={d} dev={dev} admin={admin} orgId={orgId} />
+          {t && <RunsPanel runs={t.runs} cands={d.cands} />}
+          {t && <SuitesPanel orgId={orgId} admin={admin} agents={d.agents} suites={t.suites} tests={t.tests} />}
           <PoliciesPanel d={d} admin={admin} orgId={orgId} />
 
           <Panel title="Behavioural contracts in force" className="mt-6" bodyClassName="p-0">
@@ -134,7 +141,9 @@ function CandidatesPanel({ d, dev, admin, orgId }: { d: any; dev: boolean; admin
                   <div className="flex items-center gap-2">
                     {dec && <StatusCapsule tone={tone(dec.verdict)}>{dec.kind === "HUMAN" ? "human " : ""}{dec.verdict.replace("_", " ").toLowerCase()} · {dec.risk.toLowerCase()} risk</StatusCapsule>}
                     {dev && <button className={btnGhost} disabled={busy} onClick={() => act(() => run({ data: { candidateId: c.id } }), "Assurance recorded")}>{dec ? "Re-check" : "Run assurance"}</button>}
-                    {dec && <button className={btnGhost} onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? "Hide" : "Why?"}</button>}
+                    {admin && <RunTestsButton candidateId={c.id} orgId={orgId} />}
+                    {dec && <button className={btnGhost} onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? "Hide" : "Quick view"}</button>}
+                    {dec && <Link to="/app/assure/decisions/$id" params={{ id: dec.id }} className="font-mono text-[11px] text-runtime hover:underline">Why? →</Link>}
                   </div>
                 </div>
                 {open === c.id && dec && (
