@@ -49,7 +49,7 @@ function AcceptPage() {
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["accept", orgId] });
-  if (!loading && !orgs.length) return <AppShell title="Acceptance"><NoOrg /></AppShell>;
+  if (!loading && !orgs.length) return <AppShell title="Acceptance"><NoOrg loading={loading} /></AppShell>;
   const d = q.data;
   const agentName = (id: string) => d?.agents.find((a) => a.id === id)?.name ?? "—";
   const vNum = (id: string) => d?.versions.find((v) => v.id === id)?.version_number;
@@ -119,7 +119,7 @@ function NewRequest({ orgId, agents, versions, onDone }: { orgId: string; agents
       organization_id: orgId, agent_id: agent, version_id: version, change_class: cls, risk_class: risk,
       deployment_mode: mode, requested_traffic_percent: pct, justification: why || null, requested_by: u.user!.id,
     }).select("status, status_reason").single();
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     data.status === "REJECTED" ? toast.error(data.status_reason ?? "Refused") : toast.success("Change request submitted");
     setWhy(""); onDone();
   };
@@ -132,7 +132,7 @@ function NewRequest({ orgId, agents, versions, onDone }: { orgId: string; agents
         <select className={field} value={version} onChange={(e) => setVersion(e.target.value)} disabled={!agent}>
           <option value="">Version…</option>{vs.map((v) => <option key={v.id} value={v.id}>v{v.version_number}</option>)}
         </select>
-        <select className={field} value={cls} onChange={(e) => { setCls(e.target.value); setRisk(DEFAULT_RISK[e.target.value]); }}>{CLASSES.map((c) => <option key={c}>{c}</option>)}</select>
+        <select className={field} value={cls} onChange={(e) => { setCls(e.target.value); setRisk(DEFAULT_RISK[e.target.value] ?? "LOW"); }}>{CLASSES.map((c) => <option key={c}>{c}</option>)}</select>
         <select className={field} value={risk} onChange={(e) => setRisk(e.target.value)}>{RISKS.map((c) => <option key={c}>{c}</option>)}</select>
         <select className={field} value={mode} onChange={(e) => setMode(e.target.value)}>{MODES.map((c) => <option key={c}>{c}</option>)}</select>
         <input className={`${field} w-20`} type="number" min={0} max={100} value={pct} onChange={(e) => setPct(+e.target.value)} />
@@ -159,7 +159,7 @@ function NewPolicy({ orgId, onDone }: { orgId: string; onDone: () => void }) {
       human_approval: human, dual_approval: human && dual, required_roles: list(roles), allowed_modes: list(modes),
       max_traffic_percent: maxPct, evidence_max_age_hours: hours, prohibited_change_classes: list(banned), created_by: u.user!.id,
     });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Rule saved (earlier version retired)"); setKey(""); onDone();
   };
   return (
