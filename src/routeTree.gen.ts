@@ -57,6 +57,7 @@ import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_
 import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
 import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
 import { Route as ApiPublicV1FeedbackRouteImport } from './routes/api/public/v1/feedback'
+import { Route as AuthenticatedAppAcceptRequestsIdRouteImport } from './routes/_authenticated/app.accept_.requests.$id'
 import { Route as AuthenticatedAppAssureDecisionsIdRouteImport } from './routes/_authenticated/app.assure_.decisions.$id'
 import { Route as AuthenticatedAppImproveExperimentsIdRouteImport } from './routes/_authenticated/app.improve.experiments.$id'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
@@ -327,6 +328,12 @@ const ApiPublicV1FeedbackRoute = ApiPublicV1FeedbackRouteImport.update({
   path: '/api/public/v1/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAppAcceptRequestsIdRoute =
+  AuthenticatedAppAcceptRequestsIdRouteImport.update({
+    id: '/accept_/requests/$id',
+    path: '/accept/requests/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppAssureDecisionsIdRoute =
   AuthenticatedAppAssureDecisionsIdRouteImport.update({
     id: '/assure_/decisions/$id',
@@ -432,6 +439,7 @@ export interface FileRoutesByFullPath {
   '/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/app/accept/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/app/assure/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
@@ -489,6 +497,7 @@ export interface FileRoutesByTo {
   '/app/agents': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/app/accept/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/app/assure/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
@@ -550,6 +559,7 @@ export interface FileRoutesById {
   '/_authenticated/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/_authenticated/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/_authenticated/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/_authenticated/app/accept_/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/_authenticated/app/assure_/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/_authenticated/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
@@ -611,6 +621,7 @@ export interface FileRouteTypes {
     | '/app/agents/'
     | '/app/applications/'
     | '/app/deployments/'
+    | '/app/accept/requests/$id'
     | '/app/assure/decisions/$id'
     | '/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
@@ -668,6 +679,7 @@ export interface FileRouteTypes {
     | '/app/agents'
     | '/app/applications'
     | '/app/deployments'
+    | '/app/accept/requests/$id'
     | '/app/assure/decisions/$id'
     | '/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
@@ -728,6 +740,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/agents/'
     | '/_authenticated/app/applications/'
     | '/_authenticated/app/deployments/'
+    | '/_authenticated/app/accept_/requests/$id'
     | '/_authenticated/app/assure_/decisions/$id'
     | '/_authenticated/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
@@ -1097,6 +1110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1FeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/app/accept_/requests/$id': {
+      id: '/_authenticated/app/accept_/requests/$id'
+      path: '/accept/requests/$id'
+      fullPath: '/app/accept/requests/$id'
+      preLoaderRoute: typeof AuthenticatedAppAcceptRequestsIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/assure_/decisions/$id': {
       id: '/_authenticated/app/assure_/decisions/$id'
       path: '/assure/decisions/$id'
@@ -1239,6 +1259,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAgentsIndexRoute: typeof AuthenticatedAppAgentsIndexRoute
   AuthenticatedAppApplicationsIndexRoute: typeof AuthenticatedAppApplicationsIndexRoute
   AuthenticatedAppDeploymentsIndexRoute: typeof AuthenticatedAppDeploymentsIndexRoute
+  AuthenticatedAppAcceptRequestsIdRoute: typeof AuthenticatedAppAcceptRequestsIdRoute
   AuthenticatedAppAssureDecisionsIdRoute: typeof AuthenticatedAppAssureDecisionsIdRoute
 }
 
@@ -1277,6 +1298,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppApplicationsIndexRoute:
     AuthenticatedAppApplicationsIndexRoute,
   AuthenticatedAppDeploymentsIndexRoute: AuthenticatedAppDeploymentsIndexRoute,
+  AuthenticatedAppAcceptRequestsIdRoute: AuthenticatedAppAcceptRequestsIdRoute,
   AuthenticatedAppAssureDecisionsIdRoute:
     AuthenticatedAppAssureDecisionsIdRoute,
 }

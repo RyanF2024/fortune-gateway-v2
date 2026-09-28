@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ const DEFAULT_RISK: Record<string, string> = { PROMPT: "LOW", CONTEXT: "LOW", CA
 const RISKS = ["LOW", "MEDIUM", "HIGH", "CRITICAL", "PROTECTED"];
 const MODES = ["SHADOW", "CANARY", "FULL"];
 type Tone = "runtime" | "verified" | "blocked" | "attention";
-const sTone = (s: string): Tone => (s === "REJECTED" ? "blocked" : s === "AUTHORIZED" ? "verified" : s === "SUBMITTED" ? "runtime" : "attention");
+const sTone = (s: string): Tone => (s === "REJECTED" ? "blocked" : s === "APPROVED" ? "verified" : s === "SUBMITTED" ? "runtime" : "attention");
 const field = "rounded-sm border border-border bg-background px-2 py-1 text-sm";
 
 function AcceptPage() {
@@ -62,7 +62,7 @@ function AcceptPage() {
       <OrgPicker orgs={orgs} orgId={orgId} setOrgId={setOrgId} />
       <div className="grid gap-3 md:grid-cols-4">
         <Metric label="Change requests" value={String(d?.reqs.length ?? 0)} />
-        <Metric label="Awaiting decision" value={String(d?.reqs.filter((r) => r.status === "SUBMITTED").length ?? 0)} tone="attention" />
+        <Metric label="Awaiting decision" value={String(d?.reqs.filter((r) => ["SUBMITTED", "NEEDS_EVIDENCE", "HUMAN_REVIEW"].includes(r.status)).length ?? 0)} tone="attention" />
         <Metric label="Refused" value={String(d?.reqs.filter((r) => r.status === "REJECTED").length ?? 0)} tone="blocked" />
         <Metric label="Active rules" value={String(active.length)} tone="verified" />
       </div>
@@ -74,7 +74,7 @@ function AcceptPage() {
           <DataTable
             columns={["Agent", "Version", "Change", "Risk", "Rollout", "Status", "Submitted"]}
             rows={d.reqs.map((r) => [
-              agentName(r.agent_id), vNum(r.version_id) ? `v${vNum(r.version_id)}` : "—", r.change_class, r.risk_class,
+              <Link to="/app/accept/requests/$id" params={{ id: r.id }} className="underline">{agentName(r.agent_id)}</Link>, vNum(r.version_id) ? `v${vNum(r.version_id)}` : "—", r.change_class, r.risk_class,
               `${r.deployment_mode} ${r.requested_traffic_percent}%`,
               <span title={r.status_reason ?? ""}><StatusCapsule tone={sTone(r.status)}>{r.status}</StatusCapsule></span>,
               new Date(r.created_at).toLocaleString(),

@@ -14,6 +14,79 @@ export type Database = {
   }
   public: {
     Tables: {
+      accept_decisions: {
+        Row: {
+          artifact_hash: string | null
+          checks: Json
+          created_at: string
+          decided_by: string | null
+          evidence: Json
+          id: string
+          kind: string
+          manifest_hash: string | null
+          organization_id: string
+          outcome: string
+          policy_id: string | null
+          policy_version: number | null
+          reason: string
+          request_id: string
+        }
+        Insert: {
+          artifact_hash?: string | null
+          checks?: Json
+          created_at?: string
+          decided_by?: string | null
+          evidence?: Json
+          id?: string
+          kind?: string
+          manifest_hash?: string | null
+          organization_id: string
+          outcome: string
+          policy_id?: string | null
+          policy_version?: number | null
+          reason?: string
+          request_id: string
+        }
+        Update: {
+          artifact_hash?: string | null
+          checks?: Json
+          created_at?: string
+          decided_by?: string | null
+          evidence?: Json
+          id?: string
+          kind?: string
+          manifest_hash?: string | null
+          organization_id?: string
+          outcome?: string
+          policy_id?: string | null
+          policy_version?: number | null
+          reason?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accept_decisions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_decisions_policy_id_fkey"
+            columns: ["policy_id"]
+            isOneToOne: false
+            referencedRelation: "accept_policies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_decisions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "accept_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accept_policies: {
         Row: {
           allowed_modes: string[]
@@ -94,6 +167,7 @@ export type Database = {
           deployment_mode: string
           id: string
           justification: string | null
+          latest_decision_id: string | null
           organization_id: string
           requested_by: string
           requested_traffic_percent: number
@@ -111,6 +185,7 @@ export type Database = {
           deployment_mode?: string
           id?: string
           justification?: string | null
+          latest_decision_id?: string | null
           organization_id: string
           requested_by?: string
           requested_traffic_percent?: number
@@ -128,6 +203,7 @@ export type Database = {
           deployment_mode?: string
           id?: string
           justification?: string | null
+          latest_decision_id?: string | null
           organization_id?: string
           requested_by?: string
           requested_traffic_percent?: number
@@ -150,6 +226,13 @@ export type Database = {
             columns: ["candidate_id"]
             isOneToOne: false
             referencedRelation: "improvement_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_requests_latest_decision_id_fkey"
+            columns: ["latest_decision_id"]
+            isOneToOne: false
+            referencedRelation: "accept_decisions"
             referencedColumns: ["id"]
           },
           {

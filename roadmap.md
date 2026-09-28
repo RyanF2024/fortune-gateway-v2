@@ -21,7 +21,7 @@
 - [ ] Phase 5 Assure step 4: protected evaluators/datasets, snapshots, adversarial suite, behaviour diff
 - [ ] Phase 5 Assure step 5: continuous monitoring, drift, incidents, assurance control room, API
 - [x] Phase 6 Accept step 1: change requests + versioned acceptance rules, protected changes refused
-- [ ] Phase 6 Accept step 2: acceptance engine, evidence binding/freshness, decisions, request detail page
+- [x] Phase 6 Accept step 2: acceptance engine, evidence binding/freshness, decisions, request detail page
 - [ ] Phase 6 Accept step 3: human approvals, separation of duties, dual approval, revocation
 - [ ] Phase 6 Accept step 4: signed deployment authorizations enforced in DB, emergency rollback
 - [ ] Phase 6 Accept step 5: governance envelopes, "Why is this live?", control room, exceptions, API
