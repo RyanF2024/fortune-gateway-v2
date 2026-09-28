@@ -936,6 +936,44 @@ export type Database = {
           },
         ]
       }
+      assure_incident_resolutions: {
+        Row: {
+          created_at: string
+          id: string
+          note: string
+          organization_id: string
+          resolved_by: string
+          source_id: string
+          source_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string
+          organization_id: string
+          resolved_by?: string
+          source_id: string
+          source_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string
+          organization_id?: string
+          resolved_by?: string
+          source_id?: string
+          source_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_incident_resolutions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assure_policies: {
         Row: {
           category: string
