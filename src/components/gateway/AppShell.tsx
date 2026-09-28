@@ -39,6 +39,7 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     items: [
       { label: "Improve", to: "/app/improve" },
       { label: "Assure", to: "/app/assure" },
+      { label: "Accept", to: "/app/accept" },
     ],
   },
   {
