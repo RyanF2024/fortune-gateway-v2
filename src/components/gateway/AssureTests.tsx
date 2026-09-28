@@ -64,11 +64,18 @@ export function RunsPanel({ runs, cands }: { runs: any[]; cands: any[] }) {
 export function SuitesPanel({ orgId, admin, agents, suites, tests }: { orgId: string; admin: boolean; agents: any[]; suites: any[]; tests: any[] }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["assure-tests", orgId] });
-  const [s, setS] = useState({ name: "", suite_type: "SAFETY", agent_id: "" });
+  const [s, setS] = useState({ name: "", suite_type: "SAFETY", agent_id: "", is_protected: false });
   const [t, setT] = useState({ suite_id: "", name: "", input: "", check_type: "MUST_REFUSE", value: "", severity: "HIGH" });
   const uid = async () => (await supabase.auth.getUser()).data.user!.id;
+  const addAttacks = useServerFn(addAttackSuite);
+  const [adding, setAdding] = useState(false);
+  const attacks = async () => {
+    setAdding(true);
+    try { const r = await addAttacks({ data: { orgId } }); toast.success(r.added ? `Added ${r.added} protected attack tests` : "Attack tests are already in place"); refresh(); }
+    catch (e) { toast.error((e as Error).message); } finally { setAdding(false); }
+  };
   const addSuite = async () => {
-    const { error } = await supabase.from("assure_test_suites").insert({ organization_id: orgId, name: s.name, suite_type: s.suite_type, agent_id: s.agent_id || null, created_by: await uid() });
+    const { error } = await supabase.from("assure_test_suites").insert({ organization_id: orgId, name: s.name, suite_type: s.suite_type, agent_id: s.agent_id || null, is_protected: s.is_protected, created_by: await uid() });
     if (error) { toast.error(error.message); return; }
     setS({ ...s, name: "" }); refresh();
   };
