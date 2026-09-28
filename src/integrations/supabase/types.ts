@@ -794,6 +794,139 @@ export type Database = {
           },
         ]
       }
+      assure_decisions: {
+        Row: {
+          agent_id: string
+          assurance_level: string
+          authority_diff: Json
+          candidate_id: string | null
+          checks: Json
+          created_at: string
+          decided_by: string | null
+          id: string
+          kind: string
+          organization_id: string
+          reason: string
+          risk: string
+          verdict: string
+          version_id: string | null
+        }
+        Insert: {
+          agent_id: string
+          assurance_level?: string
+          authority_diff?: Json
+          candidate_id?: string | null
+          checks?: Json
+          created_at?: string
+          decided_by?: string | null
+          id?: string
+          kind: string
+          organization_id: string
+          reason?: string
+          risk?: string
+          verdict: string
+          version_id?: string | null
+        }
+        Update: {
+          agent_id?: string
+          assurance_level?: string
+          authority_diff?: Json
+          candidate_id?: string | null
+          checks?: Json
+          created_at?: string
+          decided_by?: string | null
+          id?: string
+          kind?: string
+          organization_id?: string
+          reason?: string
+          risk?: string
+          verdict?: string
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_decisions_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_decisions_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "improvement_candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_decisions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_decisions_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assure_policies: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          id: string
+          mode: string
+          name: string
+          organization_id: string
+          params: Json
+          policy_key: string
+          rule_type: string
+          status: string
+          version: number
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          mode?: string
+          name: string
+          organization_id: string
+          params?: Json
+          policy_key: string
+          rule_type: string
+          status?: string
+          version?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          mode?: string
+          name?: string
+          organization_id?: string
+          params?: Json
+          policy_key?: string
+          rule_type?: string
+          status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_policies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_events: {
         Row: {
           action: string
@@ -3115,6 +3248,10 @@ export type Database = {
       }
       seed_sample_data: { Args: { _org: string }; Returns: Json }
       set_alert_status: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
+      }
+      set_assure_policy_status: {
         Args: { _id: string; _status: string }
         Returns: undefined
       }
