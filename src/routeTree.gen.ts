@@ -51,6 +51,7 @@ import { Route as AuthenticatedAppAgentsIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedAppAgentsIdRouteImport } from './routes/_authenticated/app.agents.$id'
 import { Route as AuthenticatedAppApplicationsIndexRouteImport } from './routes/_authenticated/app.applications.index'
 import { Route as AuthenticatedAppApplicationsIdRouteImport } from './routes/_authenticated/app.applications.$id'
+import { Route as AuthenticatedAppAssureControlRouteImport } from './routes/_authenticated/app.assure_.control'
 import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_authenticated/app.deployments.index'
 import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
 import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
@@ -291,6 +292,12 @@ const AuthenticatedAppApplicationsIdRoute =
     path: '/applications/$id',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAssureControlRoute =
+  AuthenticatedAppAssureControlRouteImport.update({
+    id: '/assure_/control',
+    path: '/assure/control',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppDeploymentsIndexRoute =
   AuthenticatedAppDeploymentsIndexRouteImport.update({
     id: '/deployments/',
@@ -403,6 +410,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
   '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
   '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
+  '/app/assure/control': typeof AuthenticatedAppAssureControlRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
   '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
@@ -457,6 +465,7 @@ export interface FileRoutesByTo {
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
   '/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
   '/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
+  '/app/assure/control': typeof AuthenticatedAppAssureControlRoute
   '/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
   '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
@@ -515,6 +524,7 @@ export interface FileRoutesById {
   '/_authenticated/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
   '/_authenticated/app/agents/$id': typeof AuthenticatedAppAgentsIdRoute
   '/_authenticated/app/applications/$id': typeof AuthenticatedAppApplicationsIdRoute
+  '/_authenticated/app/assure_/control': typeof AuthenticatedAppAssureControlRoute
   '/_authenticated/app/deployments/$id': typeof AuthenticatedAppDeploymentsIdRoute
   '/_authenticated/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
   '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/app/admin/signups'
     | '/app/agents/$id'
     | '/app/applications/$id'
+    | '/app/assure/control'
     | '/app/deployments/$id'
     | '/app/runs/$id'
     | '/api/public/v1/feedback'
@@ -627,6 +638,7 @@ export interface FileRouteTypes {
     | '/app/admin/signups'
     | '/app/agents/$id'
     | '/app/applications/$id'
+    | '/app/assure/control'
     | '/app/deployments/$id'
     | '/app/runs/$id'
     | '/api/public/v1/feedback'
@@ -684,6 +696,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/admin/signups'
     | '/_authenticated/app/agents/$id'
     | '/_authenticated/app/applications/$id'
+    | '/_authenticated/app/assure_/control'
     | '/_authenticated/app/deployments/$id'
     | '/_authenticated/app/runs/$id'
     | '/api/public/v1/feedback'
@@ -1016,6 +1029,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppApplicationsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/assure_/control': {
+      id: '/_authenticated/app/assure_/control'
+      path: '/assure/control'
+      fullPath: '/app/assure/control'
+      preLoaderRoute: typeof AuthenticatedAppAssureControlRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/deployments/': {
       id: '/_authenticated/app/deployments/'
       path: '/deployments'
@@ -1172,6 +1192,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppAgentsIdRoute: typeof AuthenticatedAppAgentsIdRoute
   AuthenticatedAppApplicationsIdRoute: typeof AuthenticatedAppApplicationsIdRoute
+  AuthenticatedAppAssureControlRoute: typeof AuthenticatedAppAssureControlRoute
   AuthenticatedAppDeploymentsIdRoute: typeof AuthenticatedAppDeploymentsIdRoute
   AuthenticatedAppRunsIdRoute: typeof AuthenticatedAppRunsIdRoute
   AuthenticatedAppAgentsIndexRoute: typeof AuthenticatedAppAgentsIndexRoute
@@ -1207,6 +1228,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppAgentsIdRoute: AuthenticatedAppAgentsIdRoute,
   AuthenticatedAppApplicationsIdRoute: AuthenticatedAppApplicationsIdRoute,
+  AuthenticatedAppAssureControlRoute: AuthenticatedAppAssureControlRoute,
   AuthenticatedAppDeploymentsIdRoute: AuthenticatedAppDeploymentsIdRoute,
   AuthenticatedAppRunsIdRoute: AuthenticatedAppRunsIdRoute,
   AuthenticatedAppAgentsIndexRoute: AuthenticatedAppAgentsIndexRoute,
