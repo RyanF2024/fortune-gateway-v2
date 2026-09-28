@@ -302,6 +302,13 @@
       "when": 1790579428352,
       "tag": "0042_accept_step3_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1790579589612,
+      "tag": "0043_accept_step4_permits",
+      "breakpoints": true
     }
   ]
 }

@@ -148,6 +148,85 @@ export type Database = {
           },
         ]
       }
+      accept_permits: {
+        Row: {
+          agent_id: string
+          decision_id: string | null
+          deployment_mode: string
+          expires_at: string
+          id: string
+          issued_at: string
+          manifest_hash: string | null
+          max_traffic_percent: number
+          organization_id: string
+          request_id: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          signature: string
+          used_at: string | null
+          used_for: string | null
+          version_id: string
+        }
+        Insert: {
+          agent_id: string
+          decision_id?: string | null
+          deployment_mode: string
+          expires_at: string
+          id?: string
+          issued_at?: string
+          manifest_hash?: string | null
+          max_traffic_percent: number
+          organization_id: string
+          request_id: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          signature: string
+          used_at?: string | null
+          used_for?: string | null
+          version_id: string
+        }
+        Update: {
+          agent_id?: string
+          decision_id?: string | null
+          deployment_mode?: string
+          expires_at?: string
+          id?: string
+          issued_at?: string
+          manifest_hash?: string | null
+          max_traffic_percent?: number
+          organization_id?: string
+          request_id?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          signature?: string
+          used_at?: string | null
+          used_for?: string | null
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accept_permits_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "accept_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_permits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_permits_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "accept_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accept_policies: {
         Row: {
           allowed_modes: string[]
@@ -311,6 +390,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      accept_signing_keys: {
+        Row: {
+          created_at: string
+          id: number
+          secret: string
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          secret?: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          secret?: string
+        }
+        Relationships: []
       }
       acceptance_decisions: {
         Row: {
@@ -3814,6 +3911,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      accept_consume_permit: {
+        Args: { _stage: string; _version: string }
+        Returns: boolean
+      }
+      accept_permit_payload: {
+        Args: { p: Database["public"]["Tables"]["accept_permits"]["Row"] }
+        Returns: string
+      }
+      accept_sign: { Args: { _payload: string }; Returns: string }
       accrue_invoice: {
         Args: { _byok: boolean; _cost_usd: number; _org: string }
         Returns: undefined
