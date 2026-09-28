@@ -20,12 +20,10 @@ export const Route = createFileRoute("/_authenticated/app/governance")({
   component: Governance,
 });
 
-const audit = [
-  { ts: "12:04:19Z", actor: "user:ryan", action: "version.promote", target: "desk-triage v27", result: "allowed" },
-  { ts: "11:58:02Z", actor: "acceptance-engine", action: "candidate.accept", target: "candidate #184", result: "allowed" },
-  { ts: "11:41:55Z", actor: "agent:atlas-research", action: "tool.invoke", target: "payments.refund", result: "blocked" },
-  { ts: "09:12:07Z", actor: "system", action: "assurance.run", target: "412 threat cases", result: "allowed" },
-];
+const auditLiveQuery = (orgId: string) => ({
+  ...auditQuery(orgId),
+  refetchInterval: 15_000,
+});
 
 const autonomy = [
   ["L0", "observe only", "no action taken without a human"],
