@@ -64,16 +64,23 @@ function Governance() {
       </div>
 
       <Panel title="Audit trail" className="mt-6" bodyClassName="p-0">
-        <DataTable
-          columns={["timestamp", "actor", "action", "target", "result"]}
-          rows={audit.map((a) => [
-            a.ts,
-            a.actor,
-            a.action,
-            a.target,
-            <StatusCapsule tone={a.result === "blocked" ? "blocked" : "verified"}>{a.result}</StatusCapsule>,
-          ])}
-        />
+        {events.isLoading ? (
+          <p className="mono-label p-4">loading…</p>
+        ) : events.error ? (
+          <p className="p-4 text-sm text-blocked">{events.error.message}</p>
+        ) : !events.data?.length ? (
+          <p className="p-4 text-sm text-muted-foreground">No audit events yet. Changes to members, roles and registry rows will appear here.</p>
+        ) : (
+          <DataTable
+            columns={["timestamp", "actor", "action", "target"]}
+            rows={events.data.map((e) => [
+              new Date(e.created_at).toLocaleString(),
+              `${e.actor_type}${e.actor_user_id ? ` · ${e.actor_user_id.slice(0, 8)}` : ""}`,
+              <StatusCapsule tone={e.action.includes("removed") || e.action.includes("revoked") ? "blocked" : e.action.includes("changed") ? "attention" : "verified"}>{e.action}</StatusCapsule>,
+              `${e.entity_type}${e.entity_id ? ` · ${e.entity_id.slice(0, 8)}` : ""}`,
+            ])}
+          />
+        )}
       </Panel>
 
       <Panel title="Protected surfaces" className="mt-6">
