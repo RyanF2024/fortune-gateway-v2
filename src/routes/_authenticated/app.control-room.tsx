@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
-import { useCurrentOrg, atLeast } from "@/lib/registry";
+import { useCurrentOrg } from "@/lib/registry";
+import { atLeast } from "@/lib/org-queries";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtUsd, fmtPct } from "@/lib/runtime-queries";
 import { useImproveControl, shadowSummary, pctChange } from "@/lib/improve/control-queries";
@@ -51,8 +52,7 @@ function ControlRoom() {
   };
 
   return (
-    <AppShell live title="Improvement control room" subtitle="What each agent has waiting, what's being tested in the background, and what's rolling out."
-      crumbs={[{ label: "Improve", to: "/app/improve" }, { label: "Control room" }] as any}>
+    <AppShell live title="Improvement control room" subtitle="What each agent has waiting, what's being tested in the background, and what's rolling out.">
       {!orgId ? <NoOrg loading={loading} /> : !d ? <p className="text-sm text-muted-foreground">Loading…</p> : (() => {
         const latest = (cid: string, kind: string) => d.decisions.find((x) => x.candidate_id === cid && x.kind === kind);
         const pending = d.candidates.filter((c) => PENDING.has(c.status));
