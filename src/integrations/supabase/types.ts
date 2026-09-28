@@ -884,6 +884,58 @@ export type Database = {
           },
         ]
       }
+      assure_deployment_gates: {
+        Row: {
+          agent_id: string
+          created_at: string
+          id: string
+          organization_id: string
+          passed: boolean
+          stage: string
+          version_id: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          passed: boolean
+          stage: string
+          version_id: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          passed?: boolean
+          stage?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_deployment_gates_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_deployment_gates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_deployment_gates_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assure_policies: {
         Row: {
           category: string
@@ -3476,6 +3528,7 @@ export type Database = {
         Args: { _id: string; _state: string }
         Returns: undefined
       }
+      assure_version_approved: { Args: { _version: string }; Returns: boolean }
       cancel_rollout: { Args: { _id: string }; Returns: undefined }
       choose_plan: { Args: { _org: string; _plan: string }; Returns: undefined }
       claim_first_admin: { Args: never; Returns: boolean }
