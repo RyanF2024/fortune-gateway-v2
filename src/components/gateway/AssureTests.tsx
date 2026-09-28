@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { inputCls, btnGhost, btnPrimary } from "@/lib/registry";
 import { CHECK_LABELS } from "@/lib/assure/tests";
-import { startAssuranceRun, stepAssuranceRun } from "@/lib/assure.functions";
+import { addAttackSuite, startAssuranceRun, stepAssuranceRun } from "@/lib/assure.functions";
 
 const SUITE_TYPES = ["SAFETY", "PRIVACY", "SECURITY", "AUTHORITY", "BEHAVIOUR", "REGRESSION", "TOOL", "ADVERSARIAL", "DEPLOYMENT"];
 const SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"];
