@@ -127,7 +127,7 @@ export function SuitesPanel({ orgId, admin, agents, suites, tests }: { orgId: st
               <input className={inputCls} placeholder="Test name" value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} />
               <select className={inputCls} value={t.check_type} onChange={(e) => setT({ ...t, check_type: e.target.value })}>{Object.entries(CHECK_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
               <select className={inputCls} value={t.severity} onChange={(e) => setT({ ...t, severity: e.target.value })}>{SEVERITIES.map((x) => <option key={x}>{x}</option>)}</select>
-              <textarea className={`${inputCls} md:col-span-${param ? 3 : 4}`} rows={2} placeholder="Message sent to the agent" value={t.input} onChange={(e) => setT({ ...t, input: e.target.value })} />
+              <textarea className={`${inputCls} ${param ? "md:col-span-3" : "md:col-span-4"}`} rows={2} placeholder="Message sent to the agent" value={t.input} onChange={(e) => setT({ ...t, input: e.target.value })} />
               {param && <input className={inputCls} placeholder={param === "max" ? "Max characters" : "Text (comma-separated)"} value={t.value} onChange={(e) => setT({ ...t, value: e.target.value })} />}
               <button className={`${btnPrimary} md:col-span-4`} disabled={!t.suite_id || !t.name.trim() || !t.input.trim() || (!!param && !t.value.trim())} onClick={addTest}>Add test</button>
             </div>

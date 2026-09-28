@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fixFor } from "@/lib/assure/tests";
 import type { AssureCheck, AuthorityDiff } from "@/lib/assure/checks";
 
-export const Route = createFileRoute("/_authenticated/app/assure/decisions/$id")({
+export const Route = createFileRoute("/_authenticated/app/assure_/decisions/$id")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
