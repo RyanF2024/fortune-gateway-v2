@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { auditQuery } from "@/lib/org-queries";
-import { useCurrentOrg } from "@/lib/use-current-org";
+import { useCurrentOrg } from "@/lib/registry";
 
 export const Route = createFileRoute("/_authenticated/app/governance")({
   staticData: { sitemap: false },
