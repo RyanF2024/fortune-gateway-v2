@@ -60,6 +60,7 @@ import { Route as AuthenticatedAppAssureDecisionsIdRouteImport } from './routes/
 import { Route as AuthenticatedAppImproveExperimentsIdRouteImport } from './routes/_authenticated/app.improve.experiments.$id'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
+import { Route as ApiPublicV1AssureControlRouteImport } from './routes/api/public/v1/assure/control'
 import { Route as ApiPublicV1EconomicsSummaryRouteImport } from './routes/api/public/v1/economics/summary'
 import { Route as ApiPublicV1ToolsExecuteRouteImport } from './routes/api/public/v1/tools/execute'
 import { Route as ApiPublicV1AiTasksIdRouteImport } from './routes/api/public/v1/ai/tasks.$id'
@@ -342,6 +343,12 @@ const ApiPublicV1AiStreamRoute = ApiPublicV1AiStreamRouteImport.update({
   path: '/api/public/v1/ai/stream',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1AssureControlRoute =
+  ApiPublicV1AssureControlRouteImport.update({
+    id: '/api/public/v1/assure/control',
+    path: '/api/public/v1/assure/control',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1EconomicsSummaryRoute =
   ApiPublicV1EconomicsSummaryRouteImport.update({
     id: '/api/public/v1/economics/summary',
@@ -422,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
+  '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
@@ -477,6 +485,7 @@ export interface FileRoutesByTo {
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
+  '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
@@ -536,6 +545,7 @@ export interface FileRoutesById {
   '/_authenticated/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
+  '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
+    | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
@@ -650,6 +661,7 @@ export interface FileRouteTypes {
     | '/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
+    | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
@@ -708,6 +720,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/improve/experiments/$id'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
+    | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
@@ -727,6 +740,7 @@ export interface RootRouteChildren {
   ApiPublicV1FeedbackRoute: typeof ApiPublicV1FeedbackRoute
   ApiPublicV1AiGenerateRoute: typeof ApiPublicV1AiGenerateRoute
   ApiPublicV1AiStreamRoute: typeof ApiPublicV1AiStreamRoute
+  ApiPublicV1AssureControlRoute: typeof ApiPublicV1AssureControlRoute
   ApiPublicV1EconomicsSummaryRoute: typeof ApiPublicV1EconomicsSummaryRoute
   ApiPublicV1ToolsExecuteRoute: typeof ApiPublicV1ToolsExecuteRoute
   ApiPublicV1AiTasksIdRoute: typeof ApiPublicV1AiTasksIdRouteWithChildren
@@ -1092,6 +1106,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1AiStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/assure/control': {
+      id: '/api/public/v1/assure/control'
+      path: '/api/public/v1/assure/control'
+      fullPath: '/api/public/v1/assure/control'
+      preLoaderRoute: typeof ApiPublicV1AssureControlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/economics/summary': {
       id: '/api/public/v1/economics/summary'
       path: '/api/public/v1/economics/summary'
@@ -1278,6 +1299,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1FeedbackRoute: ApiPublicV1FeedbackRoute,
   ApiPublicV1AiGenerateRoute: ApiPublicV1AiGenerateRoute,
   ApiPublicV1AiStreamRoute: ApiPublicV1AiStreamRoute,
+  ApiPublicV1AssureControlRoute: ApiPublicV1AssureControlRoute,
   ApiPublicV1EconomicsSummaryRoute: ApiPublicV1EconomicsSummaryRoute,
   ApiPublicV1ToolsExecuteRoute: ApiPublicV1ToolsExecuteRoute,
   ApiPublicV1AiTasksIdRoute: ApiPublicV1AiTasksIdRouteWithChildren,
