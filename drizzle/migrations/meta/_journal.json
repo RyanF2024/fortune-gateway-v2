@@ -246,6 +246,13 @@
       "when": 1790574586952,
       "tag": "0034_restrict_billing_catalogue_reads_to_authenticated",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1790576197312,
+      "tag": "0035_assure_step1_policies_decisions",
+      "breakpoints": true
     }
   ]
 }
