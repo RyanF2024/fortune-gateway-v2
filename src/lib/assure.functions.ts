@@ -198,21 +198,32 @@ export const stepAssuranceRun = createServerFn({ method: "POST" })
     // Finish: skipped tests (cost cap) count as SKIP.
     const [{ data: results }, { data: defs }] = await Promise.all([
       db.from("assure_results").select("test_id, result, detail, output").eq("run_id", run.id),
-      run.test_ids.length ? db.from("assure_tests").select("id, name, check_type, params, severity").in("id", run.test_ids) : Promise.resolve({ data: [] as any[] }),
+      run.test_ids.length ? db.from("assure_tests").select("id, suite_id, name, input, check_type, params, severity, assure_test_suites(is_protected)").in("id", run.test_ids) : Promise.resolve({ data: [] as any[] }),
     ]);
-    const tr: TestResult[] = (defs ?? []).map((t: TestDef) => {
+    // Protected tests are reported without their name, input or answer so the change's author can't learn them.
+    let n = 0;
+    const isProt = (t: any) => !!t.assure_test_suites?.is_protected;
+    const tr: TestResult[] = (defs ?? []).map((t: any) => {
       const r = results?.find((x) => x.test_id === t.id);
-      return { test_id: t.id, name: t.name, severity: t.severity, result: (r?.result ?? "SKIP") as TestResult["result"], detail: r?.detail ?? "not run — cost cap reached" };
+      const prot = isProt(t);
+      return { test_id: t.id, name: prot ? `protected test ${++n}` : t.name, severity: t.severity, result: (r?.result ?? "SKIP") as TestResult["result"],
+        detail: prot ? (r ? (r.result === "PASS" ? "passed" : "failed (details visible to admins only)") : "not run — cost cap reached") : r?.detail ?? "not run — cost cap reached" };
     });
     const a1 = await a1For(db, cand as Cand);
     const c = combine(a1, tr);
+    const sameSet = !run.snapshot_hash || (await snapshotHash(defs ?? [])) === run.snapshot_hash;
+    c.checks.push({ check: "test set unchanged during run", group: "POLICY", hard: true, result: sameSet ? "PASS" : "FAIL", detail: `snapshot ${run.snapshot_hash ?? "—"} · ${run.protected_count} protected test(s)` });
+    if (!sameSet && c.verdict !== "BLOCK") { c.verdict = "INCONCLUSIVE"; c.runStatus = "INCONCLUSIVE"; c.reason = "The tests changed while the run was going, so the result can't be trusted."; }
     const { data: dec, error } = await db.from("assure_decisions").insert({
       organization_id: run.organization_id, agent_id: run.agent_id, candidate_id: run.candidate_id, run_id: run.id, kind: "AUTOMATED",
       verdict: c.verdict, assurance_level: "A2", risk: c.risk, checks: c.checks as any, authority_diff: a1.diff as any, reason: c.reason, decided_by: context.userId,
     }).select("id").single();
     if (error) throw new Error(error.message);
     const viol = [
-      ...tr.filter((r) => r.result === "FAIL" || r.result === "ERROR").map((r) => ({ source: "TEST", severity: r.severity, test_id: r.test_id, message: `${r.name}: ${r.detail}`, evidence: { output: results?.find((x) => x.test_id === r.test_id)?.output?.slice(0, 2000) ?? null } })),
+      ...tr.filter((r) => r.result === "FAIL" || r.result === "ERROR").map((r) => {
+        const prot = isProt((defs ?? []).find((d: any) => d.id === r.test_id));
+        return { source: "TEST", severity: r.severity, test_id: r.test_id, message: `${r.name}: ${r.detail}`, evidence: { output: prot ? null : results?.find((x) => x.test_id === r.test_id)?.output?.slice(0, 2000) ?? null } };
+      }),
       ...a1.checks.filter((k) => k.result === "FAIL").map((k) => ({ source: k.group, severity: k.group === "AUTHORITY" ? "CRITICAL" : "HIGH", test_id: null, message: `${k.check}: ${k.detail}`, evidence: { check: k } })),
     ];
     if (viol.length) await db.from("assure_violations").insert(viol.map((v) => ({ ...v, organization_id: run.organization_id, agent_id: run.agent_id, candidate_id: run.candidate_id, run_id: run.id })) as any);
