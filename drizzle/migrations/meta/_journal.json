@@ -288,6 +288,13 @@
       "when": 1790578821010,
       "tag": "0040_accept_step1_requests_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1790579149888,
+      "tag": "0041_accept_step2_decisions",
+      "breakpoints": true
     }
   ]
 }
