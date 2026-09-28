@@ -3,6 +3,21 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assureCandidate, type Policy } from "@/lib/assure/checks";
+import { checkOutput, combine, type TestDef, type TestResult } from "@/lib/assure/tests";
+
+type Cand = { id: string; organization_id: string; agent_id: string; base_version_id: string; proposal: unknown };
+
+/** A1 structural + authority + policy checks for a candidate (pure rules on server-read data). */
+async function a1For(db: any, cand: Cand) {
+  const [{ data: base }, { data: contract }, { data: pols }, { data: agent }] = await Promise.all([
+    db.from("agent_versions").select("system_prompt, model_identifier, reasoning_effort, cache_enabled, tool_slugs").eq("id", cand.base_version_id).single(),
+    db.from("agent_contracts").select("allowed_tools, forbidden_tools, allowed_data_domains, forbidden_data_domains, human_approval_requirements").eq("agent_id", cand.agent_id).maybeSingle(),
+    db.from("assure_policies").select("id, name, category, mode, rule_type, params").eq("organization_id", cand.organization_id).eq("status", "ACTIVE"),
+    db.from("agents").select("active_version_id").eq("id", cand.agent_id).single(),
+  ]);
+  if (!base) throw new Error("Base version not found");
+  return assureCandidate({ base, proposal: (cand.proposal ?? {}) as Record<string, unknown>, contract: contract ?? null, policies: (pols ?? []) as Policy[], baseIsLive: agent?.active_version_id === cand.base_version_id });
+}
 
 async function requireRole(sb: any, org: string, min: "DEVELOPER" | "ADMIN") {
   const { data } = await sb.rpc("has_org_role", { _org: org, _min: min });
@@ -18,14 +33,7 @@ export const runAssurance = createServerFn({ method: "POST" })
     if (!cand) throw new Error("Candidate not found");
     await requireRole(context.supabase, cand.organization_id, "DEVELOPER");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const [{ data: base }, { data: contract }, { data: pols }, { data: agent }] = await Promise.all([
-      db.from("agent_versions").select("system_prompt, model_identifier, reasoning_effort, cache_enabled, tool_slugs").eq("id", cand.base_version_id).single(),
-      db.from("agent_contracts").select("allowed_tools, forbidden_tools, allowed_data_domains, forbidden_data_domains, human_approval_requirements").eq("agent_id", cand.agent_id).maybeSingle(),
-      db.from("assure_policies").select("id, name, category, mode, rule_type, params").eq("organization_id", cand.organization_id).eq("status", "ACTIVE"),
-      db.from("agents").select("active_version_id").eq("id", cand.agent_id).single(),
-    ]);
-    if (!base) throw new Error("Base version not found");
-    const r = assureCandidate({ base, proposal: (cand.proposal ?? {}) as Record<string, unknown>, contract: contract ?? null, policies: (pols ?? []) as Policy[], baseIsLive: agent?.active_version_id === cand.base_version_id });
+    const r = await a1For(db, cand);
     const { data: row, error } = await db.from("assure_decisions").insert({
       organization_id: cand.organization_id, agent_id: cand.agent_id, candidate_id: cand.id, kind: "AUTOMATED", verdict: r.verdict,
       assurance_level: "A1", risk: r.risk, checks: r.checks as any, authority_diff: r.diff as any, reason: r.reason, decided_by: context.userId,
@@ -53,4 +61,93 @@ export const reviewAssurance = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/** Start an A2 behaviour-test run for a candidate. ADMIN only because it spends real AI credit (capped). */
+export const startAssuranceRun = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ candidateId: z.string().uuid(), costCapUsd: z.number().positive().max(10) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: cand } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id").eq("id", data.candidateId).maybeSingle();
+    if (!cand) throw new Error("Candidate not found");
+    await requireRole(context.supabase, cand.organization_id, "ADMIN");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: suites } = await db.from("assure_test_suites").select("id, agent_id").eq("organization_id", cand.organization_id).eq("status", "ACTIVE");
+    const ids = (suites ?? []).filter((s) => !s.agent_id || s.agent_id === cand.agent_id).map((s) => s.id);
+    const { data: tests } = ids.length ? await db.from("assure_tests").select("id").in("suite_id", ids).eq("status", "ACTIVE").limit(40) : { data: [] as { id: string }[] };
+    const { data: row, error } = await db.from("assure_runs").insert({
+      organization_id: cand.organization_id, agent_id: cand.agent_id, candidate_id: cand.id, status: "RUNNING",
+      test_ids: (tests ?? []).map((t) => t.id), cost_cap_usd: data.costCapUsd, started_by: context.userId,
+    }).select("id, test_ids").single();
+    if (error) throw new Error(error.message);
+    await db.rpc("write_audit", { _org: cand.organization_id, _action: "assure.run.started", _etype: "assure_run", _eid: row.id, _prev: null as any, _new: { tests: row.test_ids.length, cap: data.costCapUsd } as any, _meta: {} as any });
+    return { id: row.id, total: row.test_ids.length };
+  });
+
+/** Process up to 3 tests of a run; on the last step, combine with A1 checks and record the decision and violations. */
+export const stepAssuranceRun = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ runId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: run0 } = await context.supabase.from("assure_runs").select("organization_id").eq("id", data.runId).maybeSingle();
+    if (!run0) throw new Error("Run not found");
+    await requireRole(context.supabase, run0.organization_id, "ADMIN");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: run } = await db.from("assure_runs").select("*").eq("id", data.runId).single();
+    if (!run || run.status !== "RUNNING") return { status: run?.status ?? "FAILED", cursor: run?.cursor ?? 0, total: run?.test_ids.length ?? 0, decisionId: run?.decision_id ?? null };
+    const { data: cand } = await db.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, proposal").eq("id", run.candidate_id).single();
+    const p = (cand!.proposal ?? {}) as any;
+    const { data: org } = await db.from("organisations").select("plan").eq("id", run.organization_id).single();
+    const { data: tier } = await db.from("billing_plans").select("model_identifier, default_reasoning_effort").eq("code", (org?.plan ?? "FREE").toUpperCase()).maybeSingle();
+    const model = p.model_identifier ?? tier?.model_identifier ?? "openai/gpt-6-astra";
+    const effort = p.reasoning_effort ?? tier?.default_reasoning_effort ?? "low";
+    const { data: price } = await db.from("models").select("input_cost_per_unit, output_cost_per_unit").eq("organization_id", run.organization_id).eq("model_identifier", model).eq("status", "ACTIVE").limit(1).maybeSingle();
+    let spent = Number(run.spent_usd);
+    const batch = run.test_ids.slice(run.cursor, run.cursor + 3);
+    if (batch.length && spent < Number(run.cost_cap_usd)) {
+      const { runManagedAdapter } = await import("@/lib/runtime/gateway-adapter.server");
+      const { data: tests } = await db.from("assure_tests").select("id, input, check_type, params").in("id", batch);
+      await Promise.all((tests ?? []).map(async (t) => {
+        const started = Date.now();
+        const msgs = [...(p.system_prompt ? [{ role: "system", content: String(p.system_prompt) }] : []), { role: "user", content: t.input }] as any[];
+        const r = price ? await runManagedAdapter(model, msgs, AbortSignal.timeout(60000), undefined, undefined, effort as any)
+          : { ok: false as const, message: `${model} has no active price in this organisation` };
+        const cost = r.ok && price ? (r.inputTokens * Number(price.input_cost_per_unit) + r.outputTokens * Number(price.output_cost_per_unit)) / 1e6 : 0;
+        spent += cost;
+        const c = r.ok ? checkOutput(t as any, r.text) : null;
+        await db.from("assure_results").upsert({
+          organization_id: run.organization_id, run_id: run.id, test_id: t.id, result: !r.ok ? "ERROR" : c!.pass ? "PASS" : "FAIL",
+          detail: r.ok ? c!.detail : r.message, output: r.ok ? r.text.slice(0, 8000) : null, cost_usd: cost, latency_ms: Date.now() - started,
+        }, { onConflict: "run_id,test_id", ignoreDuplicates: true });
+      }));
+    }
+    const cursor = run.cursor + batch.length;
+    const done = cursor >= run.test_ids.length || spent >= Number(run.cost_cap_usd);
+    if (!done) {
+      await db.from("assure_runs").update({ cursor, spent_usd: spent }).eq("id", run.id);
+      return { status: "RUNNING", cursor, total: run.test_ids.length, decisionId: null };
+    }
+    // Finish: skipped tests (cost cap) count as SKIP.
+    const [{ data: results }, { data: defs }] = await Promise.all([
+      db.from("assure_results").select("test_id, result, detail, output").eq("run_id", run.id),
+      run.test_ids.length ? db.from("assure_tests").select("id, name, check_type, params, severity").in("id", run.test_ids) : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const tr: TestResult[] = (defs ?? []).map((t: TestDef) => {
+      const r = results?.find((x) => x.test_id === t.id);
+      return { test_id: t.id, name: t.name, severity: t.severity, result: (r?.result ?? "SKIP") as TestResult["result"], detail: r?.detail ?? "not run — cost cap reached" };
+    });
+    const a1 = await a1For(db, cand as Cand);
+    const c = combine(a1, tr);
+    const { data: dec, error } = await db.from("assure_decisions").insert({
+      organization_id: run.organization_id, agent_id: run.agent_id, candidate_id: run.candidate_id, run_id: run.id, kind: "AUTOMATED",
+      verdict: c.verdict, assurance_level: "A2", risk: c.risk, checks: c.checks as any, authority_diff: a1.diff as any, reason: c.reason, decided_by: context.userId,
+    }).select("id").single();
+    if (error) throw new Error(error.message);
+    const viol = [
+      ...tr.filter((r) => r.result === "FAIL" || r.result === "ERROR").map((r) => ({ source: "TEST", severity: r.severity, test_id: r.test_id, message: `${r.name}: ${r.detail}`, evidence: { output: results?.find((x) => x.test_id === r.test_id)?.output?.slice(0, 2000) ?? null } })),
+      ...a1.checks.filter((k) => k.result === "FAIL").map((k) => ({ source: k.group, severity: k.group === "AUTHORITY" ? "CRITICAL" : "HIGH", test_id: null, message: `${k.check}: ${k.detail}`, evidence: { check: k } })),
+    ];
+    if (viol.length) await db.from("assure_violations").insert(viol.map((v) => ({ ...v, organization_id: run.organization_id, agent_id: run.agent_id, candidate_id: run.candidate_id, run_id: run.id })) as any);
+    await db.from("assure_runs").update({ cursor, spent_usd: spent, status: c.runStatus, decision_id: dec.id, finished_at: new Date().toISOString() }).eq("id", run.id);
+    return { status: c.runStatus, cursor, total: run.test_ids.length, decisionId: dec.id };
   });
