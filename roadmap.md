@@ -17,6 +17,6 @@
 - [x] Improve extras: shadow runs wired, control room, family tree, results summary
 - [x] Phase 5 Assure step 1: policies, authority diff, A1 structural checks, human review
 - [x] Phase 5 Assure step 2: test suites, assurance runs, violations, "Why was this blocked?" page
-- [ ] Phase 5 Assure step 3: dual gate enforced in DB (versions/shadow/rollout need APPROVE)
+- [x] Phase 5 Assure step 3: dual gate enforced in DB (versions/shadow/rollout need APPROVE)
 - [ ] Phase 5 Assure step 4: protected evaluators/datasets, snapshots, adversarial suite, behaviour diff
 - [ ] Phase 5 Assure step 5: continuous monitoring, drift, incidents, assurance control room, API

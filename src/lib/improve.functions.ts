@@ -151,6 +151,9 @@ export const saveCandidateAsVersion = createServerFn({ method: "POST" })
     const { data: pol } = await context.supabase.from("acceptance_policies").select("require_human_approval").eq("agent_id", c.agent_id).maybeSingle();
     const human = (last ?? []).find((x) => x.kind === "HUMAN");
     if ((pol?.require_human_approval ?? true) && human?.verdict !== "APPROVED") throw new Error("This agent's policy requires an admin to approve the change first");
+    // Dual gate: the performance verdict above AND an independent ASSURE approval are both required.
+    const { data: ad } = await context.supabase.from("assure_decisions").select("verdict").eq("candidate_id", c.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (ad?.verdict !== "APPROVE") throw new Error(ad ? `ASSURE verdict is ${ad.verdict.replace("_", " ").toLowerCase()} — it must be approved on the Assurance page first` : "Run assurance on this change (Assurance page) before saving it as a version");
     const { data: base } = await context.supabase.from("agent_versions").select("tool_slugs").eq("id", c.base_version_id).single();
     const p = c.proposal as any;
     const { data: vid, error } = await context.supabase.rpc("create_agent_version", {
