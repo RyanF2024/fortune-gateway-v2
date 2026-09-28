@@ -83,3 +83,61 @@ export const cancelAcceptRequest = createServerFn({ method: "POST" })
     await record(db, req, { outcome: "CANCELLED", kind: "REQUESTER", reason: data.note || "Cancelled.", decided_by: context.userId });
     return { ok: true };
   });
+
+const RANK: Record<string, number> = { VIEWER: 0, OPERATOR: 1, DEVELOPER: 2, ADMIN: 3, ORG_OWNER: 4, PLATFORM_OWNER: 5 };
+
+/** A person approves or rejects a request waiting for human review. Nobody may approve their own change. */
+export const decideAcceptApproval = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ requestId: z.string().uuid(), vote: z.enum(["APPROVE", "REJECT"]), note: z.string().max(1000).optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: req } = await context.supabase.from("accept_requests").select("*").eq("id", data.requestId).maybeSingle();
+    if (!req) throw new Error("Request not found");
+    if (req.status !== "HUMAN_REVIEW") throw new Error(`Request is ${req.status}; only requests waiting for human review can be approved.`);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const [{ data: me }, { data: version }, { data: dec }] = await Promise.all([
+      db.from("organization_members").select("role").eq("organization_id", req.organization_id).eq("user_id", context.userId).eq("status", "ACTIVE").maybeSingle(),
+      db.from("agent_versions").select("created_by").eq("id", req.version_id).maybeSingle(),
+      db.from("accept_decisions").select("*").eq("id", req.latest_decision_id!).maybeSingle(),
+    ]);
+    if (!me) throw new Error("You are not a member of this organisation");
+    if (req.requested_by === context.userId) throw new Error("You asked for this change, so you can't approve or reject it.");
+    if (version?.created_by && version.created_by === context.userId) throw new Error("You wrote this version, so you can't approve or reject it.");
+    if (!dec || dec.outcome !== "MANUAL_REVIEW") throw new Error("No review decision to approve; re-run the checks.");
+    const { data: policy } = dec.policy_id ? await db.from("accept_policies").select("required_roles, dual_approval").eq("id", dec.policy_id).maybeSingle() : { data: null };
+    const roles: string[] = policy?.required_roles?.length ? policy.required_roles : ["ADMIN"];
+    const minRank = Math.min(...roles.map((r) => RANK[r] ?? 3));
+    if ((RANK[me.role] ?? 0) < minRank) throw new Error(`Approval needs role ${roles.join(" or ")}; you are ${me.role}.`);
+    const { error } = await db.from("accept_approvals").insert({
+      organization_id: req.organization_id, request_id: req.id, decision_id: dec.id, manifest_hash: dec.manifest_hash,
+      approver_id: context.userId, approver_role: me.role, vote: data.vote, note: data.note ?? "",
+    });
+    if (error) throw new Error(error.code === "23505" ? "You've already voted on this request." : error.message);
+
+    if (data.vote === "REJECT") {
+      await record(db, req, { outcome: "REJECT", kind: "HUMAN", policy_id: dec.policy_id, policy_version: dec.policy_version, artifact_hash: dec.artifact_hash, manifest_hash: dec.manifest_hash, reason: `Rejected by a ${me.role.toLowerCase()}${data.note ? `: ${data.note}` : "."}`, decided_by: context.userId });
+      return { outcome: "REJECT" };
+    }
+    const needed = policy?.dual_approval ? 2 : 1;
+    const { data: votes } = await db.from("accept_approvals").select("approver_id").eq("decision_id", dec.id).eq("vote", "APPROVE");
+    const count = new Set((votes ?? []).map((v) => v.approver_id)).size;
+    if (count < needed) return { outcome: "WAITING", count, needed };
+    await record(db, req, { outcome: "APPROVE", kind: "HUMAN", policy_id: dec.policy_id, policy_version: dec.policy_version, artifact_hash: dec.artifact_hash, manifest_hash: dec.manifest_hash, checks: dec.checks, evidence: dec.evidence, reason: `Approved by ${count} ${count === 1 ? "person" : "people"} (needed ${needed}).`, decided_by: context.userId });
+    const { data: older } = await db.from("accept_requests").select("id, organization_id").eq("agent_id", req.agent_id).eq("status", "APPROVED").neq("id", req.id);
+    for (const o of older ?? []) await record(db, o, { outcome: "SUPERSEDED", kind: "SYSTEM", reason: "A newer change request for this agent was approved.", decided_by: context.userId });
+    return { outcome: "APPROVE", count, needed };
+  });
+
+/** Withdraw an approval. Needs less authority than approving (OPERATOR+). */
+export const revokeAcceptRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ requestId: z.string().uuid(), reason: z.string().min(3).max(1000) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: req } = await context.supabase.from("accept_requests").select("id, organization_id, status").eq("id", data.requestId).maybeSingle();
+    if (!req) throw new Error("Request not found");
+    if (!(await role(context.supabase, req.organization_id, "OPERATOR"))) throw new Error("You need operator rights to revoke");
+    if (!["APPROVED", "HUMAN_REVIEW"].includes(req.status)) throw new Error(`Request is ${req.status}; nothing to revoke.`);
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    await record(db, req, { outcome: "REVOKED", kind: "HUMAN", reason: `Revoked: ${data.reason}`, decided_by: context.userId });
+    return { ok: true };
+  });
