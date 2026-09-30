@@ -330,6 +330,13 @@
       "when": 1790756450684,
       "tag": "0046_work_objectives",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1790756990715,
+      "tag": "0047_accept_step5_agent_limits",
+      "breakpoints": true
     }
   ]
 }
