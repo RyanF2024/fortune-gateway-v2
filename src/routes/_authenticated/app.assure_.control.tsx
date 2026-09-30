@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { buildIncidents, type Incident } from "@/lib/assure/control";
@@ -12,15 +13,7 @@ import { useCurrentOrg } from "@/lib/registry";
 export const Route = createFileRoute("/_authenticated/app/assure_/control")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Assurance control room — FORTUNE//GATEWAY" },
-      { name: "description", content: "Every agent's pending changes, assurance verdicts, rollout status and live incidents in one place." },
-      { property: "og:title", content: "Assurance control room — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Pending changes, verdicts, rollouts and incidents per agent." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Assurance control room — FORTUNE//GATEWAY", description: "Every agent's pending changes, assurance verdicts, rollout status and live incidents in one place.", ogDescription: "Pending changes, verdicts, rollouts and incidents per agent.", noindex: true }),
   }),
   component: Control,
 });

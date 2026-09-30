@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Panel } from "@/components/gateway/primitives";
@@ -7,14 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/app/deploy")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Deployment wizard — FORTUNE//GATEWAY" },
-      { name: "description", content: "Choose a saved organisation, provider and gateway, then deploy." },
-      { property: "og:title", content: "Deployment wizard — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Deploy a saved gateway step by step." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+    meta: pageMeta({ title: "Deployment wizard — FORTUNE//GATEWAY", description: "Choose a saved organisation, provider and gateway, then deploy.", ogDescription: "Deploy a saved gateway step by step." }),
   }),
   component: DeployWizard,
 });

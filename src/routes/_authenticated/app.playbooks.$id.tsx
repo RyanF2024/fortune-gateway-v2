@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -21,15 +22,7 @@ export const Route = createFileRoute("/_authenticated/app/playbooks/$id")({
   staticData: { sitemap: false },
   validateSearch: (s) => z.object({ tab: z.enum(TABS).optional() }).parse(s),
   head: () => ({
-    meta: [
-      { title: "Playbook — FORTUNE//GATEWAY" },
-      { name: "description", content: "Run, edit and version a reusable Gateway playbook, and see how each version performs." },
-      { property: "og:title", content: "Playbook — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Run, edit and version a reusable Gateway playbook." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Playbook — FORTUNE//GATEWAY", description: "Run, edit and version a reusable Gateway playbook, and see how each version performs.", ogDescription: "Run, edit and version a reusable Gateway playbook.", noindex: true }),
   }),
   component: PlaybookDetail,
 });

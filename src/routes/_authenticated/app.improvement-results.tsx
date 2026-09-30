@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel } from "@/components/gateway/primitives";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
@@ -9,15 +10,7 @@ import { useImproveControl, perVersion, shadowSummary, pctChange } from "@/lib/i
 export const Route = createFileRoute("/_authenticated/app/improvement-results")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Improvement results — FORTUNE//GATEWAY" },
-      { name: "description", content: "What agent improvements delivered: accept rate, rollouts, rollbacks and cost and speed changes." },
-      { property: "og:title", content: "Improvement results — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "The measured results of every agent improvement." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Improvement results — FORTUNE//GATEWAY", description: "What agent improvements delivered: accept rate, rollouts, rollbacks and cost and speed changes.", ogDescription: "The measured results of every agent improvement.", noindex: true }),
   }),
   component: Results,
 });

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -9,15 +10,7 @@ import type { AssureCheck, AuthorityDiff } from "@/lib/assure/checks";
 export const Route = createFileRoute("/_authenticated/app/assure_/decisions/$id")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Why was this blocked? — FORTUNE//GATEWAY" },
-      { name: "description", content: "The rules, evidence and fixes behind an assurance decision on a proposed agent change." },
-      { property: "og:title", content: "Why was this blocked? — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Every failed rule, its evidence and what would fix it." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Why was this blocked? — FORTUNE//GATEWAY", description: "The rules, evidence and fixes behind an assurance decision on a proposed agent change.", ogDescription: "Every failed rule, its evidence and what would fix it.", noindex: true }),
   }),
   component: Decision,
 });

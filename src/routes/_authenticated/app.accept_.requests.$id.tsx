@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -11,15 +12,7 @@ import type { Check } from "@/lib/accept/engine";
 export const Route = createFileRoute("/_authenticated/app/accept_/requests/$id")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Change request — FORTUNE//GATEWAY" },
-      { name: "description", content: "Acceptance checks, evidence and decision history for one change request." },
-      { property: "og:title", content: "Change request — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Acceptance checks, evidence and decisions." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Change request — FORTUNE//GATEWAY", description: "Acceptance checks, evidence and decision history for one change request.", ogDescription: "Acceptance checks, evidence and decisions.", noindex: true }),
   }),
   component: RequestDetail,
 });

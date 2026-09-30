@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { z } from "zod";
 import { usePlaybookList } from "@/lib/playbooks/queries";
 import { AppShell } from "@/components/gateway/AppShell";
@@ -13,14 +14,7 @@ export const Route = createFileRoute("/_authenticated/app/")({
   staticData: { sitemap: false },
   validateSearch: z.object({ objective: z.string().uuid().optional() }),
   head: () => ({
-    meta: [
-      { title: "Workspace — FORTUNE//GATEWAY" },
-      { name: "description", content: "Describe the work you need done. Gateway plans it, runs it and shows what it cost." },
-      { property: "og:title", content: "Workspace — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Objective → plan → run → result → insight." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+    meta: pageMeta({ title: "Workspace — FORTUNE//GATEWAY", description: "Describe the work you need done. Gateway plans it, runs it and shows what it cost.", ogDescription: "Objective → plan → run → result → insight." }),
   }),
   component: Home,
 });

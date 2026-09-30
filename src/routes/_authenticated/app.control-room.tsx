@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -14,15 +15,7 @@ import { useImproveControl, shadowSummary, pctChange } from "@/lib/improve/contr
 export const Route = createFileRoute("/_authenticated/app/control-room")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Improvement control room — FORTUNE//GATEWAY" },
-      { name: "description", content: "Pending changes, approvals, background tests and rollout status for every agent." },
-      { property: "og:title", content: "Improvement control room — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Every agent's pending changes, approvals and rollouts in one place." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Improvement control room — FORTUNE//GATEWAY", description: "Pending changes, approvals, background tests and rollout status for every agent.", ogDescription: "Every agent's pending changes, approvals and rollouts in one place.", noindex: true }),
   }),
   component: ControlRoom,
 });

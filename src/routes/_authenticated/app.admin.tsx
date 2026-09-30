@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
@@ -9,14 +10,7 @@ import { adminStatusQuery } from "@/lib/admin-queries";
 export const Route = createFileRoute("/_authenticated/app/admin")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Admin — FORTUNE//GATEWAY" },
-      { name: "description", content: "Admin console: sign-ups, active sessions and AI chat issues." },
-      { property: "og:title", content: "Admin — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Sign-ups, sessions and AI chat issue management." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+    meta: pageMeta({ title: "Admin — FORTUNE//GATEWAY", description: "Admin console: sign-ups, active sessions and AI chat issues.", ogDescription: "Sign-ups, sessions and AI chat issue management." }),
   }),
   component: AdminLayout,
 });
