@@ -44,12 +44,14 @@ export const evaluateAcceptRequest = createServerFn({ method: "POST" })
     const orFilter = req.candidate_id ? `version_id.eq.${req.version_id},candidate_id.eq.${req.candidate_id}` : `version_id.eq.${req.version_id}`;
     const assure = (await db.from("assure_decisions").select("id, verdict, assurance_level, created_at").eq("organization_id", req.organization_id).or(orFilter).order("created_at", { ascending: false }).limit(1)).data?.[0] ?? null;
     const policy = pols?.[0] ?? null;
+    const { data: limits } = await db.from("accept_agent_limits").select("max_traffic_percent, allowed_modes, max_permits_per_day, frozen").eq("agent_id", req.agent_id).maybeSingle();
+    const { count: permitsLast24h } = await db.from("accept_permits").select("id", { count: "exact", head: true }).eq("agent_id", req.agent_id).gte("issued_at", new Date(Date.now() - 864e5).toISOString());
     const RANK: Record<string, number> = { VIEWER: 0, OPERATOR: 1, DEVELOPER: 2, ADMIN: 3, ORG_OWNER: 4, PLATFORM_OWNER: 5 };
 
     const r = evaluateAcceptance({
       now: Date.now(), request: req, requesterRoleOk: (RANK[reqRole?.role ?? "VIEWER"] ?? 0) >= 2,
       version, parentTools: parent?.tool_slugs ?? null, candidate: cand, policy,
-      performance: perf, assurance: assure,
+      performance: perf, assurance: assure, limits, permitsLast24h: permitsLast24h ?? 0,
     });
     const artifact_hash = version ? await sha({ p: version.system_prompt, m: version.model_identifier, e: version.reasoning_effort, c: version.cache_enabled, t: version.tool_slugs }) : null;
     const evidence = [
