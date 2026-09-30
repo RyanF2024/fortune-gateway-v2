@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -8,15 +9,7 @@ import { useCurrentOrg } from "@/lib/registry";
 export const Route = createFileRoute("/_authenticated/app/history")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Work history — FORTUNE//GATEWAY" },
-      { name: "description", content: "Every objective you've planned and run, ready to reopen, edit and run again." },
-      { property: "og:title", content: "Work history — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Saved objectives, plans and results." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Work history — FORTUNE//GATEWAY", description: "Every objective you've planned and run, ready to reopen, edit and run again.", ogDescription: "Saved objectives, plans and results.", noindex: true }),
   }),
   component: History,
 });

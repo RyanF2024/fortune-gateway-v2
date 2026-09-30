@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -10,15 +11,7 @@ import { fmtUsd } from "@/lib/runtime-queries";
 export const Route = createFileRoute("/_authenticated/app/playbooks/agents")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Playbooks by agent — FORTUNE//GATEWAY" },
-      { name: "description", content: "See which playbooks apply to each agent and how their runs went." },
-      { property: "og:title", content: "Playbooks by agent — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "See which playbooks apply to each agent and how their runs went." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Playbooks by agent — FORTUNE//GATEWAY", description: "See which playbooks apply to each agent and how their runs went.", noindex: true }),
   }),
   component: ByAgent,
 });

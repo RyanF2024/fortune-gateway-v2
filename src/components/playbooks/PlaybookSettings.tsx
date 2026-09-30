@@ -7,7 +7,7 @@ import { atLeast } from "@/lib/org-queries";
 import { ROLE_OPTIONS } from "@/lib/playbooks/types";
 
 type Pb = { id: string; organization_id: string; run_min_role: string; edit_min_role: string; publish_min_role: string };
-const sel = "rounded-sm border border-border bg-obsidian px-2 py-1 font-mono text-xs";
+import { monoFieldCls as sel } from "@/lib/ui-classes";
 const label = (r: string) => r.replace("ORG_", "").toLowerCase();
 
 /** Which agents this playbook applies to, and which team roles can run / edit / publish it. */

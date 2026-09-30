@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Panel } from "@/components/gateway/primitives";
@@ -7,14 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/app/setup")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Setup wizard — FORTUNE//GATEWAY" },
-      { name: "description", content: "Walk through your gateway deployment step by step: organisation, provider, routing, guardrails and rollout." },
-      { property: "og:title", content: "Setup wizard — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Step-by-step deployment setup for your AI gateway." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+    meta: pageMeta({ title: "Setup wizard — FORTUNE//GATEWAY", description: "Walk through your gateway deployment step by step: organisation, provider, routing, guardrails and rollout.", ogDescription: "Step-by-step deployment setup for your AI gateway." }),
   }),
   component: SetupWizard,
 });

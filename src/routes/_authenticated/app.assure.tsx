@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -16,15 +17,7 @@ import { RunTestsButton, RunsPanel, SuitesPanel, useAssureTests } from "@/compon
 export const Route = createFileRoute("/_authenticated/app/assure")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Assurance — FORTUNE//GATEWAY" },
-      { name: "description", content: "Behavioural contracts, assurance policies, authority diffs and independent verdicts on proposed agent changes." },
-      { property: "og:title", content: "Assurance — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Independent checks on whether a proposed behaviour is allowed to exist." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Assurance — FORTUNE//GATEWAY", description: "Behavioural contracts, assurance policies, authority diffs and independent verdicts on proposed agent changes.", ogDescription: "Independent checks on whether a proposed behaviour is allowed to exist.", noindex: true }),
   }),
   component: Assure,
 });

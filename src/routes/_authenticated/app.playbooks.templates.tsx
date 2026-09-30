@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -14,15 +15,7 @@ import { TEMPLATES, type PbTemplate } from "@/lib/playbooks/templates";
 export const Route = createFileRoute("/_authenticated/app/playbooks/templates")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Playbook templates — FORTUNE//GATEWAY" },
-      { name: "description", content: "Ready-made playbooks you can copy, adjust and publish." },
-      { property: "og:title", content: "Playbook templates — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Ready-made playbooks you can copy, adjust and publish." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Playbook templates — FORTUNE//GATEWAY", description: "Ready-made playbooks you can copy, adjust and publish.", noindex: true }),
   }),
   component: Templates,
 });

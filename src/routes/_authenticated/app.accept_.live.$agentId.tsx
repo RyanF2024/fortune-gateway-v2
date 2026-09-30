@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -8,15 +9,7 @@ import { permitState } from "@/lib/accept/control";
 export const Route = createFileRoute("/_authenticated/app/accept_/live/$agentId")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Why is this live? — FORTUNE//GATEWAY" },
-      { name: "description", content: "The approval chain behind an agent's live version: request, checks, approvals, assurance and permission." },
-      { property: "og:title", content: "Why is this live? — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "The approval chain behind an agent's live version." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Why is this live? — FORTUNE//GATEWAY", description: "The approval chain behind an agent's live version: request, checks, approvals, assurance and permission.", ogDescription: "The approval chain behind an agent's live version.", noindex: true }),
   }),
   component: WhyLive,
 });

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -15,15 +16,7 @@ import { fmtUsd } from "@/lib/runtime-queries";
 export const Route = createFileRoute("/_authenticated/app/improve/experiments/$id")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Replay test — FORTUNE//GATEWAY" },
-      { name: "description", content: "Side-by-side replay of past runs on the current agent version and a proposed change." },
-      { property: "og:title", content: "Replay test — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Measure a proposed change's cost, speed and answers before it goes anywhere near production." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Replay test — FORTUNE//GATEWAY", description: "Side-by-side replay of past runs on the current agent version and a proposed change.", ogDescription: "Measure a proposed change's cost, speed and answers before it goes anywhere near production.", noindex: true }),
   }),
   component: Experiment,
 });

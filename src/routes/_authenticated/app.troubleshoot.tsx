@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useState, type FormEvent } from "react";
@@ -9,14 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/app/troubleshoot")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Troubleshoot — FORTUNE//GATEWAY" },
-      { name: "description", content: "Describe a setup or deployment issue and get AI-powered troubleshooting steps." },
-      { property: "og:title", content: "Troubleshoot — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "AI-powered setup and deployment troubleshooting." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+    meta: pageMeta({ title: "Troubleshoot — FORTUNE//GATEWAY", description: "Describe a setup or deployment issue and get AI-powered troubleshooting steps.", ogDescription: "AI-powered setup and deployment troubleshooting." }),
   }),
   component: TroubleshootPage,
 });

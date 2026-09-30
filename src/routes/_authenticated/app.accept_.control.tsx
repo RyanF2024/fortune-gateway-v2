@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,22 +14,14 @@ import { buildAcceptControl } from "@/lib/accept/control";
 export const Route = createFileRoute("/_authenticated/app/accept_/control")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Acceptance control room — FORTUNE//GATEWAY" },
-      { name: "description", content: "Per-agent change requests, go-live permissions and automatic limits in one view." },
-      { property: "og:title", content: "Acceptance control room — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Per-agent change requests, go-live permissions and automatic limits in one view." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Acceptance control room — FORTUNE//GATEWAY", description: "Per-agent change requests, go-live permissions and automatic limits in one view.", noindex: true }),
   }),
   component: AcceptControl,
 });
 
 type Lim = { agent_id: string; max_traffic_percent: number; allowed_modes: string[]; max_permits_per_day: number; frozen: boolean };
 const MODES = ["SHADOW", "CANARY", "FULL"];
-const inputCls = "rounded-sm border border-border bg-obsidian px-2 py-1 font-mono text-xs";
+import { monoFieldCls as inputCls } from "@/lib/ui-classes";
 
 function AcceptControl() {
   const { orgId, role, loading } = useCurrentOrg();

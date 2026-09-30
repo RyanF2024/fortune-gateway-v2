@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
@@ -9,15 +10,7 @@ import { useImproveControl, perVersion, type ControlData, type CRVersion } from 
 export const Route = createFileRoute("/_authenticated/app/lineage")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Version family tree — FORTUNE//GATEWAY" },
-      { name: "description", content: "Where every agent version came from: parent, proposed change, test verdict, approval and rollout." },
-      { property: "og:title", content: "Version family tree — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Every agent version traced back to the evidence behind it." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Version family tree — FORTUNE//GATEWAY", description: "Where every agent version came from: parent, proposed change, test verdict, approval and rollout.", ogDescription: "Every agent version traced back to the evidence behind it.", noindex: true }),
   }),
   component: Lineage,
 });

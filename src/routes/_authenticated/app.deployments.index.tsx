@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -8,14 +9,7 @@ import { statusTone } from "@/lib/deployment-status";
 export const Route = createFileRoute("/_authenticated/app/deployments/")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Deployments — FORTUNE//GATEWAY" },
-      { name: "description", content: "Every deployment with its organisation, provider, gateway and status." },
-      { property: "og:title", content: "Deployments — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "See all your deployed gateway setups." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+    meta: pageMeta({ title: "Deployments — FORTUNE//GATEWAY", description: "Every deployment with its organisation, provider, gateway and status.", ogDescription: "See all your deployed gateway setups." }),
   }),
   component: DeploymentsList,
 });

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -8,14 +9,7 @@ import { statusTone } from "@/lib/deployment-status";
 export const Route = createFileRoute("/_authenticated/app/deployments/$id")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Deployment dashboard — FORTUNE//GATEWAY" },
-      { name: "description", content: "Settings, logs, metrics and reruns for a single deployment." },
-      { property: "og:title", content: "Deployment dashboard — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Manage one deployment: settings, logs, metrics and reruns." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
+    meta: pageMeta({ title: "Deployment dashboard — FORTUNE//GATEWAY", description: "Settings, logs, metrics and reruns for a single deployment.", ogDescription: "Manage one deployment: settings, logs, metrics and reruns." }),
   }),
   component: DeploymentDashboard,
 });

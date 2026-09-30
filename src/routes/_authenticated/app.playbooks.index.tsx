@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,20 +16,12 @@ import { usePlaybookList } from "@/lib/playbooks/queries";
 export const Route = createFileRoute("/_authenticated/app/playbooks/")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Playbooks — FORTUNE//GATEWAY" },
-      { name: "description", content: "Reusable, versioned execution strategies that Gateway can run, measure and improve." },
-      { property: "og:title", content: "Playbooks — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Reusable, versioned execution strategies that Gateway can run, measure and improve." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Playbooks — FORTUNE//GATEWAY", description: "Reusable, versioned execution strategies that Gateway can run, measure and improve.", noindex: true }),
   }),
   component: PlaybooksIndex,
 });
 
-const inputCls = "w-full rounded-sm border border-border bg-obsidian px-3 py-2 text-sm";
+import { fieldCls as inputCls } from "@/lib/ui-classes";
 
 function PlaybooksIndex() {
   const { orgId, role, loading } = useCurrentOrg();
