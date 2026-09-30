@@ -9,7 +9,7 @@ import { normalizeConfig, type PbStepResult } from "@/lib/playbooks/types";
 import type { EvalSummary } from "@/lib/playbooks/evaluate";
 import { fmtMs, fmtUsd } from "@/lib/runtime-queries";
 
-const inputCls = "w-full rounded-sm border border-border bg-obsidian px-3 py-2 text-sm";
+import { fieldCls as inputCls } from "@/lib/ui-classes";
 
 export function PlaybookRunner({ playbookId, version, canRun, avgCost, agents = [] }: { agents?: { id: string; name: string }[]; playbookId: string; version: { id: string; version_number: number; configuration: unknown }; canRun: boolean; avgCost: number | null }) {
   const cfg = normalizeConfig(version.configuration);

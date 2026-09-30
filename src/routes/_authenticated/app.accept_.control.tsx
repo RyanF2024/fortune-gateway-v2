@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/app/accept_/control")({
 
 type Lim = { agent_id: string; max_traffic_percent: number; allowed_modes: string[]; max_permits_per_day: number; frozen: boolean };
 const MODES = ["SHADOW", "CANARY", "FULL"];
-const inputCls = "rounded-sm border border-border bg-obsidian px-2 py-1 font-mono text-xs";
+import { monoFieldCls as inputCls } from "@/lib/ui-classes";
 
 function AcceptControl() {
   const { orgId, role, loading } = useCurrentOrg();

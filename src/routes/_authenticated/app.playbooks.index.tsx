@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/app/playbooks/")({
   component: PlaybooksIndex,
 });
 
-const inputCls = "w-full rounded-sm border border-border bg-obsidian px-3 py-2 text-sm";
+import { fieldCls as inputCls } from "@/lib/ui-classes";
 
 function PlaybooksIndex() {
   const { orgId, role, loading } = useCurrentOrg();

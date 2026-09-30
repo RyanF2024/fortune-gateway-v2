@@ -5,9 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Panel } from "@/components/gateway/primitives";
 import { EVAL_TYPES, INPUT_TYPES, STEP_TYPES, STEP_ROLES, newStepId, normalizeConfig, type PbConfig } from "@/lib/playbooks/types";
 
-const inputCls = "w-full rounded-sm border border-border bg-obsidian px-3 py-2 text-sm";
-const smallCls = "rounded-sm border border-border bg-obsidian px-2 py-1.5 text-xs";
-const btn = "mono-label hover:text-foreground";
+import { fieldCls as inputCls, smallFieldCls as smallCls, linkBtn as btn } from "@/lib/ui-classes";
 
 type Draft = { id: string; version_number: number; purpose: string; configuration: unknown; change_note: string };
 
