@@ -4,7 +4,7 @@ import { z } from "zod";
 import { runManagedAdapter, type AdapterResult, type GatewayMessage } from "./gateway-adapter.server";
 import { startShadow, type ShadowLive } from "./shadow.server";
 import { isByokType, runByokAdapter } from "./byok-adapters.server";
-import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse } from "./common.server";
+import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse, type AuthedKey, type Db } from "./common.server";
 import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
 import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
@@ -65,10 +65,12 @@ export async function runRequest(
   mode: "sync" | "stream",
   sink: Sink = () => {},
   onDelta?: (text: string) => void,
+  // Signed-in workspace runs: the caller already verified the user's org role, so no API key is involved.
+  preAuth?: { db: Db; key: AuthedKey },
 ): Promise<RunOutcome> {
   const traceId = newTraceId();
   const started = Date.now();
-  const authed = await authenticate(request, traceId);
+  const authed = preAuth ? { ...preAuth, rateHeaders: {} as Record<string, string> } : await authenticate(request, traceId);
   if (authed instanceof Response) return { kind: "response", response: authed };
   const { db, key, rateHeaders } = authed;
   const err = (status: number, code: string, message: string, taskId?: string): RunOutcome =>

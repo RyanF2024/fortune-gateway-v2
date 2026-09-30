@@ -7,7 +7,15 @@ import { useCurrentOrg } from "@/lib/registry";
 type Item = { label: string; hint: string; to: string; params?: Record<string, string> };
 
 const COMMANDS: Item[] = [
-  { label: "Go to Control Tower", hint: "page", to: "/app" },
+  { label: "Home — plan new work", hint: "page", to: "/app" },
+  { label: "Work history", hint: "page", to: "/app/history" },
+  { label: "Setup wizard", hint: "page", to: "/app/setup" },
+  { label: "Deployments", hint: "page", to: "/app/deployments" },
+  { label: "Deployment wizard", hint: "page", to: "/app/deploy" },
+  { label: "Gateway Fabric", hint: "page", to: "/app/fabric" },
+  { label: "Troubleshoot", hint: "page", to: "/app/troubleshoot" },
+  { label: "Improve control room", hint: "page", to: "/app/control-room" },
+  { label: "Assurance control room", hint: "page", to: "/app/assure/control" },
   { label: "Applications", hint: "page", to: "/app/applications" },
   { label: "Agents", hint: "page", to: "/app/agents" },
   { label: "Models", hint: "page", to: "/app/models" },

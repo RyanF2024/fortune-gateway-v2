@@ -42,7 +42,7 @@ export async function getDb() {
 }
 export type Db = Awaited<ReturnType<typeof getDb>>;
 
-export type AuthedKey = { key_id: string; organization_id: string; application_id: string | null; environment: string };
+export type AuthedKey = { key_id: string | null; organization_id: string; application_id: string | null; environment: string };
 
 /** Authenticate the API key and apply its per-minute rate limit. */
 export async function authenticate(request: Request, traceId: string): Promise<{ db: Db; key: AuthedKey; rateHeaders: Record<string, string> } | Response> {
@@ -58,7 +58,7 @@ export async function authenticate(request: Request, traceId: string): Promise<{
   const key = keyRows?.[0] as AuthedKey | undefined;
   if (!key) return errorResponse(401, "UNAUTHENTICATED", "Invalid, revoked or expired API key.", traceId);
 
-  const { data: rl, error: rlErr } = await db.rpc("consume_rate_limit", { _key: key.key_id });
+  const { data: rl, error: rlErr } = await db.rpc("consume_rate_limit", { _key: key.key_id! });
   const r = rl?.[0];
   if (rlErr || !r) {
     console.error("[runtime] consume_rate_limit failed", traceId, rlErr);
