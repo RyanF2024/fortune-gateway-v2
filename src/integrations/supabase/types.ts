@@ -2931,8 +2931,58 @@ export type Database = {
           },
         ]
       }
+      playbook_agents: {
+        Row: {
+          agent_id: string
+          created_at: string
+          created_by: string
+          id: string
+          organization_id: string
+          playbook_id: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id: string
+          playbook_id: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id?: string
+          playbook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playbook_agents_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbook_agents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbook_agents_playbook_id_fkey"
+            columns: ["playbook_id"]
+            isOneToOne: false
+            referencedRelation: "playbooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       playbook_runs: {
         Row: {
+          agent_id: string | null
           completed_at: string | null
           cost: number
           created_at: string
@@ -2952,6 +3002,7 @@ export type Database = {
           tokens_output: number
         }
         Insert: {
+          agent_id?: string | null
           completed_at?: string | null
           cost?: number
           created_at?: string
@@ -2971,6 +3022,7 @@ export type Database = {
           tokens_output?: number
         }
         Update: {
+          agent_id?: string | null
           completed_at?: string | null
           cost?: number
           created_at?: string
@@ -2990,6 +3042,13 @@ export type Database = {
           tokens_output?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "playbook_runs_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "playbook_runs_organization_id_fkey"
             columns: ["organization_id"]
@@ -3094,13 +3153,17 @@ export type Database = {
           created_by: string
           current_version_id: string | null
           description: string
+          edit_min_role: Database["public"]["Enums"]["member_role"]
           id: string
           name: string
           organization_id: string
+          publish_min_role: Database["public"]["Enums"]["member_role"]
           purpose: string
+          run_min_role: Database["public"]["Enums"]["member_role"]
           slug: string
           source_objective_id: string | null
           status: string
+          template_key: string | null
           updated_at: string
         }
         Insert: {
@@ -3110,13 +3173,17 @@ export type Database = {
           created_by?: string
           current_version_id?: string | null
           description?: string
+          edit_min_role?: Database["public"]["Enums"]["member_role"]
           id?: string
           name: string
           organization_id: string
+          publish_min_role?: Database["public"]["Enums"]["member_role"]
           purpose?: string
+          run_min_role?: Database["public"]["Enums"]["member_role"]
           slug: string
           source_objective_id?: string | null
           status?: string
+          template_key?: string | null
           updated_at?: string
         }
         Update: {
@@ -3126,13 +3193,17 @@ export type Database = {
           created_by?: string
           current_version_id?: string | null
           description?: string
+          edit_min_role?: Database["public"]["Enums"]["member_role"]
           id?: string
           name?: string
           organization_id?: string
+          publish_min_role?: Database["public"]["Enums"]["member_role"]
           purpose?: string
+          run_min_role?: Database["public"]["Enums"]["member_role"]
           slug?: string
           source_objective_id?: string | null
           status?: string
+          template_key?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -4409,6 +4480,10 @@ export type Database = {
       evaluate_rollout: { Args: { _agent: string }; Returns: string }
       evaluate_runtime_alerts: { Args: { _org: string }; Returns: undefined }
       get_provider_secret: { Args: { _provider: string }; Returns: string }
+      greatest_role: {
+        Args: { _r: Database["public"]["Enums"]["member_role"] }
+        Returns: Database["public"]["Enums"]["member_role"]
+      }
       has_org_role: {
         Args: { _min: Database["public"]["Enums"]["member_role"]; _org: string }
         Returns: boolean
