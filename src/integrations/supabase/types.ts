@@ -3915,6 +3915,72 @@ export type Database = {
           },
         ]
       }
+      work_objectives: {
+        Row: {
+          advanced: Json
+          created_at: string
+          created_by: string
+          estimate: Json
+          id: string
+          inputs: Json
+          last_result: Json | null
+          last_task_id: string | null
+          objective: string
+          organization_id: string
+          output_pref: string
+          plan: Json
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          advanced?: Json
+          created_at?: string
+          created_by?: string
+          estimate?: Json
+          id?: string
+          inputs?: Json
+          last_result?: Json | null
+          last_task_id?: string | null
+          objective: string
+          organization_id: string
+          output_pref?: string
+          plan?: Json
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          advanced?: Json
+          created_at?: string
+          created_by?: string
+          estimate?: Json
+          id?: string
+          inputs?: Json
+          last_result?: Json | null
+          last_task_id?: string | null
+          objective?: string
+          organization_id?: string
+          output_pref?: string
+          plan?: Json
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_objectives_last_task_id_fkey"
+            columns: ["last_task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_objectives_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
