@@ -11,7 +11,7 @@ type RunRow = { id: string; created_at: string; playbook_version_id: string; age
 export function RunHistory({ runs, versions, agents }: { runs: RunRow[]; versions: { id: string; version_number: number }[]; agents: { id: string; name: string }[] }) {
   const d = { runs, versions, linkedAgents: agents };
   return (
-        <Panel title="Run history" bodyClassName="p-0 sm:p-0">
+    <Panel title="Run history" bodyClassName="p-0 sm:p-0">
       {d.runs.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No runs yet.</p> : (
         <DataTable
           columns={["when", "version", "agent", "status", "checks", "cost", "time", "steps"]}
