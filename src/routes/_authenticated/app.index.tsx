@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
-import { usePlaybookList } from "./app.playbooks.index";
+import { usePlaybookList } from "@/lib/playbooks/queries";
 import { AppShell } from "@/components/gateway/AppShell";
 import { AlertsPanel } from "@/components/gateway/AlertsPanel";
 import { WelcomePanel } from "@/components/gateway/WelcomePanel";

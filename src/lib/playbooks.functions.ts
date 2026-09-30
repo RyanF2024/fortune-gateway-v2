@@ -119,7 +119,7 @@ export const runPlaybookStep = createServerFn({ method: "POST" })
       patch["output_snapshot"] = { text: finalText };
       if (r.status !== "FAILED") patch["evaluation_summary"] = evaluateRun(cfg.evaluations, { text: finalText, cost: sum("cost"), latency_ms: sum("latency_ms") });
     }
-    const { error } = await db.from("playbook_runs").update(patch).eq("id", run.id);
+    const { error } = await db.from("playbook_runs").update(patch as never).eq("id", run.id);
     if (error) throw new Error(error.message);
     return { step: r, done, status: (patch["status"] as string) ?? "RUNNING", evaluation: patch["evaluation_summary"] ?? null, cost: sum("cost"), latency_ms: sum("latency_ms") };
   });
