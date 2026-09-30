@@ -11,8 +11,12 @@ export async function startShadow(db: Db, p: {
   org: string; agentId: string; traceId: string; input: GatewayMessage[]; liveModel: string;
 }): Promise<((live: ShadowLive) => Promise<void>) | null> {
   try {
-    const { data: st } = await db.from("shadow_tests").select("id, version_id, sample_pct").eq("agent_id", p.agentId).eq("status", "ACTIVE").maybeSingle();
+    const { data: st } = await db.from("shadow_tests").select("id, version_id, sample_pct, accept_permit_id").eq("agent_id", p.agentId).eq("status", "ACTIVE").maybeSingle();
     if (!st) return null;
+    if (st.accept_permit_id) {
+      const { data: pm } = await db.from("accept_permits").select("revoked_at").eq("id", st.accept_permit_id).maybeSingle();
+      if (!pm || pm.revoked_at) return null; // ACCEPT permit withdrawn: stop background testing
+    }
     let h = 7; for (const ch of p.traceId) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
     if (h % 100 >= st.sample_pct) return null;
     const { data: ok } = await db.rpc("claim_shadow_slot", { _id: st.id });
