@@ -3521,6 +3521,7 @@ export type Database = {
       }
       shadow_tests: {
         Row: {
+          accept_permit_id: string | null
           agent_id: string
           baseline_version_id: string | null
           created_at: string
@@ -3535,6 +3536,7 @@ export type Database = {
           version_id: string
         }
         Insert: {
+          accept_permit_id?: string | null
           agent_id: string
           baseline_version_id?: string | null
           created_at?: string
@@ -3549,6 +3551,7 @@ export type Database = {
           version_id: string
         }
         Update: {
+          accept_permit_id?: string | null
           agent_id?: string
           baseline_version_id?: string | null
           created_at?: string
@@ -3563,6 +3566,13 @@ export type Database = {
           version_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "shadow_tests_accept_permit_id_fkey"
+            columns: ["accept_permit_id"]
+            isOneToOne: false
+            referencedRelation: "accept_permits"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "shadow_tests_agent_id_fkey"
             columns: ["agent_id"]
@@ -3811,6 +3821,7 @@ export type Database = {
       }
       version_rollouts: {
         Row: {
+          accept_permit_id: string | null
           agent_id: string
           baseline_version_id: string | null
           created_at: string
@@ -3829,6 +3840,7 @@ export type Database = {
           version_id: string
         }
         Insert: {
+          accept_permit_id?: string | null
           agent_id: string
           baseline_version_id?: string | null
           created_at?: string
@@ -3847,6 +3859,7 @@ export type Database = {
           version_id: string
         }
         Update: {
+          accept_permit_id?: string | null
           agent_id?: string
           baseline_version_id?: string | null
           created_at?: string
@@ -3865,6 +3878,13 @@ export type Database = {
           version_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "version_rollouts_accept_permit_id_fkey"
+            columns: ["accept_permit_id"]
+            isOneToOne: false
+            referencedRelation: "accept_permits"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "version_rollouts_agent_id_fkey"
             columns: ["agent_id"]
@@ -3920,6 +3940,10 @@ export type Database = {
         Returns: string
       }
       accept_sign: { Args: { _payload: string }; Returns: string }
+      accept_take_permit: {
+        Args: { _pct: number; _stage: string; _version: string }
+        Returns: string
+      }
       accrue_invoice: {
         Args: { _byok: boolean; _cost_usd: number; _org: string }
         Returns: undefined
