@@ -2931,6 +2931,234 @@ export type Database = {
           },
         ]
       }
+      playbook_runs: {
+        Row: {
+          completed_at: string | null
+          cost: number
+          created_at: string
+          created_by: string | null
+          evaluation_summary: Json | null
+          id: string
+          input_snapshot: Json
+          latency_ms: number
+          organization_id: string
+          output_snapshot: Json | null
+          playbook_id: string
+          playbook_version_id: string
+          started_at: string
+          status: string
+          step_results: Json
+          tokens_input: number
+          tokens_output: number
+        }
+        Insert: {
+          completed_at?: string | null
+          cost?: number
+          created_at?: string
+          created_by?: string | null
+          evaluation_summary?: Json | null
+          id?: string
+          input_snapshot?: Json
+          latency_ms?: number
+          organization_id: string
+          output_snapshot?: Json | null
+          playbook_id: string
+          playbook_version_id: string
+          started_at?: string
+          status?: string
+          step_results?: Json
+          tokens_input?: number
+          tokens_output?: number
+        }
+        Update: {
+          completed_at?: string | null
+          cost?: number
+          created_at?: string
+          created_by?: string | null
+          evaluation_summary?: Json | null
+          id?: string
+          input_snapshot?: Json
+          latency_ms?: number
+          organization_id?: string
+          output_snapshot?: Json | null
+          playbook_id?: string
+          playbook_version_id?: string
+          started_at?: string
+          status?: string
+          step_results?: Json
+          tokens_input?: number
+          tokens_output?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playbook_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbook_runs_playbook_id_fkey"
+            columns: ["playbook_id"]
+            isOneToOne: false
+            referencedRelation: "playbooks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbook_runs_playbook_version_id_fkey"
+            columns: ["playbook_version_id"]
+            isOneToOne: false
+            referencedRelation: "playbook_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playbook_versions: {
+        Row: {
+          change_note: string
+          configuration: Json
+          created_at: string
+          created_by: string
+          id: string
+          organization_id: string
+          parent_version_id: string | null
+          playbook_id: string
+          published_at: string | null
+          published_by: string | null
+          purpose: string
+          status: string
+          updated_at: string
+          version_number: number
+        }
+        Insert: {
+          change_note?: string
+          configuration?: Json
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id: string
+          parent_version_id?: string | null
+          playbook_id: string
+          published_at?: string | null
+          published_by?: string | null
+          purpose?: string
+          status?: string
+          updated_at?: string
+          version_number: number
+        }
+        Update: {
+          change_note?: string
+          configuration?: Json
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id?: string
+          parent_version_id?: string | null
+          playbook_id?: string
+          published_at?: string | null
+          published_by?: string | null
+          purpose?: string
+          status?: string
+          updated_at?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playbook_versions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbook_versions_parent_version_id_fkey"
+            columns: ["parent_version_id"]
+            isOneToOne: false
+            referencedRelation: "playbook_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbook_versions_playbook_id_fkey"
+            columns: ["playbook_id"]
+            isOneToOne: false
+            referencedRelation: "playbooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playbooks: {
+        Row: {
+          archived_at: string | null
+          category: string
+          created_at: string
+          created_by: string
+          current_version_id: string | null
+          description: string
+          id: string
+          name: string
+          organization_id: string
+          purpose: string
+          slug: string
+          source_objective_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string
+          current_version_id?: string | null
+          description?: string
+          id?: string
+          name: string
+          organization_id: string
+          purpose?: string
+          slug: string
+          source_objective_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string
+          current_version_id?: string | null
+          description?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          purpose?: string
+          slug?: string
+          source_objective_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playbooks_current_version_fk"
+            columns: ["current_version_id"]
+            isOneToOne: false
+            referencedRelation: "playbook_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbooks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playbooks_source_objective_id_fkey"
+            columns: ["source_objective_id"]
+            isOneToOne: false
+            referencedRelation: "work_objectives"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -4209,6 +4437,10 @@ export type Database = {
         Args: { _org: string }
         Returns: Database["public"]["Enums"]["member_role"]
       }
+      publish_playbook_version: {
+        Args: { _note?: string; _version: string }
+        Returns: undefined
+      }
       record_usage: {
         Args: {
           _idem: string
@@ -4226,6 +4458,7 @@ export type Database = {
         Args: { _r: Database["public"]["Enums"]["member_role"] }
         Returns: number
       }
+      rollback_playbook: { Args: { _version: string }; Returns: undefined }
       seed_sample_data: { Args: { _org: string }; Returns: Json }
       set_alert_status: {
         Args: { _id: string; _status: string }
