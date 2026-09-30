@@ -28,3 +28,6 @@
 - [x] Redesign phase 1: work-first menu (Home, Work, Intelligence, Control, Models & Tools, Developer, Settings)
 - [x] Redesign phase 2: Workspace home (objective → plan → edit → run → result → insight), saved history
 - [x] Redesign phase 3: landing page rewritten around "Turn AI intent into efficient execution"
+- [x] Playbooks: foundation, pages, editor, versions/rollback/diff, run through runtime with evaluation, run history, Home "Save as playbook"
+- [ ] Playbooks: optimization suggestions + version experiments (brief phase 6)
+- [ ] Playbooks: polish pass — mobile, motion, empty/loading states (brief phase 8)
