@@ -120,9 +120,12 @@ export async function runRequest(
     agent = data;
     let verId = data.active_version_id;
     // Gradual rollout: a fixed share of requests (bucketed by trace id, never random) runs the new version.
-    const { data: ro } = await db.from("version_rollouts").select("id, version_id, stages, stage_index").eq("agent_id", data.id).eq("status", "ACTIVE").maybeSingle();
-    if (ro && verId) {
-      const share = (ro.stages as number[])[ro.stage_index] ?? 0;
+    const { data: ro } = await db.from("version_rollouts").select("id, version_id, stages, stage_index, accept_permit_id").eq("agent_id", data.id).eq("status", "ACTIVE").maybeSingle();
+    // ACCEPT: the new version only gets traffic while its go-live permit is unrevoked, capped at the permit's share.
+    let permit: { max_traffic_percent: number; revoked_at: string | null } | null = null;
+    if (ro?.accept_permit_id) permit = (await db.from("accept_permits").select("max_traffic_percent, revoked_at").eq("id", ro.accept_permit_id).maybeSingle()).data;
+    if (ro && verId && (!ro.accept_permit_id || (permit && !permit.revoked_at))) {
+      const share = Math.min((ro.stages as number[])[ro.stage_index] ?? 0, permit?.max_traffic_percent ?? 100);
       let h = 0; for (const ch of traceId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
       const canary = h % 100 < share;
       rollout = { id: ro.id, arm: canary ? "canary" : "baseline", share };
