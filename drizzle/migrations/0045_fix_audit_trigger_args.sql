@@ -1,0 +1,12 @@
+DROP TRIGGER IF EXISTS budgets_audit ON public.budgets;
+CREATE TRIGGER budgets_audit AFTER INSERT OR UPDATE OR DELETE ON public.budgets FOR EACH ROW EXECUTE FUNCTION public.audit_row('budget');
+DROP TRIGGER IF EXISTS accept_policies_audit ON public.accept_policies;
+CREATE TRIGGER accept_policies_audit AFTER INSERT OR UPDATE ON public.accept_policies FOR EACH ROW EXECUTE FUNCTION public.audit_row('accept_policy');
+DROP TRIGGER IF EXISTS accept_requests_audit ON public.accept_requests;
+CREATE TRIGGER accept_requests_audit AFTER INSERT OR UPDATE ON public.accept_requests FOR EACH ROW EXECUTE FUNCTION public.audit_row('accept_request');
+DROP TRIGGER IF EXISTS accept_decisions_audit ON public.accept_decisions;
+CREATE TRIGGER accept_decisions_audit AFTER INSERT ON public.accept_decisions FOR EACH ROW EXECUTE FUNCTION public.audit_row('accept_decision');
+DROP TRIGGER IF EXISTS accept_approvals_audit ON public.accept_approvals;
+CREATE TRIGGER accept_approvals_audit AFTER INSERT ON public.accept_approvals FOR EACH ROW EXECUTE FUNCTION public.audit_row('accept_approval');
+DROP TRIGGER IF EXISTS accept_permits_audit ON public.accept_permits;
+CREATE TRIGGER accept_permits_audit AFTER INSERT OR UPDATE ON public.accept_permits FOR EACH ROW EXECUTE FUNCTION public.audit_row('accept_permit');
