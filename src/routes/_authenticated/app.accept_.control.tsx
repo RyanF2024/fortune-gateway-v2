@@ -37,13 +37,14 @@ function AcceptControl() {
   const q = useQuery({
     queryKey: ["accept-control", orgId], enabled: !!orgId, refetchInterval: 15000,
     queryFn: async () => {
-      const [a, r, p, l] = await Promise.all([
+      const [a, r, p, l, pr] = await Promise.all([
         supabase.from("agents").select("id, name, active_version_id").eq("organization_id", orgId!).order("name"),
         supabase.from("accept_requests").select("id, agent_id, version_id, status, deployment_mode, requested_traffic_percent, risk_class, change_class, created_at").eq("organization_id", orgId!).order("created_at", { ascending: false }).limit(500),
         supabase.from("accept_permits").select("id, agent_id, version_id, request_id, deployment_mode, max_traffic_percent, issued_at, expires_at, used_at, used_for, revoked_at").eq("organization_id", orgId!).order("issued_at", { ascending: false }).limit(500),
         supabase.from("accept_agent_limits").select("agent_id, max_traffic_percent, allowed_modes, max_permits_per_day, frozen").eq("organization_id", orgId!),
+        supabase.from("playbook_runs").select("id, agent_id, playbook_id, status, cost, evaluation_summary, created_at").eq("organization_id", orgId!).not("agent_id", "is", null).order("created_at", { ascending: false }).limit(1000),
       ]);
-      return { limits: (l.data ?? []) as Lim[], view: buildAcceptControl({ agents: a.data ?? [], requests: r.data ?? [], permits: p.data ?? [], limits: (l.data ?? []) as Lim[] }) };
+      return { limits: (l.data ?? []) as Lim[], view: buildAcceptControl({ agents: a.data ?? [], requests: r.data ?? [], permits: p.data ?? [], limits: (l.data ?? []) as Lim[], playbookRuns: pr.data ?? [] }) };
     },
   });
   const [edit, setEdit] = useState<(Lim & { name: string }) | null>(null);
@@ -74,13 +75,19 @@ function AcceptControl() {
       <Panel title="Agents" className="mt-6" bodyClassName="p-0 sm:p-0">
         {!v?.agents.length ? <p className="p-4 text-sm text-muted-foreground">No agents yet.</p> : (
           <DataTable
-            columns={["agent", "live version", "open", "valid permits", "last 24h", "limits", ""]}
+            columns={["agent", "live version", "open", "valid permits", "last 24h", "playbook runs", "limits", ""]}
             rows={v.agents.map((a) => [
               a.name,
               a.live_version_id ? <Link key="w" to="/app/accept/live/$agentId" params={{ agentId: a.agent_id }} className="text-runtime hover:underline">why is this live? →</Link> : "none",
               a.awaiting_people ? `${a.open_requests} (${a.awaiting_people} need a person)` : String(a.open_requests),
               String(a.valid_permits),
               `${a.permits_last_24h}${a.limits ? ` / ${a.limits.max_permits_per_day}` : ""}`,
+              a.playbook_runs.total ? (
+                <span key="pb" className="flex flex-col">
+                  <span>{a.playbook_runs.total} run{a.playbook_runs.total === 1 ? "" : "s"}{a.playbook_runs.checked ? ` · ${a.playbook_runs.passed_checks}/${a.playbook_runs.checked} passed` : ""}{a.playbook_runs.failed ? ` · ${a.playbook_runs.failed} failed` : ""}</span>
+                  {a.playbook_runs.latest ? <Link to="/app/playbooks/$id" params={{ id: a.playbook_runs.latest.playbook_id }} search={{ tab: "runs" }} className="text-xs text-runtime hover:underline">last {new Date(a.playbook_runs.latest.at).toLocaleString()} · {a.playbook_runs.latest.status.toLowerCase()} →</Link> : null}
+                </span>
+              ) : "none",
               a.frozen ? <StatusCapsule key="f" tone="blocked">frozen</StatusCapsule> : a.limits ? `≤${a.limits.max_traffic_percent}% · ${a.limits.allowed_modes.join("/").toLowerCase()}` : "default",
               isAdmin ? (
                 <span key="b" className="flex gap-3">

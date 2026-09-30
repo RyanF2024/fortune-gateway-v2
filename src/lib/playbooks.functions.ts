@@ -6,6 +6,14 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fillInputs, normalizeConfig, slugify, newStepId, type PbStepResult, type PbConfig } from "@/lib/playbooks/types";
 import { evaluateRun } from "@/lib/playbooks/evaluate";
 
+async function requireRunRole(sb: any, org: string, playbookId: string) {
+  const { data: pb } = await sb.from("playbooks").select("run_min_role").eq("id", playbookId).maybeSingle();
+  const min = pb?.run_min_role ?? "DEVELOPER";
+  const need = ["VIEWER"].includes(min) ? "OPERATOR" : min; // running spends money: floor at OPERATOR
+  const { data } = await sb.rpc("has_org_role", { _org: org, _min: need });
+  if (!data) throw new Error(`Your role can't run this playbook (needs ${need.toLowerCase()} or above).`);
+}
+
 async function requireDev(sb: any, org: string) {
   const { data } = await sb.rpc("has_org_role", { _org: org, _min: "DEVELOPER" });
   if (!data) throw new Error("You need developer rights in this organisation to run playbooks.");
@@ -34,11 +42,15 @@ function extractText(o: unknown): string {
 /** Start a run of a playbook version (defaults to the current published version). Validates required inputs. */
 export const startPlaybookRun = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ playbookId: z.string().uuid(), versionId: z.string().uuid().optional(), inputs: z.record(z.string(), z.string().max(50_000)) }).parse(d))
+  .inputValidator((d) => z.object({ playbookId: z.string().uuid(), versionId: z.string().uuid().optional(), agentId: z.string().uuid().optional(), inputs: z.record(z.string(), z.string().max(50_000)) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: pb } = await context.supabase.from("playbooks").select("id, organization_id, current_version_id, status").eq("id", data.playbookId).maybeSingle();
     if (!pb) throw new Error("Playbook not found");
-    await requireDev(context.supabase, pb.organization_id);
+    await requireRunRole(context.supabase, pb.organization_id, pb.id);
+    if (data.agentId) {
+      const { data: link } = await context.supabase.from("playbook_agents").select("id").eq("playbook_id", pb.id).eq("agent_id", data.agentId).maybeSingle();
+      if (!link) throw new Error("This playbook doesn't apply to that agent.");
+    }
     if (pb.status === "ARCHIVED") throw new Error("This playbook is archived. Restore it to run it.");
     const versionId = data.versionId ?? pb.current_version_id;
     if (!versionId) throw new Error("Publish a version before running this playbook.");
@@ -49,7 +61,7 @@ export const startPlaybookRun = createServerFn({ method: "POST" })
     if (missing.length) throw new Error(`Fill in: ${missing.join(", ")}`);
     const values = Object.fromEntries(cfg.inputs.map((i) => [i.name, data.inputs[i.name] ?? i.default_value ?? ""]));
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: run, error } = await db.from("playbook_runs").insert({ organization_id: pb.organization_id, playbook_id: pb.id, playbook_version_id: v.id, input_snapshot: values, created_by: context.userId }).select("id").single();
+    const { data: run, error } = await db.from("playbook_runs").insert({ organization_id: pb.organization_id, playbook_id: pb.id, playbook_version_id: v.id, input_snapshot: values, agent_id: data.agentId ?? null, created_by: context.userId }).select("id").single();
     if (error) throw new Error(error.message);
     return { runId: run.id as string, steps: cfg.steps.map((s) => ({ id: s.id, name: s.name, enabled: s.enabled })) };
   });
@@ -61,7 +73,7 @@ export const runPlaybookStep = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: run } = await context.supabase.from("playbook_runs").select("*").eq("id", data.runId).maybeSingle();
     if (!run) throw new Error("Run not found");
-    await requireDev(context.supabase, run.organization_id);
+    await requireRunRole(context.supabase, run.organization_id, run.playbook_id);
     if (run.status !== "RUNNING") throw new Error(`Run is ${run.status.toLowerCase()}`);
     const results = (run.step_results as PbStepResult[]) ?? [];
     if (results.length !== data.index) throw new Error("Steps must run in order");
@@ -83,6 +95,7 @@ export const runPlaybookStep = createServerFn({ method: "POST" })
       const inputsBlock = cfg.inputs.map((i) => `${i.label || i.name}: ${values[i.name] ?? ""}`).join("\n");
       const system = [
         `You are executing step ${data.index + 1} of ${cfg.steps.length} ("${step.name}", a ${step.type} step) of a reusable playbook.`,
+        step.role ? `Work as the ${step.role} for this step.` : "",
         "Do only this step. Write plain text without markdown symbols.",
         isLast && cfg.output.format ? `This is the final step. Output format: ${cfg.output.format}.` : "",
         cfg.constraints ? `Constraints: ${cfg.constraints}` : "",
@@ -92,7 +105,7 @@ export const runPlaybookStep = createServerFn({ method: "POST" })
         application: app.slug,
         input: [{ role: "system", content: system }, { role: "user", content: user.slice(0, 95_000) }],
         options: { timeout_ms: 120_000 },
-        metadata: { source: "playbook", playbook_id: run.playbook_id, playbook_version_id: run.playbook_version_id, playbook_run_id: run.id, step_id: step.id },
+        metadata: { source: "playbook", playbook_id: run.playbook_id, playbook_version_id: run.playbook_version_id, playbook_run_id: run.id, step_id: step.id, ...(run.agent_id ? { agent_id: run.agent_id } : {}) },
       };
       if (step.model && step.model !== "auto") body["model"] = step.model;
       const out = await runRequest(
