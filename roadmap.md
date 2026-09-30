@@ -25,3 +25,6 @@
 - [x] Phase 6 Accept step 3: human approvals, separation of duties, dual approval, revocation
 - [x] Phase 6 Accept step 4: signed go-live permits enforced in DB, permit list, live traffic capped by permit
 - [ ] Phase 6 Accept step 5: governance envelopes, "Why is this live?", control room, exceptions, API
+- [x] Redesign phase 1: work-first menu (Home, Work, Intelligence, Control, Models & Tools, Developer, Settings)
+- [x] Redesign phase 2: Workspace home (objective → plan → edit → run → result → insight), saved history
+- [x] Redesign phase 3: landing page rewritten around "Turn AI intent into efficient execution"
