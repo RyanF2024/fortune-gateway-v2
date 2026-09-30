@@ -91,7 +91,7 @@ export function PlaybookEditor({ orgId, draft, canEdit, onSaved }: { orgId: stri
                 <span className="font-mono text-sm text-runtime">{String(i + 1).padStart(2, "0")}</span>
                 <input disabled={dis} className={`${smallCls} flex-1 text-sm`} value={s.name} onChange={(e) => up((c) => { c.steps[i]!.name = e.target.value; return c; })} placeholder="Step name" />
                 <select disabled={dis} className={smallCls} value={s.type} onChange={(e) => up((c) => { c.steps[i]!.type = e.target.value as never; return c; })}>{STEP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select>
-                <select disabled={dis} className={smallCls} value={s.role ?? ""} onChange={(e) => up((c) => { c.steps[i]!.role = e.target.value || undefined; return c; })}>
+                <select disabled={dis} className={smallCls} value={s.role ?? ""} onChange={(e) => up((c) => { if (e.target.value) c.steps[i]!.role = e.target.value; else delete c.steps[i]!.role; return c; })}>
                   <option value="">role: none</option>
                   {STEP_ROLES.map((r) => <option key={r} value={r}>role: {r}</option>)}
                 </select>
