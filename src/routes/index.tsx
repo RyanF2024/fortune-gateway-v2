@@ -13,16 +13,16 @@ export const Route = createFileRoute("/")({
   head: () => ({
     links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/" }],
     meta: [
-      { title: "FORTUNE//GATEWAY — AI execution, intelligence, improvement and assurance" },
+      { title: "FORTUNE//GATEWAY — Turn AI intent into efficient execution" },
       {
         name: "description",
         content:
-          "One controlled layer for model routing, context, tools, cost, evaluation, improvement and assurance. Your AI is already making decisions — now make them observable.",
+          "Tell Gateway what you need done. It plans the work, runs it through the right models and tools, measures the result and finds ways to make it cheaper and better.",
       },
-      { property: "og:title", content: "FORTUNE//GATEWAY — Make your AI legible" },
+      { property: "og:title", content: "FORTUNE//GATEWAY — From objective to outcome" },
       {
         property: "og:description",
-        content: "Execute. Observe. Improve. Assure. The control plane between your AI applications and the models they use.",
+        content: "The execution layer between AI intent and AI outcome: objective, plan, run, result, insight.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://fortune-gateway-app.lovable.app/" },
@@ -31,6 +31,20 @@ export const Route = createFileRoute("/")({
   }),
   component: Landing,
 });
+
+const flow = [
+  { n: "01", title: "Define", body: "Tell Gateway what you want accomplished." },
+  { n: "02", title: "Structure", body: "Gateway turns the objective into a plan you can read and edit." },
+  { n: "03", title: "Run", body: "Gateway handles the execution: models, context and tools." },
+  { n: "04", title: "Improve", body: "Gateway measures the run and shows how to make it more efficient." },
+];
+
+const pillars = [
+  { eyebrow: "execution", title: "Gateway handles the work between intention and output.", body: "Models, context, tools and execution paths are selected according to the work. You focus on the result.", points: ["Deterministic routing, retries and backup models", "Bring your own provider keys, or use ours", "Every run recorded end to end"] },
+  { eyebrow: "optimization", title: "AI work should become more efficient over time.", body: "Review the opportunity. Improve the workflow. Run it again.", points: ["unnecessary context", "repeated work", "inefficient execution paths", "excessive tool calls", "avoidable cost"] },
+  { eyebrow: "control", title: "AI execution needs boundaries.", body: "As AI systems become more autonomous, Gateway keeps execution observable, controllable and auditable.", points: ["Changes are checked before they go live", "Nobody approves their own change", "Signed, time-limited go-live permissions", "A permanent audit trail"] },
+  { eyebrow: "intelligence", title: "Know what your AI work is actually costing.", body: "Cost per run, per model and per objective, with waste shown alongside the evidence.", points: ["Spend by provider, model, application and agent", "Confirmed waste kept apart from estimated savings", "Soft budgets with alerts at 70, 85 and 100%"] },
+];
 
 const planes = [
   { name: "RUNTIME", line: "Make AI execute.", body: "Models, routing, context, tools and agents.", tone: "runtime" as const },
@@ -83,7 +97,7 @@ function Nav() {
             to="/app"
             className="rounded-sm border border-runtime/60 bg-runtime/10 px-3 py-1.5 font-mono text-[11px] tracking-[0.14em] text-runtime uppercase transition-colors hover:bg-runtime/20"
           >
-            Build your gateway →
+            Try Gateway free →
           </Link>
         </nav>
         <button
@@ -120,29 +134,29 @@ function Landing() {
 
       <section className="grid-field border-b border-border">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <div className="rule-heading text-runtime">AI execution / intelligence / improvement / assurance</div>
+          <div className="rule-heading text-runtime">the execution layer between AI intent and AI outcome</div>
           <h1 className="mt-6 max-w-4xl text-4xl leading-[1.05] font-medium tracking-tight sm:text-6xl">
-            Your AI is already making decisions.
+            Turn AI intent
             <br />
-            <span className="text-muted-foreground">Now make them observable.</span>
+            <span className="text-muted-foreground">into efficient execution.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground">
-            FORTUNE//GATEWAY gives AI applications one controlled layer for model routing, context, tools, cost,
-            evaluation, improvement and assurance.
+            Tell Gateway what you need done. It turns your objective into structured work, runs it through the right
+            models and tools, measures the result, and finds ways to make the process better and more efficient.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/app"
               className="rounded-sm bg-runtime px-5 py-3 font-mono text-[11px] tracking-[0.16em] text-primary-foreground uppercase transition-opacity hover:opacity-90"
             >
-              Build your gateway →
+              Try Gateway free →
             </Link>
-            <Link
-              to="/app"
+            <a
+              href="#how"
               className="rounded-sm border border-border px-5 py-3 font-mono text-[11px] tracking-[0.16em] uppercase transition-colors hover:bg-graphite"
             >
-              Explore control tower
-            </Link>
+              See how it works
+            </a>
           </div>
 
           <GatewayFabric className="mt-12" />
@@ -161,48 +175,43 @@ function Landing() {
         </div>
       </section>
 
-      <section className="border-b border-border">
+      <section id="how" className="border-b border-border">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-          <SectionHeading eyebrow="the problem" title={<>AI got smarter.<br />The infrastructure didn't.</>} />
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {problems.map((p) => (
-              <Panel key={p.title} title={p.title}>
-                <p className="font-mono text-xs text-muted-foreground">{p.body}</p>
-                <p className="mt-4 text-sm">{p.question}</p>
-              </Panel>
+          <SectionHeading eyebrow="how it works" title="From objective to outcome." />
+          <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {flow.map((f) => (
+              <div key={f.n} className="panel h-full p-5">
+                <div className="font-mono text-sm text-runtime">{f.n}</div>
+                <h3 className="mt-3 text-lg font-medium">{f.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{f.body}</p>
+              </div>
             ))}
           </div>
-          <p className="mt-8 font-mono text-sm tracking-[0.08em] text-runtime uppercase">
-            Gateway puts the whole execution chain under one roof.
-          </p>
         </div>
       </section>
 
+      {pillars.map((p) => (
+        <section key={p.eyebrow} className="border-b border-border">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-2">
+            <SectionHeading eyebrow={p.eyebrow} title={p.title} subtitle={p.body} />
+            <ul className="space-y-2 self-center">
+              {p.points.map((x) => (
+                <li key={x} className="border-l border-border pl-3 font-mono text-sm text-muted-foreground">{x}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))}
+
       <section className="border-b border-border">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-          <SectionHeading eyebrow="architecture" title="One gateway. Four control planes." />
-          <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {planes.map((p) => {
-              const card = (
-                <div className="panel h-full p-5">
-                  <StatusCapsule tone={p.tone}>{p.name}</StatusCapsule>
-                  <h3 className="mt-4 text-lg font-medium">{p.line}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{p.body}</p>
-                  {p.name === "OBSERVATION" ? (
-                    <p className="mt-3 font-mono text-[11px] tracking-[0.14em] text-runtime uppercase">
-                      LLM observability →
-                    </p>
-                  ) : null}
-                </div>
-              );
-              return p.name === "OBSERVATION" ? (
-                <Link key={p.name} to="/llm-observability" className="block">
-                  {card}
-                </Link>
-              ) : (
-                <div key={p.name}>{card}</div>
-              );
-            })}
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+          <div className="panel p-6">
+            <StatusCapsule tone="attention">coming later</StatusCapsule>
+            <h2 className="mt-4 text-2xl font-medium tracking-tight">Stop starting from scratch.</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              Gateway is designed to turn repeatable AI work into reusable execution systems. Today you can save and rerun
+              any piece of work; reusable Playbooks will build on that.
+            </p>
           </div>
         </div>
       </section>
@@ -212,7 +221,7 @@ function Landing() {
           <div>
             <SectionHeading
               eyebrow="interactive"
-              title="Watch a request travel through Gateway"
+              title="Watch a piece of work travel through Gateway"
               subtitle="Every stage is recorded: who authorised it, which policy routed it, what context it received, which model answered, what it cost, and whether it stayed inside its behavioural contract."
             />
             <div className="mt-8 space-y-3">
@@ -271,7 +280,7 @@ function Landing() {
         <div className="font-mono text-xs tracking-[0.22em]">
           FORTUNE<span className="text-runtime">//</span>GATEWAY
         </div>
-        <p className="mono-label">Execute. Observe. Improve. Assure.</p>
+        <p className="mono-label">Objective. Plan. Run. Result. Insight.</p>
         <div className="flex gap-6">
           <Link to="/llm-observability" className="mono-label hover:text-foreground">
             LLM observability
