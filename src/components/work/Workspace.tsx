@@ -25,7 +25,7 @@ type Estimate = { cost_usd: number; seconds: number };
 type Result = { ok: boolean; text: string; cost_usd: number; latency_ms: number | null; model: string | null; tokens: number; error: string | null; cache_hit: boolean; taskId: string | null };
 type Stage = "compose" | "planning" | "plan" | "running" | "result";
 
-export function Workspace({ orgId, objectiveId }: { orgId: string; objectiveId?: string }) {
+export function Workspace({ orgId, objectiveId }: { orgId: string; objectiveId?: string | undefined }) {
   const plan = useServerFn(planObjective);
   const save = useServerFn(savePlan);
   const run = useServerFn(runObjective);
@@ -56,7 +56,7 @@ export function Workspace({ orgId, objectiveId }: { orgId: string; objectiveId?:
   }, [objectiveId]);
 
   const doPlan = async (o = objective, s = source, out = output) => {
-    if (o.trim().length < 3) return toast.error("Describe the work you need done.");
+    if (o.trim().length < 3) { toast.error("Describe the work you need done."); return; }
     setStage("planning");
     try {
       const r = await plan({ data: { orgId, id, objective: o, source: s || undefined, output_pref: out || undefined, advanced: { constraints: constraints || undefined, budget_usd: budget ? Number(budget) : undefined } } });
@@ -77,7 +77,7 @@ export function Workspace({ orgId, objectiveId }: { orgId: string; objectiveId?:
   };
   const sample = () => { setObjective(SAMPLE.objective); setSource(SAMPLE.source); setOutput(SAMPLE.output); doPlan(SAMPLE.objective, SAMPLE.source, SAMPLE.output); };
   const reset = () => { setStage("compose"); setId(undefined); setSteps([]); setEst(null); setResult(null); setObjective(""); setSource(""); setOutput(""); };
-  const move = (i: number, d: -1 | 1) => setSteps((s) => { const n = [...s]; const j = i + d; if (j < 0 || j >= n.length) return s; [n[i], n[j]] = [n[j], n[i]]; return n; });
+  const move = (i: number, d: -1 | 1) => setSteps((s) => { const n = [...s]; const j = i + d; if (j < 0 || j >= n.length) return s; const t = n[i]!; n[i] = n[j]!; n[j] = t; return n; });
   const edit = (i: number, v: Partial<PlanStep>) => setSteps((s) => s.map((x, k) => (k === i ? { ...x, ...v } : x)));
 
   const overBudget = budget && est && est.cost_usd > Number(budget);
