@@ -106,7 +106,7 @@ export const runObjective = createServerFn({ method: "POST" })
     const body = {
       application: app.slug,
       input: [
-        { role: "system", content: `Carry out this plan step by step and return the finished result.${obj.output_pref ? ` Output format: ${obj.output_pref}.` : ""} Use short headings per step, then a final "Result" section.\n\nPlan:\n${steps}` },
+        { role: "system", content: `Carry out this plan step by step and return the finished result.${obj.output_pref ? ` Output format: ${obj.output_pref}.` : ""} Write plain text without markdown symbols (no #, *, or | tables): a short heading line per step, then a final RESULT section.\n\nPlan:\n${steps}` },
         { role: "user", content: `${obj.objective}${src ? `\n\nSource material:\n${src}` : ""}` },
       ],
       options: { timeout_ms: 120_000 },
