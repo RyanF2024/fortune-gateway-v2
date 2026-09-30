@@ -42,7 +42,7 @@ export async function getDb() {
 }
 export type Db = Awaited<ReturnType<typeof getDb>>;
 
-export type AuthedKey = { key_id: string; organization_id: string; application_id: string | null; environment: string };
+export type AuthedKey = { key_id: string | null; organization_id: string; application_id: string | null; environment: string };
 
 /** Authenticate the API key and apply its per-minute rate limit. */
 export async function authenticate(request: Request, traceId: string): Promise<{ db: Db; key: AuthedKey; rateHeaders: Record<string, string> } | Response> {
