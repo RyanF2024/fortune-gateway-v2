@@ -31,7 +31,7 @@ function estimate(chars: number, steps: number, m: { input_cost_per_unit: number
   const inTok = Math.ceil(chars / 4) + 300;
   const outTok = 250 + steps * 350;
   const usd = (inTok * Number(m.input_cost_per_unit) + outTok * Number(m.output_cost_per_unit)) / 1_000_000;
-  return { input_tokens: inTok, output_tokens: outTok, cost_usd: Math.round(usd * 10000) / 10000, seconds: 8 + steps * 6 };
+  return { input_tokens: inTok, output_tokens: outTok, cost_usd: Math.round(usd * 10000) / 10000, seconds: 20 + steps * 20 };
 }
 
 /** Ask the managed model for a short, human-readable plan. Saves the objective + plan. */

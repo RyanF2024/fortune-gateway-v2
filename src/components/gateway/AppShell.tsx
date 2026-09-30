@@ -7,7 +7,7 @@ import { GatewayGuide } from "./GatewayGuide";
 
 // Work-first menu. Setup, Deployments, Fabric and Troubleshoot stay reachable via Search (Ctrl K) and in-page links.
 const NAV: { group: string; items: { label: string; to: string }[] }[] = [
-  { group: "home", items: [{ label: "Home", to: "/app" }] },
+  { group: "", items: [{ label: "Home", to: "/app" }] },
   {
     group: "work",
     items: [
@@ -97,7 +97,7 @@ export function AppShell({
         <nav className="hidden w-52 shrink-0 border-r border-border px-3 py-5 lg:block">
           {NAV.map((g) => (
             <div key={g.group} className="mb-5">
-              <div className="mono-label px-2 pb-2">{g.group}</div>
+              {g.group ? <div className="mono-label px-2 pb-2">{g.group}</div> : null}
               {g.items.map((item) => (
                 <Link
                   key={item.to}
