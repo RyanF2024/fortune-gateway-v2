@@ -41,14 +41,15 @@ function RequestDetail() {
     queryFn: async () => {
       const { data: req } = await supabase.from("accept_requests").select("*").eq("id", id).maybeSingle();
       if (!req) return null;
-      const [a, v, d, ap, u] = await Promise.all([
+      const [a, v, d, ap, u, pm] = await Promise.all([
         supabase.from("agents").select("name").eq("id", req.agent_id).maybeSingle(),
         supabase.from("agent_versions").select("version_number").eq("id", req.version_id).maybeSingle(),
         supabase.from("accept_decisions").select("*").eq("request_id", id).order("created_at", { ascending: false }),
         supabase.from("accept_approvals").select("*").eq("request_id", id).order("created_at", { ascending: false }),
         supabase.auth.getUser(),
+        supabase.from("accept_permits").select("id, deployment_mode, max_traffic_percent, issued_at, expires_at, used_at, used_for, revoked_at, revoke_reason, signature").eq("request_id", id).order("issued_at", { ascending: false }),
       ]);
-      return { approvals: ap.data ?? [], me: u.data.user?.id, req, agent: a.data?.name ?? "—", version: v.data?.version_number, decisions: d.data ?? [] };
+      return { permits: pm.data ?? [], approvals: ap.data ?? [], me: u.data.user?.id, req, agent: a.data?.name ?? "—", version: v.data?.version_number, decisions: d.data ?? [] };
     },
   });
   const d = q.data;
@@ -117,6 +118,19 @@ function RequestDetail() {
           <div className="mt-3"><DataTable columns={["When", "Vote", "Role", "Note", "Round"]} rows={d.approvals.map((a) => [new Date(a.created_at).toLocaleString(), <StatusCapsule tone={a.vote === "APPROVE" ? "verified" : "blocked"}>{a.vote}</StatusCapsule>, a.approver_role, a.note || "—", a.decision_id === review?.id ? "current" : "earlier"])} /></div>
         )}
         {req.status === "HUMAN_REVIEW" && <p className="mt-2 text-xs text-muted-foreground">{currentVotes.filter((a) => a.vote === "APPROVE").length} approval(s) so far. Nobody can approve their own request or a version they wrote; one rejection ends the review. Approvals are tied to this exact evidence — re-running checks starts a fresh round.</p>}
+      </Panel>
+
+      <Panel title="Go-live permissions">
+        {d.permits.length ? (
+          <DataTable columns={["Mode", "Traffic cap", "Status", "Time left", "Usage", "Signature"]} rows={d.permits.map((p) => {
+            const ms = new Date(p.expires_at).getTime() - Date.now();
+            const status = p.revoked_at ? "REVOKED" : p.used_at ? "IN USE" : ms <= 0 ? "EXPIRED" : "VALID";
+            const left = p.revoked_at || p.used_at || ms <= 0 ? "—" : `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m`;
+            const usage = p.used_at ? `Used for ${p.used_for} on ${new Date(p.used_at).toLocaleString()}` : "Not used yet";
+            return [p.deployment_mode, `${p.max_traffic_percent}%`, <StatusCapsule tone={status === "VALID" || status === "IN USE" ? "verified" : status === "REVOKED" ? "blocked" : "attention"}>{status}</StatusCapsule>, left, p.revoked_at ? `${usage}. ${p.revoke_reason}` : usage, <span className="font-mono text-xs">{p.signature.slice(0, 12)}…</span>];
+          })} />
+        ) : <p className="text-sm text-muted-foreground">A permission is issued automatically when this request is approved.</p>}
+        <p className="mt-2 text-xs text-muted-foreground">Each permission is signed, works once, and expires. Live traffic to the new version stops as soon as it's revoked.</p>
       </Panel>
 
       <Panel title="Acceptance checks">
