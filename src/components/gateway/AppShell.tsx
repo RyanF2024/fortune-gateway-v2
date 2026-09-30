@@ -5,64 +5,53 @@ import { supabase } from "@/integrations/supabase/client";
 import { CommandPalette } from "./CommandPalette";
 import { GatewayGuide } from "./GatewayGuide";
 
+// Work-first menu. Setup, Deployments, Fabric and Troubleshoot stay reachable via Search (Ctrl K) and in-page links.
 const NAV: { group: string; items: { label: string; to: string }[] }[] = [
+  { group: "home", items: [{ label: "Home", to: "/app" }] },
   {
-    group: "control",
+    group: "work",
     items: [
-      { label: "Control Tower", to: "/app" },
-      { label: "Setup wizard", to: "/app/setup" },
-      { label: "Deployments", to: "/app/deployments" },
-      { label: "Deployment wizard", to: "/app/deploy" },
+      { label: "Runs", to: "/app/runtime" },
+      { label: "History", to: "/app/history" },
     ],
-  },
-  {
-    group: "registry",
-    items: [
-      { label: "Applications", to: "/app/applications" },
-      { label: "Agents", to: "/app/agents" },
-      { label: "Providers", to: "/app/providers" },
-      { label: "Models", to: "/app/models" },
-      { label: "Tools", to: "/app/tools" },
-      { label: "Developer", to: "/app/developer" },
-    ],
-  },
-  {
-    group: "runtime",
-    items: [{ label: "Runtime", to: "/app/runtime" }],
-  },
-  {
-    group: "economics",
-    items: [{ label: "Economics", to: "/app/economics" }],
   },
   {
     group: "intelligence",
     items: [
-      { label: "Improve", to: "/app/improve" },
+      { label: "Cost & waste", to: "/app/economics" },
+      { label: "Optimization", to: "/app/improve" },
+      { label: "Evaluations", to: "/app/improvement-results" },
+    ],
+  },
+  {
+    group: "control",
+    items: [
       { label: "Assure", to: "/app/assure" },
       { label: "Accept", to: "/app/accept" },
-    ],
-  },
-  {
-    group: "system",
-    items: [
-      { label: "Fabric", to: "/app/fabric" },
       { label: "Governance", to: "/app/governance" },
-      { label: "Troubleshoot", to: "/app/troubleshoot" },
+      { label: "Audit log", to: "/app/audit" },
     ],
   },
   {
-    group: "organisation",
+    group: "models & tools",
     items: [
-      { label: "Settings", to: "/app/settings" },
+      { label: "Providers", to: "/app/providers" },
+      { label: "Models", to: "/app/models" },
+      { label: "Tools", to: "/app/tools" },
+      { label: "Agents", to: "/app/agents" },
+      { label: "Applications", to: "/app/applications" },
+    ],
+  },
+  { group: "developer", items: [{ label: "API & keys", to: "/app/developer" }] },
+  {
+    group: "settings",
+    items: [
+      { label: "Organisation", to: "/app/settings" },
       { label: "Team & roles", to: "/app/team" },
-      { label: "Audit log", to: "/app/audit" },
       { label: "Billing", to: "/app/billing" },
       { label: "Profile", to: "/app/profile" },
+      { label: "Admin", to: "/app/admin" },
     ],
-  },
-  {
-    group: "admin",
-    items: [{ label: "Admin", to: "/app/admin" }],
   },
 ];
 
