@@ -44,6 +44,7 @@ import { Route as AuthenticatedAppSetupRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
 import { Route as AuthenticatedAppToolsRouteImport } from './routes/_authenticated/app.tools'
 import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_authenticated/app.troubleshoot'
+import { Route as AuthenticatedAppAcceptControlRouteImport } from './routes/_authenticated/app.accept_.control'
 import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authenticated/app.admin.index'
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
 import { Route as AuthenticatedAppAdminPlatformRouteImport } from './routes/_authenticated/app.admin.platform'
@@ -58,9 +59,11 @@ import { Route as AuthenticatedAppDeploymentsIndexRouteImport } from './routes/_
 import { Route as AuthenticatedAppDeploymentsIdRouteImport } from './routes/_authenticated/app.deployments.$id'
 import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
 import { Route as ApiPublicV1FeedbackRouteImport } from './routes/api/public/v1/feedback'
+import { Route as AuthenticatedAppAcceptLiveAgentIdRouteImport } from './routes/_authenticated/app.accept_.live.$agentId'
 import { Route as AuthenticatedAppAcceptRequestsIdRouteImport } from './routes/_authenticated/app.accept_.requests.$id'
 import { Route as AuthenticatedAppAssureDecisionsIdRouteImport } from './routes/_authenticated/app.assure_.decisions.$id'
 import { Route as AuthenticatedAppImproveExperimentsIdRouteImport } from './routes/_authenticated/app.improve.experiments.$id'
+import { Route as ApiPublicV1AcceptControlRouteImport } from './routes/api/public/v1/accept/control'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
 import { Route as ApiPublicV1AssureControlRouteImport } from './routes/api/public/v1/assure/control'
@@ -252,6 +255,12 @@ const AuthenticatedAppTroubleshootRoute =
     path: '/troubleshoot',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAcceptControlRoute =
+  AuthenticatedAppAcceptControlRouteImport.update({
+    id: '/accept_/control',
+    path: '/accept/control',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppAdminIndexRoute =
   AuthenticatedAppAdminIndexRouteImport.update({
     id: '/',
@@ -334,6 +343,12 @@ const ApiPublicV1FeedbackRoute = ApiPublicV1FeedbackRouteImport.update({
   path: '/api/public/v1/feedback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAppAcceptLiveAgentIdRoute =
+  AuthenticatedAppAcceptLiveAgentIdRouteImport.update({
+    id: '/accept_/live/$agentId',
+    path: '/accept/live/$agentId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppAcceptRequestsIdRoute =
   AuthenticatedAppAcceptRequestsIdRouteImport.update({
     id: '/accept_/requests/$id',
@@ -351,6 +366,12 @@ const AuthenticatedAppImproveExperimentsIdRoute =
     id: '/experiments/$id',
     path: '/experiments/$id',
     getParentRoute: () => AuthenticatedAppImproveRoute,
+  } as any)
+const ApiPublicV1AcceptControlRoute =
+  ApiPublicV1AcceptControlRouteImport.update({
+    id: '/api/public/v1/accept/control',
+    path: '/api/public/v1/accept/control',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1AiGenerateRoute = ApiPublicV1AiGenerateRouteImport.update({
   id: '/api/public/v1/ai/generate',
@@ -432,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/app/tools': typeof AuthenticatedAppToolsRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
@@ -446,9 +468,11 @@ export interface FileRoutesByFullPath {
   '/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/app/accept/live/$agentId': typeof AuthenticatedAppAcceptLiveAgentIdRoute
   '/app/accept/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/app/assure/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
+  '/api/public/v1/accept/control': typeof ApiPublicV1AcceptControlRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
@@ -491,6 +515,7 @@ export interface FileRoutesByTo {
   '/app/tools': typeof AuthenticatedAppToolsRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
@@ -505,9 +530,11 @@ export interface FileRoutesByTo {
   '/app/agents': typeof AuthenticatedAppAgentsIndexRoute
   '/app/applications': typeof AuthenticatedAppApplicationsIndexRoute
   '/app/deployments': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/app/accept/live/$agentId': typeof AuthenticatedAppAcceptLiveAgentIdRoute
   '/app/accept/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/app/assure/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
+  '/api/public/v1/accept/control': typeof ApiPublicV1AcceptControlRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
@@ -554,6 +581,7 @@ export interface FileRoutesById {
   '/_authenticated/app/tools': typeof AuthenticatedAppToolsRoute
   '/_authenticated/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/app/accept_/control': typeof AuthenticatedAppAcceptControlRoute
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/_authenticated/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/_authenticated/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
@@ -568,9 +596,11 @@ export interface FileRoutesById {
   '/_authenticated/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
   '/_authenticated/app/applications/': typeof AuthenticatedAppApplicationsIndexRoute
   '/_authenticated/app/deployments/': typeof AuthenticatedAppDeploymentsIndexRoute
+  '/_authenticated/app/accept_/live/$agentId': typeof AuthenticatedAppAcceptLiveAgentIdRoute
   '/_authenticated/app/accept_/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/_authenticated/app/assure_/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/_authenticated/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
+  '/api/public/v1/accept/control': typeof ApiPublicV1AcceptControlRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
@@ -617,6 +647,7 @@ export interface FileRouteTypes {
     | '/app/tools'
     | '/app/troubleshoot'
     | '/app/'
+    | '/app/accept/control'
     | '/app/admin/issues'
     | '/app/admin/platform'
     | '/app/admin/sessions'
@@ -631,9 +662,11 @@ export interface FileRouteTypes {
     | '/app/agents/'
     | '/app/applications/'
     | '/app/deployments/'
+    | '/app/accept/live/$agentId'
     | '/app/accept/requests/$id'
     | '/app/assure/decisions/$id'
     | '/app/improve/experiments/$id'
+    | '/api/public/v1/accept/control'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
@@ -676,6 +709,7 @@ export interface FileRouteTypes {
     | '/app/tools'
     | '/app/troubleshoot'
     | '/app'
+    | '/app/accept/control'
     | '/app/admin/issues'
     | '/app/admin/platform'
     | '/app/admin/sessions'
@@ -690,9 +724,11 @@ export interface FileRouteTypes {
     | '/app/agents'
     | '/app/applications'
     | '/app/deployments'
+    | '/app/accept/live/$agentId'
     | '/app/accept/requests/$id'
     | '/app/assure/decisions/$id'
     | '/app/improve/experiments/$id'
+    | '/api/public/v1/accept/control'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
@@ -738,6 +774,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/tools'
     | '/_authenticated/app/troubleshoot'
     | '/_authenticated/app/'
+    | '/_authenticated/app/accept_/control'
     | '/_authenticated/app/admin/issues'
     | '/_authenticated/app/admin/platform'
     | '/_authenticated/app/admin/sessions'
@@ -752,9 +789,11 @@ export interface FileRouteTypes {
     | '/_authenticated/app/agents/'
     | '/_authenticated/app/applications/'
     | '/_authenticated/app/deployments/'
+    | '/_authenticated/app/accept_/live/$agentId'
     | '/_authenticated/app/accept_/requests/$id'
     | '/_authenticated/app/assure_/decisions/$id'
     | '/_authenticated/app/improve/experiments/$id'
+    | '/api/public/v1/accept/control'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
@@ -775,6 +814,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiTroubleshootRoute: typeof ApiTroubleshootRoute
   ApiPublicV1FeedbackRoute: typeof ApiPublicV1FeedbackRoute
+  ApiPublicV1AcceptControlRoute: typeof ApiPublicV1AcceptControlRoute
   ApiPublicV1AiGenerateRoute: typeof ApiPublicV1AiGenerateRoute
   ApiPublicV1AiStreamRoute: typeof ApiPublicV1AiStreamRoute
   ApiPublicV1AssureControlRoute: typeof ApiPublicV1AssureControlRoute
@@ -1031,6 +1071,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppTroubleshootRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/accept_/control': {
+      id: '/_authenticated/app/accept_/control'
+      path: '/accept/control'
+      fullPath: '/app/accept/control'
+      preLoaderRoute: typeof AuthenticatedAppAcceptControlRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/admin/': {
       id: '/_authenticated/app/admin/'
       path: '/'
@@ -1129,6 +1176,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1FeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/app/accept_/live/$agentId': {
+      id: '/_authenticated/app/accept_/live/$agentId'
+      path: '/accept/live/$agentId'
+      fullPath: '/app/accept/live/$agentId'
+      preLoaderRoute: typeof AuthenticatedAppAcceptLiveAgentIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/accept_/requests/$id': {
       id: '/_authenticated/app/accept_/requests/$id'
       path: '/accept/requests/$id'
@@ -1149,6 +1203,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/improve/experiments/$id'
       preLoaderRoute: typeof AuthenticatedAppImproveExperimentsIdRouteImport
       parentRoute: typeof AuthenticatedAppImproveRoute
+    }
+    '/api/public/v1/accept/control': {
+      id: '/api/public/v1/accept/control'
+      path: '/api/public/v1/accept/control'
+      fullPath: '/api/public/v1/accept/control'
+      preLoaderRoute: typeof ApiPublicV1AcceptControlRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/ai/generate': {
       id: '/api/public/v1/ai/generate'
@@ -1271,6 +1332,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppToolsRoute: typeof AuthenticatedAppToolsRoute
   AuthenticatedAppTroubleshootRoute: typeof AuthenticatedAppTroubleshootRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppAcceptControlRoute: typeof AuthenticatedAppAcceptControlRoute
   AuthenticatedAppAgentsIdRoute: typeof AuthenticatedAppAgentsIdRoute
   AuthenticatedAppApplicationsIdRoute: typeof AuthenticatedAppApplicationsIdRoute
   AuthenticatedAppAssureControlRoute: typeof AuthenticatedAppAssureControlRoute
@@ -1279,6 +1341,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAgentsIndexRoute: typeof AuthenticatedAppAgentsIndexRoute
   AuthenticatedAppApplicationsIndexRoute: typeof AuthenticatedAppApplicationsIndexRoute
   AuthenticatedAppDeploymentsIndexRoute: typeof AuthenticatedAppDeploymentsIndexRoute
+  AuthenticatedAppAcceptLiveAgentIdRoute: typeof AuthenticatedAppAcceptLiveAgentIdRoute
   AuthenticatedAppAcceptRequestsIdRoute: typeof AuthenticatedAppAcceptRequestsIdRoute
   AuthenticatedAppAssureDecisionsIdRoute: typeof AuthenticatedAppAssureDecisionsIdRoute
 }
@@ -1310,6 +1373,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppToolsRoute: AuthenticatedAppToolsRoute,
   AuthenticatedAppTroubleshootRoute: AuthenticatedAppTroubleshootRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppAcceptControlRoute: AuthenticatedAppAcceptControlRoute,
   AuthenticatedAppAgentsIdRoute: AuthenticatedAppAgentsIdRoute,
   AuthenticatedAppApplicationsIdRoute: AuthenticatedAppApplicationsIdRoute,
   AuthenticatedAppAssureControlRoute: AuthenticatedAppAssureControlRoute,
@@ -1319,6 +1383,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppApplicationsIndexRoute:
     AuthenticatedAppApplicationsIndexRoute,
   AuthenticatedAppDeploymentsIndexRoute: AuthenticatedAppDeploymentsIndexRoute,
+  AuthenticatedAppAcceptLiveAgentIdRoute:
+    AuthenticatedAppAcceptLiveAgentIdRoute,
   AuthenticatedAppAcceptRequestsIdRoute: AuthenticatedAppAcceptRequestsIdRoute,
   AuthenticatedAppAssureDecisionsIdRoute:
     AuthenticatedAppAssureDecisionsIdRoute,
@@ -1361,6 +1427,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiTroubleshootRoute: ApiTroubleshootRoute,
   ApiPublicV1FeedbackRoute: ApiPublicV1FeedbackRoute,
+  ApiPublicV1AcceptControlRoute: ApiPublicV1AcceptControlRoute,
   ApiPublicV1AiGenerateRoute: ApiPublicV1AiGenerateRoute,
   ApiPublicV1AiStreamRoute: ApiPublicV1AiStreamRoute,
   ApiPublicV1AssureControlRoute: ApiPublicV1AssureControlRoute,
