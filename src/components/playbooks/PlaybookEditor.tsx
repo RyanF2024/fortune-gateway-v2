@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Panel } from "@/components/gateway/primitives";
-import { EVAL_TYPES, INPUT_TYPES, STEP_TYPES, newStepId, normalizeConfig, type PbConfig } from "@/lib/playbooks/types";
+import { EVAL_TYPES, INPUT_TYPES, STEP_TYPES, STEP_ROLES, newStepId, normalizeConfig, type PbConfig } from "@/lib/playbooks/types";
 
 const inputCls = "w-full rounded-sm border border-border bg-obsidian px-3 py-2 text-sm";
 const smallCls = "rounded-sm border border-border bg-obsidian px-2 py-1.5 text-xs";
@@ -91,6 +91,10 @@ export function PlaybookEditor({ orgId, draft, canEdit, onSaved }: { orgId: stri
                 <span className="font-mono text-sm text-runtime">{String(i + 1).padStart(2, "0")}</span>
                 <input disabled={dis} className={`${smallCls} flex-1 text-sm`} value={s.name} onChange={(e) => up((c) => { c.steps[i]!.name = e.target.value; return c; })} placeholder="Step name" />
                 <select disabled={dis} className={smallCls} value={s.type} onChange={(e) => up((c) => { c.steps[i]!.type = e.target.value as never; return c; })}>{STEP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}</select>
+                <select disabled={dis} className={smallCls} value={s.role ?? ""} onChange={(e) => up((c) => { if (e.target.value) c.steps[i]!.role = e.target.value; else delete c.steps[i]!.role; return c; })}>
+                  <option value="">role: none</option>
+                  {STEP_ROLES.map((r) => <option key={r} value={r}>role: {r}</option>)}
+                </select>
                 <select disabled={dis} className={smallCls} value={s.model} onChange={(e) => up((c) => { c.steps[i]!.model = e.target.value; return c; })}>
                   <option value="auto">model: automatic</option>
                   {(models.data ?? []).map((m) => <option key={m.model_identifier} value={m.model_identifier}>{m.name}</option>)}

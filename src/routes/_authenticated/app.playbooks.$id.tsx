@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { PlaybookEditor } from "@/components/playbooks/PlaybookEditor";
+import { PlaybookSettings } from "@/components/playbooks/PlaybookSettings";
 import { PlaybookRunner } from "@/components/playbooks/PlaybookRunner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/lib/registry";
@@ -47,12 +48,14 @@ function PlaybookDetail() {
   const q = useQuery({
     queryKey: ["playbook", id],
     queryFn: async () => {
-      const [p, v, r] = await Promise.all([
+      const [p, v, r, la] = await Promise.all([
         supabase.from("playbooks").select("*").eq("id", id).maybeSingle(),
         supabase.from("playbook_versions").select("*").eq("playbook_id", id).order("version_number", { ascending: false }),
         supabase.from("playbook_runs").select("*").eq("playbook_id", id).order("created_at", { ascending: false }).limit(200),
+        supabase.from("playbook_agents").select("agent_id, agents(id, name)").eq("playbook_id", id),
       ]);
-      return { pb: p.data, versions: v.data ?? [], runs: r.data ?? [] };
+      const linkedAgents = (la.data ?? []).map((x: any) => x.agents).filter(Boolean) as { id: string; name: string }[];
+      return { pb: p.data, versions: v.data ?? [], runs: r.data ?? [], linkedAgents };
     },
   });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["playbook", id] }); qc.invalidateQueries({ queryKey: ["playbooks"] }); };
@@ -142,13 +145,14 @@ function PlaybookDetail() {
               <button className="rounded-sm border border-border px-4 py-2 font-mono text-[11px] uppercase hover:bg-graphite" onClick={() => (draft ? setTab("edit") : current && newDraftFrom(current))}>{draft ? "Continue draft" : "Create new version"}</button>
             </div>
           </Panel>
+          <PlaybookSettings playbook={pb} role={role} onChanged={refresh} />
         </div>
       ) : null}
 
-      {tab === "run" ? (current ? <PlaybookRunner playbookId={pb.id} version={current} canRun={canDev && pb.status !== "ARCHIVED"} avgCost={avgCost} /> : <p className="text-sm text-muted-foreground">Publish a version first.</p>) : null}
+      {tab === "run" ? (current ? <PlaybookRunner playbookId={pb.id} version={current} canRun={atLeast(role, (pb.run_min_role === "VIEWER" ? "OPERATOR" : pb.run_min_role) as never) && pb.status !== "ARCHIVED"} avgCost={avgCost} agents={d.linkedAgents} /> : <p className="text-sm text-muted-foreground">Publish a version first.</p>) : null}
 
       {tab === "edit" ? (
-        draft ? <PlaybookEditor orgId={orgId!} draft={draft} canEdit={canDev} onSaved={refresh} />
+        draft ? <PlaybookEditor orgId={orgId!} draft={draft} canEdit={atLeast(role, pb.edit_min_role as never)} onSaved={refresh} />
           : <Panel title="No draft"><p className="text-sm text-muted-foreground">Published versions can't be changed.</p>{canDev && current ? <button className="mt-3 rounded-sm bg-runtime px-4 py-2 font-mono text-[11px] uppercase text-primary-foreground" onClick={() => newDraftFrom(current)}>Start v{Math.max(...d.versions.map((x) => x.version_number)) + 1} from current</button> : null}</Panel>
       ) : null}
 
@@ -188,13 +192,14 @@ function PlaybookDetail() {
         <Panel title="Run history" bodyClassName="p-0 sm:p-0">
           {d.runs.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No runs yet.</p> : (
             <DataTable
-              columns={["when", "version", "status", "checks", "cost", "time", "steps"]}
+              columns={["when", "version", "agent", "status", "checks", "cost", "time", "steps"]}
               rows={d.runs.map((r) => {
                 const ev = r.evaluation_summary as any;
                 const steps = (r.step_results as PbStepResult[]) ?? [];
                 return [
                   when(r.created_at),
                   `v${d.versions.find((v) => v.id === r.playbook_version_id)?.version_number ?? "?"}`,
+                  d.linkedAgents.find((a) => a.id === r.agent_id)?.name ?? (r.agent_id ? "unlinked agent" : "—"),
                   <StatusCapsule key="s" tone={r.status === "COMPLETED" ? "verified" : r.status === "RUNNING" ? "runtime" : "blocked"}>{r.status.toLowerCase()}</StatusCapsule>,
                   ev?.total ? `${ev.passed_count}/${ev.total}${ev.passed ? "" : " ✗"}` : "—",
                   fmtUsd(Number(r.cost)),

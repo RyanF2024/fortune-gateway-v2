@@ -64,6 +64,8 @@ function PlaybooksIndex() {
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <input className={`${inputCls} max-w-xs`} placeholder="Search playbooks" value={search} onChange={(e) => setSearch(e.target.value)} />
         <button className="mono-label hover:text-foreground" onClick={() => setShowArchived((s) => !s)}>{showArchived ? "show active" : "show archived"}</button>
+        <Link to="/app/playbooks/templates" className="mono-label hover:text-foreground">templates</Link>
+        <Link to="/app/playbooks/agents" className="mono-label hover:text-foreground">by agent</Link>
         {canDev ? <button className="ml-auto rounded-sm bg-runtime px-4 py-2 font-mono text-[11px] tracking-[0.14em] text-primary-foreground uppercase" onClick={() => setCreating(true)}>New playbook</button> : null}
       </div>
 

@@ -31,3 +31,4 @@
 - [x] Playbooks: foundation, pages, editor, versions/rollback/diff, run through runtime with evaluation, run history, Home "Save as playbook"
 - [ ] Playbooks: optimization suggestions + version experiments (brief phase 6)
 - [ ] Playbooks: polish pass — mobile, motion, empty/loading states (brief phase 8)
+- [x] Playbook agents, roles, templates, Accept control room playbook runs

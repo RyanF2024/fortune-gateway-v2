@@ -344,6 +344,13 @@
       "when": 1790757285162,
       "tag": "0048_playbooks_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1790757889632,
+      "tag": "0049_playbook_agents_roles",
+      "breakpoints": true
     }
   ]
 }

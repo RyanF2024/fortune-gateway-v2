@@ -2,13 +2,17 @@
 export type PbInputType = "text" | "long_text" | "number" | "url";
 export type PbInput = { name: string; label: string; description?: string; type: PbInputType; required: boolean; default_value?: string };
 export type PbStepType = "research" | "analyse" | "transform" | "generate" | "summarise" | "review";
-export type PbStep = { id: string; name: string; type: PbStepType; instruction: string; model: string; enabled: boolean };
+export type PbStep = { id: string; name: string; type: PbStepType; instruction: string; model: string; enabled: boolean; role?: string };
 export type PbOutput = { format: string; description?: string };
 export type PbEvalType = "contains" | "not_contains" | "min_length" | "max_length" | "valid_json" | "max_cost_usd" | "max_latency_ms";
 export type PbEvaluation = { name: string; type: PbEvalType; value: string; required: boolean };
 export type PbConfig = { inputs: PbInput[]; steps: PbStep[]; output: PbOutput; evaluations: PbEvaluation[]; constraints?: string };
 
 export type PbStepResult = { step_id: string; name: string; status: "COMPLETED" | "FAILED" | "SKIPPED"; ai_task_id: string | null; model: string | null; cost: number; latency_ms: number; tokens_input: number; tokens_output: number; text: string; error: string | null };
+
+/** Step roles shape how a step is done (sent to the model as the working role). */
+export const STEP_ROLES = ["Researcher", "Analyst", "Writer", "Editor", "Reviewer", "Planner"] as const;
+export const ROLE_OPTIONS = ["VIEWER", "OPERATOR", "DEVELOPER", "ADMIN", "ORG_OWNER"] as const;
 
 export const STEP_TYPES: PbStepType[] = ["research", "analyse", "transform", "generate", "summarise", "review"];
 export const INPUT_TYPES: { v: PbInputType; l: string }[] = [

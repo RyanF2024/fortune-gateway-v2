@@ -4,6 +4,8 @@ export type AcceptReqIn = { id: string; agent_id: string; version_id: string; st
 export type AcceptPermitIn = { id: string; agent_id: string; version_id: string; request_id: string; deployment_mode: string; max_traffic_percent: number; issued_at: string; expires_at: string; used_at: string | null; used_for: string | null; revoked_at: string | null };
 export type AcceptLimitIn = { agent_id: string; max_traffic_percent: number; allowed_modes: string[]; max_permits_per_day: number; frozen: boolean };
 
+export type AcceptPbRunIn = { id: string; agent_id: string | null; playbook_id: string; status: string; cost: number; evaluation_summary: unknown; created_at: string };
+
 export const OPEN_STATUSES = ["SUBMITTED", "NEEDS_EVIDENCE", "EXPIRED", "HUMAN_REVIEW"];
 
 export function permitState(p: AcceptPermitIn, now = Date.now()) {
@@ -13,11 +15,13 @@ export function permitState(p: AcceptPermitIn, now = Date.now()) {
   return "VALID";
 }
 
-export function buildAcceptControl(i: { agents: AcceptAgentIn[]; requests: AcceptReqIn[]; permits: AcceptPermitIn[]; limits: AcceptLimitIn[] }, now = Date.now()) {
+export function buildAcceptControl(i: { agents: AcceptAgentIn[]; requests: AcceptReqIn[]; permits: AcceptPermitIn[]; limits: AcceptLimitIn[]; playbookRuns?: AcceptPbRunIn[] }, now = Date.now()) {
   const agents = i.agents.map((a) => {
     const reqs = i.requests.filter((r) => r.agent_id === a.id);
     const perms = i.permits.filter((p) => p.agent_id === a.id);
     const livePermit = perms.find((p) => p.version_id === a.active_version_id && p.used_at) ?? null;
+    const pbr = (i.playbookRuns ?? []).filter((r) => r.agent_id === a.id);
+    const evald = pbr.filter((r) => r.status === "COMPLETED" && (r.evaluation_summary as { total?: number } | null)?.total);
     const limit = i.limits.find((l) => l.agent_id === a.id) ?? null;
     return {
       agent_id: a.id,
@@ -31,6 +35,14 @@ export function buildAcceptControl(i: { agents: AcceptAgentIn[]; requests: Accep
       approved: reqs.filter((r) => r.status === "APPROVED").length,
       valid_permits: perms.filter((p) => permitState(p, now) === "VALID").length,
       permits_last_24h: perms.filter((p) => now - +new Date(p.issued_at) < 864e5).length,
+      playbook_runs: {
+        total: pbr.length,
+        failed: pbr.filter((r) => r.status === "FAILED").length,
+        passed_checks: evald.filter((r) => (r.evaluation_summary as { passed?: boolean }).passed).length,
+        checked: evald.length,
+        cost: pbr.reduce((s, r) => s + Number(r.cost), 0),
+        latest: pbr[0] ? { id: pbr[0].id, playbook_id: pbr[0].playbook_id, status: pbr[0].status, at: pbr[0].created_at } : null,
+      },
       latest_request: reqs[0] ? { id: reqs[0].id, status: reqs[0].status, mode: reqs[0].deployment_mode, traffic: reqs[0].requested_traffic_percent, at: reqs[0].created_at } : null,
     };
   });
