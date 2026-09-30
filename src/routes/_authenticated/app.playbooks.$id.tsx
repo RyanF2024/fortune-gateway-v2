@@ -192,13 +192,14 @@ function PlaybookDetail() {
         <Panel title="Run history" bodyClassName="p-0 sm:p-0">
           {d.runs.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No runs yet.</p> : (
             <DataTable
-              columns={["when", "version", "status", "checks", "cost", "time", "steps"]}
+              columns={["when", "version", "agent", "status", "checks", "cost", "time", "steps"]}
               rows={d.runs.map((r) => {
                 const ev = r.evaluation_summary as any;
                 const steps = (r.step_results as PbStepResult[]) ?? [];
                 return [
                   when(r.created_at),
                   `v${d.versions.find((v) => v.id === r.playbook_version_id)?.version_number ?? "?"}`,
+                  d.linkedAgents.find((a) => a.id === r.agent_id)?.name ?? (r.agent_id ? "unlinked agent" : "—"),
                   <StatusCapsule key="s" tone={r.status === "COMPLETED" ? "verified" : r.status === "RUNNING" ? "runtime" : "blocked"}>{r.status.toLowerCase()}</StatusCapsule>,
                   ev?.total ? `${ev.passed_count}/${ev.total}${ev.passed ? "" : " ✗"}` : "—",
                   fmtUsd(Number(r.cost)),
