@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { createPlaybookFromObjective } from "@/lib/playbooks.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,6 +31,8 @@ export function Workspace({ orgId, objectiveId }: { orgId: string; objectiveId?:
   const save = useServerFn(savePlan);
   const run = useServerFn(runObjective);
   const qc = useQueryClient();
+  const toPlaybook = useServerFn(createPlaybookFromObjective);
+  const navigate = useNavigate();
   const [stage, setStage] = useState<Stage>("compose");
   const [objective, setObjective] = useState("");
   const [source, setSource] = useState("");
@@ -54,6 +57,17 @@ export function Workspace({ orgId, objectiveId }: { orgId: string; objectiveId?:
       setStage((data.plan as PlanStep[])?.length ? "plan" : "compose");
     });
   }, [objectiveId]);
+
+  const saveAsPlaybook = async () => {
+    if (!id) return;
+    const name = prompt("Name this playbook", objective.slice(0, 60));
+    if (!name || name.trim().length < 2) return;
+    try {
+      const r = await toPlaybook({ data: { objectiveId: id, name: name.trim() } });
+      toast.success("Draft playbook created — review it, then publish");
+      navigate({ to: "/app/playbooks/$id", params: { id: r.id }, search: { tab: "edit" } });
+    } catch (e) { toast.error((e as Error).message); }
+  };
 
   const doPlan = async (o = objective, s = source, out = output) => {
     if (o.trim().length < 3) { toast.error("Describe the work you need done."); return; }
@@ -211,6 +225,7 @@ export function Workspace({ orgId, objectiveId }: { orgId: string; objectiveId?:
               <div className="mt-4 flex gap-3">
                 <button onClick={() => setStage("plan")} className="rounded-sm border border-border px-3 py-1.5 text-sm">Edit plan & run again</button>
                 <Link to="/app/history" className="rounded-sm border border-border px-3 py-1.5 text-sm">View history</Link>
+                {id ? <button onClick={saveAsPlaybook} className="rounded-sm border border-runtime/60 px-3 py-1.5 text-sm text-runtime">Save as playbook</button> : null}
               </div>
             </div>
           )}

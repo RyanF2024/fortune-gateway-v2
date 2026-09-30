@@ -12,6 +12,7 @@ const NAV: { group: string; items: { label: string; to: string }[] }[] = [
     group: "work",
     items: [
       { label: "Runs", to: "/app/runtime" },
+      { label: "Playbooks", to: "/app/playbooks" },
       { label: "History", to: "/app/history" },
     ],
   },
