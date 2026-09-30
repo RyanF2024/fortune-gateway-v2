@@ -58,7 +58,7 @@ export async function authenticate(request: Request, traceId: string): Promise<{
   const key = keyRows?.[0] as AuthedKey | undefined;
   if (!key) return errorResponse(401, "UNAUTHENTICATED", "Invalid, revoked or expired API key.", traceId);
 
-  const { data: rl, error: rlErr } = await db.rpc("consume_rate_limit", { _key: key.key_id });
+  const { data: rl, error: rlErr } = await db.rpc("consume_rate_limit", { _key: key.key_id! });
   const r = rl?.[0];
   if (rlErr || !r) {
     console.error("[runtime] consume_rate_limit failed", traceId, rlErr);
