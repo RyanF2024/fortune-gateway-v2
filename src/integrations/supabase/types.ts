@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      accept_agent_limits: {
+        Row: {
+          agent_id: string
+          allowed_modes: string[]
+          frozen: boolean
+          id: string
+          max_permits_per_day: number
+          max_traffic_percent: number
+          note: string | null
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          agent_id: string
+          allowed_modes?: string[]
+          frozen?: boolean
+          id?: string
+          max_permits_per_day?: number
+          max_traffic_percent?: number
+          note?: string | null
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          agent_id?: string
+          allowed_modes?: string[]
+          frozen?: boolean
+          id?: string
+          max_permits_per_day?: number
+          max_traffic_percent?: number
+          note?: string | null
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accept_agent_limits_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_agent_limits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accept_approvals: {
         Row: {
           approver_id: string

@@ -60,6 +60,7 @@ function AcceptPage() {
   return (
     <AppShell title="Acceptance" subtitle="Is this change authorized to ship? Fixed rules decide — nobody approves their own change." live>
       <OrgPicker orgs={orgs} orgId={orgId} setOrgId={setOrgId} />
+      <Link to="/app/accept/control" className="mb-4 inline-block font-mono text-[11px] tracking-[0.16em] text-runtime uppercase hover:underline">Acceptance control room →</Link>
       <div className="grid gap-3 md:grid-cols-4">
         <Metric label="Change requests" value={String(d?.reqs.length ?? 0)} />
         <Metric label="Awaiting decision" value={String(d?.reqs.filter((r) => ["SUBMITTED", "NEEDS_EVIDENCE", "HUMAN_REVIEW"].includes(r.status)).length ?? 0)} tone="attention" />

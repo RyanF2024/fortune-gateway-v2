@@ -1,5 +1,5 @@
 // ACCEPT engine: pure, deterministic. Same inputs → same outcome. No composite score.
-export type CheckId = "IDENTITY" | "VERSION_INTEGRITY" | "LINEAGE" | "PERFORMANCE_EVIDENCE" | "ASSURANCE_EVIDENCE" | "POLICY_COMPLIANCE" | "AUTHORITY" | "APPROVAL_REQUIREMENTS" | "DEPLOYMENT_ELIGIBILITY" | "EVIDENCE_FRESHNESS";
+export type CheckId = "IDENTITY" | "VERSION_INTEGRITY" | "LINEAGE" | "PERFORMANCE_EVIDENCE" | "ASSURANCE_EVIDENCE" | "POLICY_COMPLIANCE" | "AUTHORITY" | "APPROVAL_REQUIREMENTS" | "DEPLOYMENT_ELIGIBILITY" | "EVIDENCE_FRESHNESS" | "AGENT_LIMITS";
 export type CheckResult = "PASS" | "FAIL" | "MISSING" | "STALE" | "NEEDS_HUMAN" | "N/A";
 export type Check = { id: CheckId; label: string; result: CheckResult; reason: string };
 export type Outcome = "APPROVE" | "REJECT" | "REQUEST_EVIDENCE" | "MANUAL_REVIEW" | "EXPIRED";
@@ -14,13 +14,15 @@ export type EngineInput = {
   policy: { id: string; version: number; required_performance: boolean; required_assurance: boolean; minimum_assurance_level: string; human_approval: boolean; dual_approval: boolean; required_roles: string[]; allowed_modes: string[]; max_traffic_percent: number; prohibited_change_classes: string[]; evidence_max_age_hours: number } | null;
   performance: { verdict: string; created_at: string } | null;
   assurance: { verdict: string; assurance_level: string; created_at: string } | null;
+  limits?: { max_traffic_percent: number; allowed_modes: string[]; max_permits_per_day: number; frozen: boolean } | null;
+  permitsLast24h?: number;
 };
 
 const LEVEL = (l: string) => ({ A1: 1, A2: 2, A3: 3, A4: 4 } as Record<string, number>)[l] ?? 0;
 export const CHECK_LABELS: Record<CheckId, string> = {
   IDENTITY: "Identity", VERSION_INTEGRITY: "Version integrity", LINEAGE: "Lineage", PERFORMANCE_EVIDENCE: "Performance evidence",
   ASSURANCE_EVIDENCE: "Assurance evidence", POLICY_COMPLIANCE: "Policy compliance", AUTHORITY: "Authority",
-  APPROVAL_REQUIREMENTS: "Approval requirements", DEPLOYMENT_ELIGIBILITY: "Deployment eligibility", EVIDENCE_FRESHNESS: "Evidence freshness",
+  APPROVAL_REQUIREMENTS: "Approval requirements", DEPLOYMENT_ELIGIBILITY: "Deployment eligibility", EVIDENCE_FRESHNESS: "Evidence freshness", AGENT_LIMITS: "Agent limits",
 };
 
 export function evaluateAcceptance(i: EngineInput): { outcome: Outcome; reason: string; checks: Check[] } {
@@ -75,6 +77,14 @@ export function evaluateAcceptance(i: EngineInput): { outcome: Outcome; reason: 
   else add("DEPLOYMENT_ELIGIBILITY", "PASS", `${i.request.deployment_mode} at ${i.request.requested_traffic_percent}% is within limits.`);
 
   add("EVIDENCE_FRESHNESS", stale.length ? "STALE" : "PASS", stale.length ? `${stale.join(" and ")} evidence is older than ${p?.evidence_max_age_hours}h. Re-run it.` : "All evidence within its validity window.");
+
+  const l = i.limits;
+  if (!l) add("AGENT_LIMITS", "N/A", "No automatic limits set for this agent.");
+  else if (l.frozen) add("AGENT_LIMITS", "FAIL", "This agent is frozen; nothing can go live until an admin unfreezes it.");
+  else if (!l.allowed_modes.includes(i.request.deployment_mode)) add("AGENT_LIMITS", "FAIL", `This agent only allows ${l.allowed_modes.join(", ")} rollouts.`);
+  else if (i.request.deployment_mode !== "FULL" && i.request.requested_traffic_percent > l.max_traffic_percent) add("AGENT_LIMITS", "FAIL", `${i.request.requested_traffic_percent}% is above this agent's ${l.max_traffic_percent}% traffic limit.`);
+  else if ((i.permitsLast24h ?? 0) >= l.max_permits_per_day) add("AGENT_LIMITS", "FAIL", `This agent already had ${i.permitsLast24h} go-live permissions in the last 24 hours (limit ${l.max_permits_per_day}).`);
+  else add("AGENT_LIMITS", "PASS", "Within this agent's automatic limits.");
 
   const has = (r: CheckResult) => c.filter((x) => x.result === r);
   if (has("FAIL").length) return { outcome: "REJECT", checks: c, reason: has("FAIL").map((x) => x.reason).join(" ") };
