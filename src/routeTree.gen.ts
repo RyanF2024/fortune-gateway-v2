@@ -31,6 +31,7 @@ import { Route as AuthenticatedAppDeveloperRouteImport } from './routes/_authent
 import { Route as AuthenticatedAppEconomicsRouteImport } from './routes/_authenticated/app.economics'
 import { Route as AuthenticatedAppFabricRouteImport } from './routes/_authenticated/app.fabric'
 import { Route as AuthenticatedAppGovernanceRouteImport } from './routes/_authenticated/app.governance'
+import { Route as AuthenticatedAppHistoryRouteImport } from './routes/_authenticated/app.history'
 import { Route as AuthenticatedAppImproveRouteImport } from './routes/_authenticated/app.improve'
 import { Route as AuthenticatedAppImprovementResultsRouteImport } from './routes/_authenticated/app.improvement-results'
 import { Route as AuthenticatedAppLineageRouteImport } from './routes/_authenticated/app.lineage'
@@ -182,6 +183,11 @@ const AuthenticatedAppGovernanceRoute =
     path: '/governance',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppHistoryRoute = AuthenticatedAppHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppImproveRoute = AuthenticatedAppImproveRouteImport.update({
   id: '/improve',
   path: '/improve',
@@ -412,6 +418,7 @@ export interface FileRoutesByFullPath {
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
+  '/app/history': typeof AuthenticatedAppHistoryRoute
   '/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
   '/app/improvement-results': typeof AuthenticatedAppImprovementResultsRoute
   '/app/lineage': typeof AuthenticatedAppLineageRoute
@@ -470,6 +477,7 @@ export interface FileRoutesByTo {
   '/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/app/fabric': typeof AuthenticatedAppFabricRoute
   '/app/governance': typeof AuthenticatedAppGovernanceRoute
+  '/app/history': typeof AuthenticatedAppHistoryRoute
   '/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
   '/app/improvement-results': typeof AuthenticatedAppImprovementResultsRoute
   '/app/lineage': typeof AuthenticatedAppLineageRoute
@@ -532,6 +540,7 @@ export interface FileRoutesById {
   '/_authenticated/app/economics': typeof AuthenticatedAppEconomicsRoute
   '/_authenticated/app/fabric': typeof AuthenticatedAppFabricRoute
   '/_authenticated/app/governance': typeof AuthenticatedAppGovernanceRoute
+  '/_authenticated/app/history': typeof AuthenticatedAppHistoryRoute
   '/_authenticated/app/improve': typeof AuthenticatedAppImproveRouteWithChildren
   '/_authenticated/app/improvement-results': typeof AuthenticatedAppImprovementResultsRoute
   '/_authenticated/app/lineage': typeof AuthenticatedAppLineageRoute
@@ -594,6 +603,7 @@ export interface FileRouteTypes {
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
+    | '/app/history'
     | '/app/improve'
     | '/app/improvement-results'
     | '/app/lineage'
@@ -652,6 +662,7 @@ export interface FileRouteTypes {
     | '/app/economics'
     | '/app/fabric'
     | '/app/governance'
+    | '/app/history'
     | '/app/improve'
     | '/app/improvement-results'
     | '/app/lineage'
@@ -713,6 +724,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/economics'
     | '/_authenticated/app/fabric'
     | '/_authenticated/app/governance'
+    | '/_authenticated/app/history'
     | '/_authenticated/app/improve'
     | '/_authenticated/app/improvement-results'
     | '/_authenticated/app/lineage'
@@ -926,6 +938,13 @@ declare module '@tanstack/react-router' {
       path: '/governance'
       fullPath: '/app/governance'
       preLoaderRoute: typeof AuthenticatedAppGovernanceRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/history': {
+      id: '/_authenticated/app/history'
+      path: '/history'
+      fullPath: '/app/history'
+      preLoaderRoute: typeof AuthenticatedAppHistoryRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/improve': {
@@ -1238,6 +1257,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppEconomicsRoute: typeof AuthenticatedAppEconomicsRoute
   AuthenticatedAppFabricRoute: typeof AuthenticatedAppFabricRoute
   AuthenticatedAppGovernanceRoute: typeof AuthenticatedAppGovernanceRoute
+  AuthenticatedAppHistoryRoute: typeof AuthenticatedAppHistoryRoute
   AuthenticatedAppImproveRoute: typeof AuthenticatedAppImproveRouteWithChildren
   AuthenticatedAppImprovementResultsRoute: typeof AuthenticatedAppImprovementResultsRoute
   AuthenticatedAppLineageRoute: typeof AuthenticatedAppLineageRoute
@@ -1275,6 +1295,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppEconomicsRoute: AuthenticatedAppEconomicsRoute,
   AuthenticatedAppFabricRoute: AuthenticatedAppFabricRoute,
   AuthenticatedAppGovernanceRoute: AuthenticatedAppGovernanceRoute,
+  AuthenticatedAppHistoryRoute: AuthenticatedAppHistoryRoute,
   AuthenticatedAppImproveRoute: AuthenticatedAppImproveRouteWithChildren,
   AuthenticatedAppImprovementResultsRoute:
     AuthenticatedAppImprovementResultsRoute,
