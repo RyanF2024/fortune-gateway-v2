@@ -57,7 +57,7 @@ function AcceptControl() {
     qc.invalidateQueries({ queryKey: ["accept-control", orgId] });
   };
 
-  if (!loading && !orgId) return <AppShell title="Acceptance control room" live><NoOrg /></AppShell>;
+  if (!loading && !orgId) return <AppShell title="Acceptance control room" live><NoOrg loading={loading} /></AppShell>;
   const v = q.data?.view;
   const lim = (id: string): Lim => q.data?.limits.find((l) => l.agent_id === id) ?? { agent_id: id, max_traffic_percent: 100, allowed_modes: MODES, max_permits_per_day: 10, frozen: false };
 
