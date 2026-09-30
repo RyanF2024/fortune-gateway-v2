@@ -4,7 +4,7 @@ import { z } from "zod";
 import { runManagedAdapter, type AdapterResult, type GatewayMessage } from "./gateway-adapter.server";
 import { startShadow, type ShadowLive } from "./shadow.server";
 import { isByokType, runByokAdapter } from "./byok-adapters.server";
-import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse } from "./common.server";
+import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse, type AuthedKey, type Db } from "./common.server";
 import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
 import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
