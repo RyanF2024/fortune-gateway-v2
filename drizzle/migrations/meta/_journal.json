@@ -337,6 +337,13 @@
       "when": 1790756990715,
       "tag": "0047_accept_step5_agent_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1790757285162,
+      "tag": "0048_playbooks_foundation",
+      "breakpoints": true
     }
   ]
 }

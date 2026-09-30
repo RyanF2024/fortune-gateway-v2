@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
+import { usePlaybookList } from "@/lib/playbooks/queries";
 import { AppShell } from "@/components/gateway/AppShell";
 import { AlertsPanel } from "@/components/gateway/AlertsPanel";
 import { WelcomePanel } from "@/components/gateway/WelcomePanel";
@@ -41,6 +42,7 @@ function Home() {
         <Metric label="typical time" value={fmtMs(s.p50)} note={`slowest ${fmtMs(s.p95)}`} tone="inference" />
         <Metric label="cost" value={fmtUsd(s.cost)} tone="improve" />
       </div>
+      <HomePlaybooks orgId={orgId} />
       <AlertsPanel orgId={orgId} className="mt-6" />
       <div className="mt-6"><WelcomePanel /></div>
 
@@ -60,5 +62,24 @@ function Home() {
         )}
       </Panel>
     </AppShell>
+  );
+}
+
+function HomePlaybooks({ orgId }: { orgId: string | null | undefined }) {
+  const q = usePlaybookList(orgId);
+  const list = (q.data ?? []).filter((p) => p.status === "PUBLISHED").slice(0, 4);
+  if (!list.length) return null;
+  return (
+    <div className="mt-6">
+      <div className="mb-2 flex items-center justify-between"><span className="mono-label">run a playbook</span><Link to="/app/playbooks" className="mono-label hover:text-foreground">all playbooks →</Link></div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {list.map((p) => (
+          <Link key={p.id} to="/app/playbooks/$id" params={{ id: p.id }} search={{ tab: "run" }} className="panel block p-4 hover:border-runtime/60">
+            <div className="font-medium">{p.name}</div>
+            <div className="mt-1 font-mono text-xs text-muted-foreground">v{p.currentVersion} · {p.runs} runs</div>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

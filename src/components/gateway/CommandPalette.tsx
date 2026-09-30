@@ -9,6 +9,7 @@ type Item = { label: string; hint: string; to: string; params?: Record<string, s
 const COMMANDS: Item[] = [
   { label: "Home — plan new work", hint: "page", to: "/app" },
   { label: "Work history", hint: "page", to: "/app/history" },
+  { label: "Playbooks", hint: "page", to: "/app/playbooks" },
   { label: "Setup wizard", hint: "page", to: "/app/setup" },
   { label: "Deployments", hint: "page", to: "/app/deployments" },
   { label: "Deployment wizard", hint: "page", to: "/app/deploy" },
