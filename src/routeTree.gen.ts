@@ -62,6 +62,7 @@ import { Route as AuthenticatedAppPlaybooksIdRouteImport } from './routes/_authe
 import { Route as AuthenticatedAppPlaybooksAgentsRouteImport } from './routes/_authenticated/app.playbooks.agents'
 import { Route as AuthenticatedAppPlaybooksTemplatesRouteImport } from './routes/_authenticated/app.playbooks.templates'
 import { Route as AuthenticatedAppRunsIdRouteImport } from './routes/_authenticated/app.runs.$id'
+import { Route as ApiPublicCronAssureMonitorRouteImport } from './routes/api/public/cron/assure-monitor'
 import { Route as ApiPublicV1FeedbackRouteImport } from './routes/api/public/v1/feedback'
 import { Route as AuthenticatedAppAcceptLiveAgentIdRouteImport } from './routes/_authenticated/app.accept_.live.$agentId'
 import { Route as AuthenticatedAppAcceptRequestsIdRouteImport } from './routes/_authenticated/app.accept_.requests.$id'
@@ -366,6 +367,12 @@ const AuthenticatedAppRunsIdRoute = AuthenticatedAppRunsIdRouteImport.update({
   path: '/runs/$id',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const ApiPublicCronAssureMonitorRoute =
+  ApiPublicCronAssureMonitorRouteImport.update({
+    id: '/api/public/cron/assure-monitor',
+    path: '/api/public/cron/assure-monitor',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1FeedbackRoute = ApiPublicV1FeedbackRouteImport.update({
   id: '/api/public/v1/feedback',
   path: '/api/public/v1/feedback',
@@ -494,6 +501,7 @@ export interface FileRoutesByFullPath {
   '/app/playbooks/agents': typeof AuthenticatedAppPlaybooksAgentsRoute
   '/app/playbooks/templates': typeof AuthenticatedAppPlaybooksTemplatesRoute
   '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
+  '/api/public/cron/assure-monitor': typeof ApiPublicCronAssureMonitorRoute
   '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
   '/app/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
@@ -560,6 +568,7 @@ export interface FileRoutesByTo {
   '/app/playbooks/agents': typeof AuthenticatedAppPlaybooksAgentsRoute
   '/app/playbooks/templates': typeof AuthenticatedAppPlaybooksTemplatesRoute
   '/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
+  '/api/public/cron/assure-monitor': typeof ApiPublicCronAssureMonitorRoute
   '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
   '/app/admin': typeof AuthenticatedAppAdminIndexRoute
   '/app/agents': typeof AuthenticatedAppAgentsIndexRoute
@@ -630,6 +639,7 @@ export interface FileRoutesById {
   '/_authenticated/app/playbooks/agents': typeof AuthenticatedAppPlaybooksAgentsRoute
   '/_authenticated/app/playbooks/templates': typeof AuthenticatedAppPlaybooksTemplatesRoute
   '/_authenticated/app/runs/$id': typeof AuthenticatedAppRunsIdRoute
+  '/api/public/cron/assure-monitor': typeof ApiPublicCronAssureMonitorRoute
   '/api/public/v1/feedback': typeof ApiPublicV1FeedbackRoute
   '/_authenticated/app/admin/': typeof AuthenticatedAppAdminIndexRoute
   '/_authenticated/app/agents/': typeof AuthenticatedAppAgentsIndexRoute
@@ -700,6 +710,7 @@ export interface FileRouteTypes {
     | '/app/playbooks/agents'
     | '/app/playbooks/templates'
     | '/app/runs/$id'
+    | '/api/public/cron/assure-monitor'
     | '/api/public/v1/feedback'
     | '/app/admin/'
     | '/app/agents/'
@@ -766,6 +777,7 @@ export interface FileRouteTypes {
     | '/app/playbooks/agents'
     | '/app/playbooks/templates'
     | '/app/runs/$id'
+    | '/api/public/cron/assure-monitor'
     | '/api/public/v1/feedback'
     | '/app/admin'
     | '/app/agents'
@@ -835,6 +847,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/playbooks/agents'
     | '/_authenticated/app/playbooks/templates'
     | '/_authenticated/app/runs/$id'
+    | '/api/public/cron/assure-monitor'
     | '/api/public/v1/feedback'
     | '/_authenticated/app/admin/'
     | '/_authenticated/app/agents/'
@@ -865,6 +878,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiTroubleshootRoute: typeof ApiTroubleshootRoute
+  ApiPublicCronAssureMonitorRoute: typeof ApiPublicCronAssureMonitorRoute
   ApiPublicV1FeedbackRoute: typeof ApiPublicV1FeedbackRoute
   ApiPublicV1AcceptControlRoute: typeof ApiPublicV1AcceptControlRoute
   ApiPublicV1AiGenerateRoute: typeof ApiPublicV1AiGenerateRoute
@@ -1249,6 +1263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRunsIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/cron/assure-monitor': {
+      id: '/api/public/cron/assure-monitor'
+      path: '/api/public/cron/assure-monitor'
+      fullPath: '/api/public/cron/assure-monitor'
+      preLoaderRoute: typeof ApiPublicCronAssureMonitorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/feedback': {
       id: '/api/public/v1/feedback'
       path: '/api/public/v1/feedback'
@@ -1515,6 +1536,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiTroubleshootRoute: ApiTroubleshootRoute,
+  ApiPublicCronAssureMonitorRoute: ApiPublicCronAssureMonitorRoute,
   ApiPublicV1FeedbackRoute: ApiPublicV1FeedbackRoute,
   ApiPublicV1AcceptControlRoute: ApiPublicV1AcceptControlRoute,
   ApiPublicV1AiGenerateRoute: ApiPublicV1AiGenerateRoute,
