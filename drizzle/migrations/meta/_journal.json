@@ -351,6 +351,13 @@
       "when": 1790757889632,
       "tag": "0049_playbook_agents_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1790933696334,
+      "tag": "0050_assure_monitoring",
+      "breakpoints": true
     }
   ]
 }

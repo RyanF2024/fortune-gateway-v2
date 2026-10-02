@@ -1423,6 +1423,132 @@ export type Database = {
           },
         ]
       }
+      assure_monitor_checks: {
+        Row: {
+          agent_id: string
+          cost_usd: number
+          created_at: string
+          drift_count: number
+          drifted: Json
+          failed: number
+          id: string
+          note: string | null
+          organization_id: string
+          passed: number
+          results: Json
+          status: string
+          total: number
+          trigger: string
+          version_id: string | null
+        }
+        Insert: {
+          agent_id: string
+          cost_usd?: number
+          created_at?: string
+          drift_count?: number
+          drifted?: Json
+          failed?: number
+          id?: string
+          note?: string | null
+          organization_id: string
+          passed?: number
+          results?: Json
+          status: string
+          total?: number
+          trigger?: string
+          version_id?: string | null
+        }
+        Update: {
+          agent_id?: string
+          cost_usd?: number
+          created_at?: string
+          drift_count?: number
+          drifted?: Json
+          failed?: number
+          id?: string
+          note?: string | null
+          organization_id?: string
+          passed?: number
+          results?: Json
+          status?: string
+          total?: number
+          trigger?: string
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_monitor_checks_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_monitor_checks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assure_monitors: {
+        Row: {
+          agent_id: string
+          cost_cap_usd: number
+          created_at: string
+          created_by: string | null
+          enabled: boolean
+          id: string
+          interval_hours: number
+          last_check_at: string | null
+          next_check_at: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          agent_id: string
+          cost_cap_usd?: number
+          created_at?: string
+          created_by?: string | null
+          enabled?: boolean
+          id?: string
+          interval_hours?: number
+          last_check_at?: string | null
+          next_check_at?: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          cost_cap_usd?: number
+          created_at?: string
+          created_by?: string | null
+          enabled?: boolean
+          id?: string
+          interval_hours?: number
+          last_check_at?: string | null
+          next_check_at?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assure_monitors_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: true
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assure_monitors_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assure_policies: {
         Row: {
           category: string
@@ -2433,6 +2559,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      cron_tokens: {
+        Row: {
+          created_at: string
+          name: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          name: string
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          name?: string
+          token?: string
+        }
+        Relationships: []
       }
       deployment_events: {
         Row: {
