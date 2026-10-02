@@ -3,6 +3,7 @@ import { pageMeta } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AssureMonitorPanel } from "@/components/gateway/AssureMonitorPanel";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
@@ -62,6 +63,8 @@ function AcceptPage() {
       </div>
 
       {canDev && d && <NewRequest orgId={orgId!} agents={d.agents} versions={d.versions} onDone={refresh} />}
+
+      {orgId && <AssureMonitorPanel orgId={orgId} isAdmin={canAdmin} title="Drift on live versions" />}
 
       <Panel title="Change requests">
         {d?.reqs.length ? (

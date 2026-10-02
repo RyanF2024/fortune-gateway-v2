@@ -8,6 +8,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { supabase } from "@/integrations/supabase/client";
+import { AssureMonitorPanel } from "@/components/gateway/AssureMonitorPanel";
 import { useCurrentOrg } from "@/lib/registry";
 
 export const Route = createFileRoute("/_authenticated/app/assure_/control")({
@@ -78,6 +79,7 @@ function Control() {
             <Metric label="rolled back · 7d" value={String(rolledBack)} note="automatic, by rule" tone={rolledBack ? "blocked" : "verified"} />
             <Metric label="open incidents" value={String(incidents.length)} note="serious problems & live alerts · 7d" tone={incidents.length ? "blocked" : "verified"} />
           </div>
+          <AssureMonitorPanel orgId={orgId} isAdmin={atLeast(role, "ADMIN")} />
 
           <Panel title="Agents" className="mt-6" bodyClassName="p-0">
             {d.agents.length === 0 ? <p className="p-4 text-sm text-muted-foreground">No agents yet.</p> : (
