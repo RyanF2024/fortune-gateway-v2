@@ -41,6 +41,7 @@ function ByAgent() {
           const pbs = d.links.filter((l) => l.agent_id === a.id).map((l) => d.playbooks.find((p) => p.id === l.playbook_id)).filter(Boolean) as { id: string; name: string; status: string }[];
           return (
             <Panel key={a.id} title={a.name}>
+              <Link to="/app/playbooks/agents/$agentId" params={{ agentId: a.id }} className="mono-label text-runtime hover:underline">open agent playbooks →</Link>
               {pbs.length === 0 ? <p className="text-sm text-muted-foreground">No playbooks apply to this agent.</p> : (
                 <ul className="divide-y divide-border">
                   {pbs.map((p) => {

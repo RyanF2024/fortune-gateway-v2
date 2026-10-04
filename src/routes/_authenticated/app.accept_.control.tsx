@@ -75,12 +75,12 @@ function AcceptControl() {
               a.awaiting_people ? `${a.open_requests} (${a.awaiting_people} need a person)` : String(a.open_requests),
               String(a.valid_permits),
               `${a.permits_last_24h}${a.limits ? ` / ${a.limits.max_permits_per_day}` : ""}`,
-              a.playbook_runs.total ? (
+              <span key="pbw" className="flex flex-col gap-0.5">{a.playbook_runs.total ? (
                 <span key="pb" className="flex flex-col">
                   <span>{a.playbook_runs.total} run{a.playbook_runs.total === 1 ? "" : "s"}{a.playbook_runs.checked ? ` · ${a.playbook_runs.passed_checks}/${a.playbook_runs.checked} passed` : ""}{a.playbook_runs.failed ? ` · ${a.playbook_runs.failed} failed` : ""}</span>
                   {a.playbook_runs.latest ? <Link to="/app/playbooks/$id" params={{ id: a.playbook_runs.latest.playbook_id }} search={{ tab: "runs" }} className="text-xs text-runtime hover:underline">last {new Date(a.playbook_runs.latest.at).toLocaleString()} · {a.playbook_runs.latest.status.toLowerCase()} →</Link> : null}
                 </span>
-              ) : "none",
+              ) : "none"}<Link to="/app/playbooks/agents/$agentId" params={{ agentId: a.agent_id }} className="text-xs text-muted-foreground hover:text-foreground">agent playbooks →</Link></span>,
               a.frozen ? <StatusCapsule key="f" tone="blocked">frozen</StatusCapsule> : a.limits ? `≤${a.limits.max_traffic_percent}% · ${a.limits.allowed_modes.join("/").toLowerCase()}` : "default",
               isAdmin ? (
                 <span key="b" className="flex gap-3">
