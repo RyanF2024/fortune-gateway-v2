@@ -68,6 +68,7 @@ import { Route as AuthenticatedAppAcceptLiveAgentIdRouteImport } from './routes/
 import { Route as AuthenticatedAppAcceptRequestsIdRouteImport } from './routes/_authenticated/app.accept_.requests.$id'
 import { Route as AuthenticatedAppAssureDecisionsIdRouteImport } from './routes/_authenticated/app.assure_.decisions.$id'
 import { Route as AuthenticatedAppImproveExperimentsIdRouteImport } from './routes/_authenticated/app.improve.experiments.$id'
+import { Route as AuthenticatedAppPlaybooksAgentsAgentIdRouteImport } from './routes/_authenticated/app.playbooks.agents_.$agentId'
 import { Route as ApiPublicV1AcceptControlRouteImport } from './routes/api/public/v1/accept/control'
 import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v1/ai/generate'
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
@@ -402,6 +403,12 @@ const AuthenticatedAppImproveExperimentsIdRoute =
     path: '/experiments/$id',
     getParentRoute: () => AuthenticatedAppImproveRoute,
   } as any)
+const AuthenticatedAppPlaybooksAgentsAgentIdRoute =
+  AuthenticatedAppPlaybooksAgentsAgentIdRouteImport.update({
+    id: '/playbooks/agents_/$agentId',
+    path: '/playbooks/agents/$agentId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const ApiPublicV1AcceptControlRoute =
   ApiPublicV1AcceptControlRouteImport.update({
     id: '/api/public/v1/accept/control',
@@ -512,6 +519,7 @@ export interface FileRoutesByFullPath {
   '/app/accept/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/app/assure/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
+  '/app/playbooks/agents/$agentId': typeof AuthenticatedAppPlaybooksAgentsAgentIdRoute
   '/api/public/v1/accept/control': typeof ApiPublicV1AcceptControlRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
@@ -579,6 +587,7 @@ export interface FileRoutesByTo {
   '/app/accept/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/app/assure/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
+  '/app/playbooks/agents/$agentId': typeof AuthenticatedAppPlaybooksAgentsAgentIdRoute
   '/api/public/v1/accept/control': typeof ApiPublicV1AcceptControlRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
@@ -650,6 +659,7 @@ export interface FileRoutesById {
   '/_authenticated/app/accept_/requests/$id': typeof AuthenticatedAppAcceptRequestsIdRoute
   '/_authenticated/app/assure_/decisions/$id': typeof AuthenticatedAppAssureDecisionsIdRoute
   '/_authenticated/app/improve/experiments/$id': typeof AuthenticatedAppImproveExperimentsIdRoute
+  '/_authenticated/app/playbooks/agents_/$agentId': typeof AuthenticatedAppPlaybooksAgentsAgentIdRoute
   '/api/public/v1/accept/control': typeof ApiPublicV1AcceptControlRoute
   '/api/public/v1/ai/generate': typeof ApiPublicV1AiGenerateRoute
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
@@ -721,6 +731,7 @@ export interface FileRouteTypes {
     | '/app/accept/requests/$id'
     | '/app/assure/decisions/$id'
     | '/app/improve/experiments/$id'
+    | '/app/playbooks/agents/$agentId'
     | '/api/public/v1/accept/control'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
@@ -788,6 +799,7 @@ export interface FileRouteTypes {
     | '/app/accept/requests/$id'
     | '/app/assure/decisions/$id'
     | '/app/improve/experiments/$id'
+    | '/app/playbooks/agents/$agentId'
     | '/api/public/v1/accept/control'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
@@ -858,6 +870,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/accept_/requests/$id'
     | '/_authenticated/app/assure_/decisions/$id'
     | '/_authenticated/app/improve/experiments/$id'
+    | '/_authenticated/app/playbooks/agents_/$agentId'
     | '/api/public/v1/accept/control'
     | '/api/public/v1/ai/generate'
     | '/api/public/v1/ai/stream'
@@ -1305,6 +1318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppImproveExperimentsIdRouteImport
       parentRoute: typeof AuthenticatedAppImproveRoute
     }
+    '/_authenticated/app/playbooks/agents_/$agentId': {
+      id: '/_authenticated/app/playbooks/agents_/$agentId'
+      path: '/playbooks/agents/$agentId'
+      fullPath: '/app/playbooks/agents/$agentId'
+      preLoaderRoute: typeof AuthenticatedAppPlaybooksAgentsAgentIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/api/public/v1/accept/control': {
       id: '/api/public/v1/accept/control'
       path: '/api/public/v1/accept/control'
@@ -1449,6 +1469,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAcceptLiveAgentIdRoute: typeof AuthenticatedAppAcceptLiveAgentIdRoute
   AuthenticatedAppAcceptRequestsIdRoute: typeof AuthenticatedAppAcceptRequestsIdRoute
   AuthenticatedAppAssureDecisionsIdRoute: typeof AuthenticatedAppAssureDecisionsIdRoute
+  AuthenticatedAppPlaybooksAgentsAgentIdRoute: typeof AuthenticatedAppPlaybooksAgentsAgentIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -1498,6 +1519,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAcceptRequestsIdRoute: AuthenticatedAppAcceptRequestsIdRoute,
   AuthenticatedAppAssureDecisionsIdRoute:
     AuthenticatedAppAssureDecisionsIdRoute,
+  AuthenticatedAppPlaybooksAgentsAgentIdRoute:
+    AuthenticatedAppPlaybooksAgentsAgentIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

@@ -33,4 +33,4 @@
 - [ ] Playbooks: polish pass — mobile, motion, empty/loading states (brief phase 8)
 - [x] Playbook agents, roles, templates, Accept control room playbook runs
 - [x] Assure monitoring: scheduled drift checks of live versions, alerts in control room, drift on Accept page
-- [ ] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
+- [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
