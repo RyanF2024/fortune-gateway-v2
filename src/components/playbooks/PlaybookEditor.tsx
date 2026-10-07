@@ -52,7 +52,7 @@ export function PlaybookEditor({ orgId, draft, canEdit, onSaved }: { orgId: stri
         <span className="mono-label">editing draft v{draft.version_number}</span>
         {dirty ? <span className="mono-label text-attention">unsaved changes</span> : null}
         {canEdit ? (
-          <span className="ml-auto flex gap-3">
+          <span className="ml-auto flex flex-wrap gap-3">
             <button className="rounded-sm border border-border px-3 py-1.5 font-mono text-[11px] uppercase hover:bg-graphite" onClick={save}>Save draft</button>
             <button className="rounded-sm bg-runtime px-3 py-1.5 font-mono text-[11px] uppercase text-primary-foreground" onClick={publish}>Publish v{draft.version_number}</button>
             <button className={`${btn} text-blocked`} onClick={discard}>discard</button>
@@ -100,7 +100,7 @@ export function PlaybookEditor({ orgId, draft, canEdit, onSaved }: { orgId: stri
               </div>
               <textarea disabled={dis} className={`${inputCls} mt-2`} rows={3} value={s.instruction} onChange={(e) => up((c) => { c.steps[i]!.instruction = e.target.value; return c; })} placeholder="What should happen in this step?" />
               {canEdit ? (
-                <div className="mt-2 flex gap-4">
+                <div className="mt-2 flex flex-wrap gap-4">
                   <button className={btn} onClick={() => up((c) => ({ ...c, steps: move(c.steps, i, -1) }))}>↑ up</button>
                   <button className={btn} onClick={() => up((c) => ({ ...c, steps: move(c.steps, i, 1) }))}>↓ down</button>
                   <button className={btn} onClick={() => up((c) => { c.steps[i]!.enabled = !c.steps[i]!.enabled; return c; })}>{s.enabled ? "disable" : "enable"}</button>

@@ -88,7 +88,9 @@ export async function handleGetToolExecution(request: Request, id: string): Prom
   const authed = await authenticate(request, traceId);
   if (authed instanceof Response) return authed;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return errorResponse(404, "TOOL_EXECUTION_NOT_FOUND", "No such tool call.", traceId);
-  const { data: e } = await authed.db.from("tool_executions").select("*, tools(slug)").eq("id", id).eq("organization_id", authed.key.organization_id).maybeSingle();
+  let q = authed.db.from("tool_executions").select("*, tools(slug)").eq("id", id).eq("organization_id", authed.key.organization_id);
+  if (authed.key.application_id) q = q.eq("application_id", authed.key.application_id);
+  const { data: e } = await q.maybeSingle();
   if (!e) return errorResponse(404, "TOOL_EXECUTION_NOT_FOUND", "No such tool call.", traceId);
   return Response.json(execBody(e, (e as any).tools?.slug ?? ""));
 }

@@ -34,3 +34,8 @@
 - [x] Playbook agents, roles, templates, Accept control room playbook runs
 - [x] Assure monitoring: scheduled drift checks of live versions, alerts in control room, drift on Accept page
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
+
+## V3 (blueprint uploaded 2026-10-07)
+- [x] Playbook suggestions + version trials wired in; phone-safe tabs
+- [~] Priority 0 hardening: app-key isolation fixed; paid-tier routing waits on real payments
+- [ ] Builds 1-9 of the V3 blueprint

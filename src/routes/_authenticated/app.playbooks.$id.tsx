@@ -10,6 +10,7 @@ import { PlaybookEditor } from "@/components/playbooks/PlaybookEditor";
 import { PlaybookSettings } from "@/components/playbooks/PlaybookSettings";
 import { Diff, RunHistory, Summary, when } from "@/components/playbooks/PlaybookViews";
 import { PlaybookRunner } from "@/components/playbooks/PlaybookRunner";
+import { PlaybookSuggestions, VersionTrial } from "@/components/playbooks/PlaybookOptimization";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/lib/registry";
 import { atLeast } from "@/lib/org-queries";
@@ -115,9 +116,9 @@ function PlaybookDetail() {
           </span>
         ) : null}
       </div>
-      <div className="mb-6 flex gap-1 border-b border-border">
+      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-3 py-2 font-mono text-[11px] tracking-[0.14em] uppercase ${tab === t ? "border-b-2 border-runtime text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+          <button key={t} onClick={() => setTab(t)} className={`shrink-0 whitespace-nowrap px-3 py-2 font-mono text-[11px] tracking-[0.14em] uppercase ${tab === t ? "border-b-2 border-runtime text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {t === "edit" ? (draft ? "edit draft" : "edit") : t}
           </button>
         ))}
@@ -138,6 +139,7 @@ function PlaybookDetail() {
               <button className="rounded-sm border border-border px-4 py-2 font-mono text-[11px] uppercase hover:bg-graphite" onClick={() => (draft ? setTab("edit") : current && newDraftFrom(current))}>{draft ? "Continue draft" : "Create new version"}</button>
             </div>
           </Panel>
+          <PlaybookSuggestions runs={d.runs as never} canImprove={canDev} onImprove={() => (draft ? setTab("edit") : current && newDraftFrom(current))} />
           <PlaybookSettings playbook={pb} role={role} onChanged={refresh} />
         </div>
       ) : null}
@@ -178,6 +180,7 @@ function PlaybookDetail() {
             const other = d.versions.find((v) => v.id === compare)!;
             return <Diff a={{ label: `v${other.version_number}`, purpose: other.purpose, cfg: normalizeConfig(other.configuration) }} b={{ label: `v${current.version_number} (current)`, purpose: current.purpose, cfg: normalizeConfig(current.configuration) }} onClose={() => setCompare(null)} />;
           })() : null}
+          {current ? <VersionTrial playbookId={pb.id} current={current} versions={d.versions} agents={d.linkedAgents} canRun={atLeast(role, (pb.run_min_role === "VIEWER" ? "OPERATOR" : pb.run_min_role) as never) && pb.status !== "ARCHIVED"} /> : null}
         </div>
       ) : null}
 
