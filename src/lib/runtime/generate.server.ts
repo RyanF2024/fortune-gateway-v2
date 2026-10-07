@@ -560,7 +560,10 @@ async function loadOwnTask(request: Request, taskId: string, traceId: string) {
   const authed = await authenticate(request, traceId);
   if (authed instanceof Response) return authed;
   if (!/^[0-9a-f-]{36}$/i.test(taskId)) return errorResponse(404, "TASK_NOT_FOUND", "No such task.", traceId);
-  const { data: t } = await authed.db.from("ai_tasks").select("*").eq("id", taskId).eq("organization_id", authed.key.organization_id).maybeSingle();
+  let q = authed.db.from("ai_tasks").select("*").eq("id", taskId).eq("organization_id", authed.key.organization_id);
+  // App-scoped keys may only see and cancel their own application's tasks.
+  if (authed.key.application_id) q = q.eq("application_id", authed.key.application_id);
+  const { data: t } = await q.maybeSingle();
   if (!t) return errorResponse(404, "TASK_NOT_FOUND", "No such task.", traceId);
   return { db: authed.db, t };
 }
