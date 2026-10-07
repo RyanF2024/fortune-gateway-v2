@@ -2560,6 +2560,77 @@ export type Database = {
           },
         ]
       }
+      compute_nodes: {
+        Row: {
+          capabilities: Json
+          created_at: string
+          endpoint: string | null
+          hardware: Json
+          id: string
+          last_heartbeat_at: string | null
+          location: string | null
+          metadata: Json
+          name: string
+          node_type: string
+          organization_id: string
+          privacy_class: string
+          protocol: string | null
+          region: string | null
+          slug: string
+          status: string
+          trust_level: string
+          updated_at: string
+        }
+        Insert: {
+          capabilities?: Json
+          created_at?: string
+          endpoint?: string | null
+          hardware?: Json
+          id?: string
+          last_heartbeat_at?: string | null
+          location?: string | null
+          metadata?: Json
+          name: string
+          node_type: string
+          organization_id: string
+          privacy_class?: string
+          protocol?: string | null
+          region?: string | null
+          slug: string
+          status?: string
+          trust_level?: string
+          updated_at?: string
+        }
+        Update: {
+          capabilities?: Json
+          created_at?: string
+          endpoint?: string | null
+          hardware?: Json
+          id?: string
+          last_heartbeat_at?: string | null
+          location?: string | null
+          metadata?: Json
+          name?: string
+          node_type?: string
+          organization_id?: string
+          privacy_class?: string
+          protocol?: string | null
+          region?: string | null
+          slug?: string
+          status?: string
+          trust_level?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compute_nodes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cron_tokens: {
         Row: {
           created_at: string
@@ -2985,6 +3056,127 @@ export type Database = {
             columns: ["provider_id"]
             isOneToOne: false
             referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      node_capabilities: {
+        Row: {
+          capability: string
+          id: string
+          node_id: string
+          observed_at: string
+          source: string
+          value: Json
+        }
+        Insert: {
+          capability: string
+          id?: string
+          node_id: string
+          observed_at?: string
+          source?: string
+          value?: Json
+        }
+        Update: {
+          capability?: string
+          id?: string
+          node_id?: string
+          observed_at?: string
+          source?: string
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "node_capabilities_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "compute_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      node_health: {
+        Row: {
+          available_memory_gb: number | null
+          gpu_utilisation: number | null
+          id: string
+          latency_ms: number | null
+          load: number | null
+          metadata: Json
+          node_id: string
+          observed_at: string
+          status: string
+        }
+        Insert: {
+          available_memory_gb?: number | null
+          gpu_utilisation?: number | null
+          id?: string
+          latency_ms?: number | null
+          load?: number | null
+          metadata?: Json
+          node_id: string
+          observed_at?: string
+          status: string
+        }
+        Update: {
+          available_memory_gb?: number | null
+          gpu_utilisation?: number | null
+          id?: string
+          latency_ms?: number | null
+          load?: number | null
+          metadata?: Json
+          node_id?: string
+          observed_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "node_health_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "compute_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      node_runtimes: {
+        Row: {
+          created_at: string
+          health: Json
+          metadata: Json
+          node_id: string
+          runtime_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          health?: Json
+          metadata?: Json
+          node_id: string
+          runtime_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          health?: Json
+          metadata?: Json
+          node_id?: string
+          runtime_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "node_runtimes_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "compute_nodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "node_runtimes_runtime_id_fkey"
+            columns: ["runtime_id"]
+            isOneToOne: false
+            referencedRelation: "runtimes"
             referencedColumns: ["id"]
           },
         ]
@@ -3929,6 +4121,107 @@ export type Database = {
           },
         ]
       }
+      runtime_models: {
+        Row: {
+          capabilities: Json
+          context_window: number | null
+          created_at: string
+          metadata: Json
+          model_id: string
+          runtime_id: string
+          status: string
+        }
+        Insert: {
+          capabilities?: Json
+          context_window?: number | null
+          created_at?: string
+          metadata?: Json
+          model_id: string
+          runtime_id: string
+          status?: string
+        }
+        Update: {
+          capabilities?: Json
+          context_window?: number | null
+          created_at?: string
+          metadata?: Json
+          model_id?: string
+          runtime_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runtime_models_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runtime_models_runtime_id_fkey"
+            columns: ["runtime_id"]
+            isOneToOne: false
+            referencedRelation: "runtimes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runtimes: {
+        Row: {
+          capabilities: Json
+          configuration: Json
+          created_at: string
+          endpoint: string | null
+          id: string
+          name: string
+          organization_id: string
+          protocol: string | null
+          runtime_type: string
+          slug: string
+          status: string
+          updated_at: string
+          version: string | null
+        }
+        Insert: {
+          capabilities?: Json
+          configuration?: Json
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          protocol?: string | null
+          runtime_type: string
+          slug: string
+          status?: string
+          updated_at?: string
+          version?: string | null
+        }
+        Update: {
+          capabilities?: Json
+          configuration?: Json
+          created_at?: string
+          endpoint?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          protocol?: string | null
+          runtime_type?: string
+          slug?: string
+          status?: string
+          updated_at?: string
+          version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runtimes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       setup_wizard_progress: {
         Row: {
           config: Json
@@ -4640,6 +4933,8 @@ export type Database = {
         Returns: boolean
       }
       is_org_member: { Args: { _org: string }; Returns: boolean }
+      model_org: { Args: { _m: string }; Returns: string }
+      node_org: { Args: { _node: string }; Returns: string }
       org_members_with_profiles: {
         Args: { _org: string }
         Returns: {
@@ -4678,6 +4973,7 @@ export type Database = {
         Returns: number
       }
       rollback_playbook: { Args: { _version: string }; Returns: undefined }
+      runtime_org: { Args: { _rt: string }; Returns: string }
       seed_sample_data: { Args: { _org: string }; Returns: Json }
       set_alert_status: {
         Args: { _id: string; _status: string }
