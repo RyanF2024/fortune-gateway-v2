@@ -11,7 +11,8 @@ const NODE_COLS = "id, name, slug, node_type, status, endpoint, protocol, region
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 const str = (v: unknown, max = 200) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
-const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const obj = (v: unknown): any => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 type Ctx = { db: Db; key: AuthedKey; traceId: string; headers: Record<string, string> };
@@ -23,7 +24,7 @@ async function auth(request: Request, write: boolean): Promise<Ctx | Response> {
   if (write && a.key.application_id) return errorResponse(403, "KEY_SCOPE_VIOLATION", "Registering or reporting fabric resources needs an organisation-wide key.", traceId);
   return { db: a.db, key: a.key, traceId, headers: { "X-Trace-Id": traceId, ...a.rateHeaders } };
 }
-async function body(request: Request) { try { return obj(await request.json()); } catch { return null; } }
+async function body(request: Request): Promise<any> { try { return obj(await request.json()); } catch { return null; } }
 const ok = (c: Ctx, data: unknown, status = 200) => Response.json(data, { status, headers: c.headers });
 
 async function loadNode(c: Ctx, id: string) {
