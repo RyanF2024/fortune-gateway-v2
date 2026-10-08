@@ -74,8 +74,14 @@ import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
 import { Route as ApiPublicV1AssureControlRouteImport } from './routes/api/public/v1/assure/control'
 import { Route as ApiPublicV1EconomicsSummaryRouteImport } from './routes/api/public/v1/economics/summary'
+import { Route as ApiPublicV1IntelligenceResourcesRouteImport } from './routes/api/public/v1/intelligence/resources'
+import { Route as ApiPublicV1NodesRegisterRouteImport } from './routes/api/public/v1/nodes/register'
+import { Route as ApiPublicV1RuntimesRegisterRouteImport } from './routes/api/public/v1/runtimes/register'
 import { Route as ApiPublicV1ToolsExecuteRouteImport } from './routes/api/public/v1/tools/execute'
 import { Route as ApiPublicV1AiTasksIdRouteImport } from './routes/api/public/v1/ai/tasks.$id'
+import { Route as ApiPublicV1NodesIdCapabilitiesRouteImport } from './routes/api/public/v1/nodes/$id.capabilities'
+import { Route as ApiPublicV1NodesIdHeartbeatRouteImport } from './routes/api/public/v1/nodes/$id.heartbeat'
+import { Route as ApiPublicV1NodesIdStatusRouteImport } from './routes/api/public/v1/nodes/$id.status'
 import { Route as ApiPublicV1ToolsExecutionsIdRouteImport } from './routes/api/public/v1/tools/executions.$id'
 import { Route as ApiPublicV1AiTasksIdCancelRouteImport } from './routes/api/public/v1/ai/tasks.$id.cancel'
 
@@ -437,6 +443,24 @@ const ApiPublicV1EconomicsSummaryRoute =
     path: '/api/public/v1/economics/summary',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1IntelligenceResourcesRoute =
+  ApiPublicV1IntelligenceResourcesRouteImport.update({
+    id: '/api/public/v1/intelligence/resources',
+    path: '/api/public/v1/intelligence/resources',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1NodesRegisterRoute =
+  ApiPublicV1NodesRegisterRouteImport.update({
+    id: '/api/public/v1/nodes/register',
+    path: '/api/public/v1/nodes/register',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1RuntimesRegisterRoute =
+  ApiPublicV1RuntimesRegisterRouteImport.update({
+    id: '/api/public/v1/runtimes/register',
+    path: '/api/public/v1/runtimes/register',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ToolsExecuteRoute = ApiPublicV1ToolsExecuteRouteImport.update({
   id: '/api/public/v1/tools/execute',
   path: '/api/public/v1/tools/execute',
@@ -447,6 +471,24 @@ const ApiPublicV1AiTasksIdRoute = ApiPublicV1AiTasksIdRouteImport.update({
   path: '/api/public/v1/ai/tasks/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1NodesIdCapabilitiesRoute =
+  ApiPublicV1NodesIdCapabilitiesRouteImport.update({
+    id: '/api/public/v1/nodes/$id/capabilities',
+    path: '/api/public/v1/nodes/$id/capabilities',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1NodesIdHeartbeatRoute =
+  ApiPublicV1NodesIdHeartbeatRouteImport.update({
+    id: '/api/public/v1/nodes/$id/heartbeat',
+    path: '/api/public/v1/nodes/$id/heartbeat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1NodesIdStatusRoute =
+  ApiPublicV1NodesIdStatusRouteImport.update({
+    id: '/api/public/v1/nodes/$id/status',
+    path: '/api/public/v1/nodes/$id/status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ToolsExecutionsIdRoute =
   ApiPublicV1ToolsExecutionsIdRouteImport.update({
     id: '/api/public/v1/tools/executions/$id',
@@ -525,8 +567,14 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
+  '/api/public/v1/intelligence/resources': typeof ApiPublicV1IntelligenceResourcesRoute
+  '/api/public/v1/nodes/register': typeof ApiPublicV1NodesRegisterRoute
+  '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/nodes/$id/capabilities': typeof ApiPublicV1NodesIdCapabilitiesRoute
+  '/api/public/v1/nodes/$id/heartbeat': typeof ApiPublicV1NodesIdHeartbeatRoute
+  '/api/public/v1/nodes/$id/status': typeof ApiPublicV1NodesIdStatusRoute
   '/api/public/v1/tools/executions/$id': typeof ApiPublicV1ToolsExecutionsIdRoute
   '/api/public/v1/ai/tasks/$id/cancel': typeof ApiPublicV1AiTasksIdCancelRoute
 }
@@ -593,8 +641,14 @@ export interface FileRoutesByTo {
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
+  '/api/public/v1/intelligence/resources': typeof ApiPublicV1IntelligenceResourcesRoute
+  '/api/public/v1/nodes/register': typeof ApiPublicV1NodesRegisterRoute
+  '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/nodes/$id/capabilities': typeof ApiPublicV1NodesIdCapabilitiesRoute
+  '/api/public/v1/nodes/$id/heartbeat': typeof ApiPublicV1NodesIdHeartbeatRoute
+  '/api/public/v1/nodes/$id/status': typeof ApiPublicV1NodesIdStatusRoute
   '/api/public/v1/tools/executions/$id': typeof ApiPublicV1ToolsExecutionsIdRoute
   '/api/public/v1/ai/tasks/$id/cancel': typeof ApiPublicV1AiTasksIdCancelRoute
 }
@@ -665,8 +719,14 @@ export interface FileRoutesById {
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
+  '/api/public/v1/intelligence/resources': typeof ApiPublicV1IntelligenceResourcesRoute
+  '/api/public/v1/nodes/register': typeof ApiPublicV1NodesRegisterRoute
+  '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/nodes/$id/capabilities': typeof ApiPublicV1NodesIdCapabilitiesRoute
+  '/api/public/v1/nodes/$id/heartbeat': typeof ApiPublicV1NodesIdHeartbeatRoute
+  '/api/public/v1/nodes/$id/status': typeof ApiPublicV1NodesIdStatusRoute
   '/api/public/v1/tools/executions/$id': typeof ApiPublicV1ToolsExecutionsIdRoute
   '/api/public/v1/ai/tasks/$id/cancel': typeof ApiPublicV1AiTasksIdCancelRoute
 }
@@ -737,8 +797,14 @@ export interface FileRouteTypes {
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
+    | '/api/public/v1/intelligence/resources'
+    | '/api/public/v1/nodes/register'
+    | '/api/public/v1/runtimes/register'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/nodes/$id/capabilities'
+    | '/api/public/v1/nodes/$id/heartbeat'
+    | '/api/public/v1/nodes/$id/status'
     | '/api/public/v1/tools/executions/$id'
     | '/api/public/v1/ai/tasks/$id/cancel'
   fileRoutesByTo: FileRoutesByTo
@@ -805,8 +871,14 @@ export interface FileRouteTypes {
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
+    | '/api/public/v1/intelligence/resources'
+    | '/api/public/v1/nodes/register'
+    | '/api/public/v1/runtimes/register'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/nodes/$id/capabilities'
+    | '/api/public/v1/nodes/$id/heartbeat'
+    | '/api/public/v1/nodes/$id/status'
     | '/api/public/v1/tools/executions/$id'
     | '/api/public/v1/ai/tasks/$id/cancel'
   id:
@@ -876,8 +948,14 @@ export interface FileRouteTypes {
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
+    | '/api/public/v1/intelligence/resources'
+    | '/api/public/v1/nodes/register'
+    | '/api/public/v1/runtimes/register'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/nodes/$id/capabilities'
+    | '/api/public/v1/nodes/$id/heartbeat'
+    | '/api/public/v1/nodes/$id/status'
     | '/api/public/v1/tools/executions/$id'
     | '/api/public/v1/ai/tasks/$id/cancel'
   fileRoutesById: FileRoutesById
@@ -898,8 +976,14 @@ export interface RootRouteChildren {
   ApiPublicV1AiStreamRoute: typeof ApiPublicV1AiStreamRoute
   ApiPublicV1AssureControlRoute: typeof ApiPublicV1AssureControlRoute
   ApiPublicV1EconomicsSummaryRoute: typeof ApiPublicV1EconomicsSummaryRoute
+  ApiPublicV1IntelligenceResourcesRoute: typeof ApiPublicV1IntelligenceResourcesRoute
+  ApiPublicV1NodesRegisterRoute: typeof ApiPublicV1NodesRegisterRoute
+  ApiPublicV1RuntimesRegisterRoute: typeof ApiPublicV1RuntimesRegisterRoute
   ApiPublicV1ToolsExecuteRoute: typeof ApiPublicV1ToolsExecuteRoute
   ApiPublicV1AiTasksIdRoute: typeof ApiPublicV1AiTasksIdRouteWithChildren
+  ApiPublicV1NodesIdCapabilitiesRoute: typeof ApiPublicV1NodesIdCapabilitiesRoute
+  ApiPublicV1NodesIdHeartbeatRoute: typeof ApiPublicV1NodesIdHeartbeatRoute
+  ApiPublicV1NodesIdStatusRoute: typeof ApiPublicV1NodesIdStatusRoute
   ApiPublicV1ToolsExecutionsIdRoute: typeof ApiPublicV1ToolsExecutionsIdRoute
 }
 
@@ -1360,6 +1444,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1EconomicsSummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/intelligence/resources': {
+      id: '/api/public/v1/intelligence/resources'
+      path: '/api/public/v1/intelligence/resources'
+      fullPath: '/api/public/v1/intelligence/resources'
+      preLoaderRoute: typeof ApiPublicV1IntelligenceResourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/nodes/register': {
+      id: '/api/public/v1/nodes/register'
+      path: '/api/public/v1/nodes/register'
+      fullPath: '/api/public/v1/nodes/register'
+      preLoaderRoute: typeof ApiPublicV1NodesRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/runtimes/register': {
+      id: '/api/public/v1/runtimes/register'
+      path: '/api/public/v1/runtimes/register'
+      fullPath: '/api/public/v1/runtimes/register'
+      preLoaderRoute: typeof ApiPublicV1RuntimesRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/tools/execute': {
       id: '/api/public/v1/tools/execute'
       path: '/api/public/v1/tools/execute'
@@ -1372,6 +1477,27 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/ai/tasks/$id'
       fullPath: '/api/public/v1/ai/tasks/$id'
       preLoaderRoute: typeof ApiPublicV1AiTasksIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/nodes/$id/capabilities': {
+      id: '/api/public/v1/nodes/$id/capabilities'
+      path: '/api/public/v1/nodes/$id/capabilities'
+      fullPath: '/api/public/v1/nodes/$id/capabilities'
+      preLoaderRoute: typeof ApiPublicV1NodesIdCapabilitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/nodes/$id/heartbeat': {
+      id: '/api/public/v1/nodes/$id/heartbeat'
+      path: '/api/public/v1/nodes/$id/heartbeat'
+      fullPath: '/api/public/v1/nodes/$id/heartbeat'
+      preLoaderRoute: typeof ApiPublicV1NodesIdHeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/nodes/$id/status': {
+      id: '/api/public/v1/nodes/$id/status'
+      path: '/api/public/v1/nodes/$id/status'
+      fullPath: '/api/public/v1/nodes/$id/status'
+      preLoaderRoute: typeof ApiPublicV1NodesIdStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/tools/executions/$id': {
@@ -1566,8 +1692,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AiStreamRoute: ApiPublicV1AiStreamRoute,
   ApiPublicV1AssureControlRoute: ApiPublicV1AssureControlRoute,
   ApiPublicV1EconomicsSummaryRoute: ApiPublicV1EconomicsSummaryRoute,
+  ApiPublicV1IntelligenceResourcesRoute: ApiPublicV1IntelligenceResourcesRoute,
+  ApiPublicV1NodesRegisterRoute: ApiPublicV1NodesRegisterRoute,
+  ApiPublicV1RuntimesRegisterRoute: ApiPublicV1RuntimesRegisterRoute,
   ApiPublicV1ToolsExecuteRoute: ApiPublicV1ToolsExecuteRoute,
   ApiPublicV1AiTasksIdRoute: ApiPublicV1AiTasksIdRouteWithChildren,
+  ApiPublicV1NodesIdCapabilitiesRoute: ApiPublicV1NodesIdCapabilitiesRoute,
+  ApiPublicV1NodesIdHeartbeatRoute: ApiPublicV1NodesIdHeartbeatRoute,
+  ApiPublicV1NodesIdStatusRoute: ApiPublicV1NodesIdStatusRoute,
   ApiPublicV1ToolsExecutionsIdRoute: ApiPublicV1ToolsExecutionsIdRoute,
 }
 export const routeTree = rootRouteImport
