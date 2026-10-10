@@ -4,7 +4,7 @@ import type { CapabilityKey } from "./capabilities";
 export type EvidenceLevel = "ADVERTISED" | "VERIFIED" | "OBSERVED" | "EFFECTIVE";
 export type CapabilityEvidence = { capability: CapabilityKey; level: EvidenceLevel; source: string };
 export type CapabilityRequirement = { capability: CapabilityKey; required: boolean };
-export type ContextRequirements = { estimatedInputTokens?: number };
+export type ContextRequirements = { estimatedInputTokens?: number | undefined };
 export type PolicyConstraints = {
   privacyClass?: string; residencyRegion?: string; sovereigntyClass?: string;
   maxLatencyMs?: number; maxCostPer1MInputUsd?: number;
