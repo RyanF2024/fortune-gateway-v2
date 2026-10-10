@@ -372,6 +372,13 @@
       "when": 1791534288278,
       "tag": "0052_fix_fabric_audit_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1791620735944,
+      "tag": "0053_execution_fabric_foundation",
+      "breakpoints": true
     }
   ]
 }

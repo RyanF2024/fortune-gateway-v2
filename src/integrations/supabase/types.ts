@@ -2560,6 +2560,39 @@ export type Database = {
           },
         ]
       }
+      capabilities: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          metadata: Json
+          name: string
+          status: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          key: string
+          metadata?: Json
+          name: string
+          status?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          key?: string
+          metadata?: Json
+          name?: string
+          status?: string
+        }
+        Relationships: []
+      }
       compute_nodes: {
         Row: {
           capabilities: Json
@@ -2808,6 +2841,230 @@ export type Database = {
             columns: ["task_id"]
             isOneToOne: false
             referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      execution_strategies: {
+        Row: {
+          capability_requirements: Json
+          context_requirements: Json
+          created_at: string
+          dispatchable: boolean
+          evaluation: Json
+          fallback_target_ids: string[]
+          id: string
+          live_model_id: string | null
+          live_provider_id: string | null
+          mode: string
+          organization_id: string
+          policy_constraints: Json
+          routing_decision_id: string | null
+          routing_reason: string | null
+          selected_compute_node_id: string | null
+          selected_model_id: string | null
+          selected_runtime_id: string | null
+          selected_target_id: string | null
+          status: string
+          strategy_version: string
+          task_id: string
+          trace_id: string | null
+        }
+        Insert: {
+          capability_requirements?: Json
+          context_requirements?: Json
+          created_at?: string
+          dispatchable?: boolean
+          evaluation?: Json
+          fallback_target_ids?: string[]
+          id?: string
+          live_model_id?: string | null
+          live_provider_id?: string | null
+          mode?: string
+          organization_id: string
+          policy_constraints?: Json
+          routing_decision_id?: string | null
+          routing_reason?: string | null
+          selected_compute_node_id?: string | null
+          selected_model_id?: string | null
+          selected_runtime_id?: string | null
+          selected_target_id?: string | null
+          status: string
+          strategy_version: string
+          task_id: string
+          trace_id?: string | null
+        }
+        Update: {
+          capability_requirements?: Json
+          context_requirements?: Json
+          created_at?: string
+          dispatchable?: boolean
+          evaluation?: Json
+          fallback_target_ids?: string[]
+          id?: string
+          live_model_id?: string | null
+          live_provider_id?: string | null
+          mode?: string
+          organization_id?: string
+          policy_constraints?: Json
+          routing_decision_id?: string | null
+          routing_reason?: string | null
+          selected_compute_node_id?: string | null
+          selected_model_id?: string | null
+          selected_runtime_id?: string | null
+          selected_target_id?: string | null
+          status?: string
+          strategy_version?: string
+          task_id?: string
+          trace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_strategies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_strategies_routing_decision_id_fkey"
+            columns: ["routing_decision_id"]
+            isOneToOne: false
+            referencedRelation: "routing_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_strategies_selected_target_id_fkey"
+            columns: ["selected_target_id"]
+            isOneToOne: false
+            referencedRelation: "execution_targets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_strategies_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      execution_targets: {
+        Row: {
+          compute_node_id: string | null
+          context_window_advertised: number | null
+          context_window_effective: number | null
+          context_window_verified: number | null
+          created_at: string
+          created_by: string | null
+          estimated_latency_ms: number | null
+          id: string
+          maximum_safe_context_window: number | null
+          metadata: Json
+          model_id: string
+          name: string
+          organization_id: string
+          privacy_classes_supported: string[]
+          provider_id: string | null
+          readiness_checked_at: string | null
+          readiness_reasons: Json
+          readiness_status: string
+          residency_regions: string[]
+          runtime_id: string | null
+          slug: string
+          sovereignty_class: string | null
+          status: string
+          target_kind: string
+          updated_at: string
+        }
+        Insert: {
+          compute_node_id?: string | null
+          context_window_advertised?: number | null
+          context_window_effective?: number | null
+          context_window_verified?: number | null
+          created_at?: string
+          created_by?: string | null
+          estimated_latency_ms?: number | null
+          id?: string
+          maximum_safe_context_window?: number | null
+          metadata?: Json
+          model_id: string
+          name: string
+          organization_id: string
+          privacy_classes_supported?: string[]
+          provider_id?: string | null
+          readiness_checked_at?: string | null
+          readiness_reasons?: Json
+          readiness_status?: string
+          residency_regions?: string[]
+          runtime_id?: string | null
+          slug: string
+          sovereignty_class?: string | null
+          status?: string
+          target_kind: string
+          updated_at?: string
+        }
+        Update: {
+          compute_node_id?: string | null
+          context_window_advertised?: number | null
+          context_window_effective?: number | null
+          context_window_verified?: number | null
+          created_at?: string
+          created_by?: string | null
+          estimated_latency_ms?: number | null
+          id?: string
+          maximum_safe_context_window?: number | null
+          metadata?: Json
+          model_id?: string
+          name?: string
+          organization_id?: string
+          privacy_classes_supported?: string[]
+          provider_id?: string | null
+          readiness_checked_at?: string | null
+          readiness_reasons?: Json
+          readiness_status?: string
+          residency_regions?: string[]
+          runtime_id?: string | null
+          slug?: string
+          sovereignty_class?: string | null
+          status?: string
+          target_kind?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_targets_compute_node_id_fkey"
+            columns: ["compute_node_id"]
+            isOneToOne: false
+            referencedRelation: "compute_nodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_targets_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_targets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_targets_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_targets_runtime_id_fkey"
+            columns: ["runtime_id"]
+            isOneToOne: false
+            referencedRelation: "runtimes"
             referencedColumns: ["id"]
           },
         ]
@@ -3929,6 +4186,8 @@ export type Database = {
         Row: {
           candidates: Json
           created_at: string
+          execution_strategy_id: string | null
+          execution_target_id: string | null
           id: string
           organization_id: string
           reason: string
@@ -3940,6 +4199,8 @@ export type Database = {
         Insert: {
           candidates?: Json
           created_at?: string
+          execution_strategy_id?: string | null
+          execution_target_id?: string | null
           id?: string
           organization_id: string
           reason: string
@@ -3951,6 +4212,8 @@ export type Database = {
         Update: {
           candidates?: Json
           created_at?: string
+          execution_strategy_id?: string | null
+          execution_target_id?: string | null
           id?: string
           organization_id?: string
           reason?: string
@@ -3960,6 +4223,20 @@ export type Database = {
           task_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "routing_decisions_execution_strategy_id_fkey"
+            columns: ["execution_strategy_id"]
+            isOneToOne: false
+            referencedRelation: "execution_strategies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_decisions_execution_target_id_fkey"
+            columns: ["execution_target_id"]
+            isOneToOne: false
+            referencedRelation: "execution_targets"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "routing_decisions_organization_id_fkey"
             columns: ["organization_id"]
