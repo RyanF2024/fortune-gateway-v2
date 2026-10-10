@@ -7,7 +7,7 @@ import type { CandidateTarget, CapabilityEvidence, PolicyConstraints, StrategyDe
 
 /** Server-side flag only. Defaults to off; no request field can change it. */
 export function isExecutionFabricShadowEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.EXECUTION_FABRIC_SHADOW === "true";
+  return env["EXECUTION_FABRIC_SHADOW"] === "true";
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
