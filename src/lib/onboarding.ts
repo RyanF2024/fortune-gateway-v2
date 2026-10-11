@@ -22,10 +22,11 @@ export function fitChangeToLimit(change: OnboardChange, limit: OnboardLimit): st
   return null;
 }
 
-async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {
+async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<NonNullable<T>> {
   const { data, error } = await p;
   if (error) throw new Error(error.message);
-  return data;
+  if (data == null) throw new Error("Nothing was saved");
+  return data as NonNullable<T>;
 }
 
 export async function runOnboarding(orgName: string, agents: OnboardAgent[], limits: OnboardLimit[], change: OnboardChange) {

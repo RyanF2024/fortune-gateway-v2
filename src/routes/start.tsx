@@ -9,6 +9,7 @@ import {
 } from "@/lib/onboarding";
 
 export const Route = createFileRoute("/start")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/start" }],
     meta: [
