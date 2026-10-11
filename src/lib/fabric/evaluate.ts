@@ -105,7 +105,7 @@ export function evaluateExecutionStrategy(input: {
   const selected = eligible[0]?.targetId ?? null;
   const reason = status === "NO_TARGETS" ? "No execution targets are registered for this organisation."
     : status === "NO_ELIGIBLE_TARGET" ? `None of ${evals.length} targets met every mandatory constraint; nothing was selected.`
-    : `Observed choice ${eligible[0].slug} (rank 1 of ${eligible.length} eligible) under ranking policy ${version}. Shadow only — not executed.`;
+    : `Observed choice ${eligible[0]?.slug} (rank 1 of ${eligible.length} eligible) under ranking policy ${version}. Shadow only — not executed.`;
 
   return {
     strategyVersion: version, mode: "SHADOW", dispatchable: false, status, requirements, unknownCapabilities: unknown,

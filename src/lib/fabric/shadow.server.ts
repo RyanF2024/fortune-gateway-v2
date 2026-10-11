@@ -63,7 +63,7 @@ export async function observeShadowStrategy(db: Db, p: {
   if (!isExecutionFabricShadowEnabled(env)) return null;
   try {
     const candidates = await loadCandidateTargets(db, p.org);
-    const d = evaluateExecutionStrategy({ requiredCapabilities: p.requiredCapabilities, context: { estimatedInputTokens: p.estimatedInputTokens }, policy: p.policy, candidates });
+    const d = evaluateExecutionStrategy({ requiredCapabilities: p.requiredCapabilities, context: { estimatedInputTokens: p.estimatedInputTokens }, policy: p.policy as PolicyConstraints | undefined, candidates });
     const sel = candidates.find((c) => c.id === d.selectedTargetId);
     const { data: row } = await db.from("execution_strategies").insert({
       organization_id: p.org, task_id: p.taskId, routing_decision_id: p.routingDecisionId, trace_id: p.traceId,
