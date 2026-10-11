@@ -29,8 +29,9 @@ function effectiveContext(t: CandidateTarget): number | null {
 }
 
 export function evaluateExecutionStrategy(input: {
-  requiredCapabilities: string[]; context?: ContextRequirements; policy?: PolicyConstraints;
-  candidates: CandidateTarget[]; strategyVersion?: string;
+  requiredCapabilities: string[]; context?: ContextRequirements | undefined;
+  policy?: PolicyConstraints | undefined;
+  candidates: CandidateTarget[]; strategyVersion?: string | undefined;
 }): StrategyDecision {
   const version = input.strategyVersion ?? STRATEGY_VERSION;
   const { keys, unknown } = normalizeCapabilities(input.requiredCapabilities);
