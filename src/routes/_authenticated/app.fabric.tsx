@@ -21,7 +21,7 @@ const NODE_TYPES = [
 const RUNTIME_TYPES = ["OLLAMA", "VLLM", "LLAMA_CPP", "LM_STUDIO", "TGI", "PROVIDER_API", "CUSTOM"];
 const PRIVACY = ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"];
 const TRUST = ["UNTRUSTED", "STANDARD", "TRUSTED", "VERIFIED"];
-const tone = (s: string) => (s === "ONLINE" || s === "ACTIVE" ? "verified" : s === "DEGRADED" || s === "MAINTENANCE" ? "attention" : s === "DISABLED" || s === "OFFLINE" ? "blocked" : "runtime") as "verified" | "attention" | "blocked" | "runtime";
+const tone = (s: string) => (s === "ONLINE" || s === "ACTIVE" || s === "READY" ? "verified" : s === "DEGRADED" || s === "MAINTENANCE" ? "attention" : s === "DISABLED" || s === "OFFLINE" || s === "UNAVAILABLE" ? "blocked" : "runtime") as "verified" | "attention" | "blocked" | "runtime";
 const ago = (t: string | null) => (t ? new Date(t).toLocaleString() : "never");
 
 export const Route = createFileRoute("/_authenticated/app/fabric")({
