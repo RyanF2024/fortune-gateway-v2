@@ -94,7 +94,7 @@ function Nav() {
             Sign in
           </Link>
           <Link
-            to="/app"
+            to="/start"
             className="rounded-sm border border-runtime/60 bg-runtime/10 px-3 py-1.5 font-mono text-[11px] tracking-[0.14em] text-runtime uppercase transition-colors hover:bg-runtime/20"
           >
             Try Gateway free →
@@ -111,7 +111,7 @@ function Nav() {
       </div>
       {open ? (
         <div className="border-t border-border bg-void px-6 py-6 md:hidden">
-          {[...links, { label: "Sign in", to: "/app" }].map((l) => (
+          {[...links, { label: "Sign in", to: "/app" }, { label: "Start free", to: "/start" }].map((l) => (
             <Link
               key={l.label}
               to={l.to}
@@ -146,7 +146,7 @@ function Landing() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              to="/app"
+              to="/start"
               className="rounded-sm bg-runtime px-5 py-3 font-mono text-[11px] tracking-[0.16em] text-primary-foreground uppercase transition-opacity hover:opacity-90"
             >
               Try Gateway free →
