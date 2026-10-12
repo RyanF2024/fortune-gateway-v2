@@ -113,6 +113,9 @@ function AuthPage() {
         >
           {mode === "signin" ? "No account? Create one" : "Have an account? Sign in"}
         </button>
+        <Link to="/start" className="mt-2 block text-center text-xs text-runtime hover:underline">
+          Setting up a new organisation? Start here →
+        </Link>
       </div>
     </div>
   );

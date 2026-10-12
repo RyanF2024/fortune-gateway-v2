@@ -379,6 +379,13 @@
       "when": 1791620735944,
       "tag": "0053_execution_fabric_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1791783961783,
+      "tag": "0054_capabilities_signed_in_read",
+      "breakpoints": true
     }
   ]
 }
