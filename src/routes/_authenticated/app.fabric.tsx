@@ -11,7 +11,7 @@ import { atLeast } from "@/lib/org-queries";
 import { btnGhost, btnPrimary, inputCls, slugify, useCurrentOrg } from "@/lib/registry";
 import { pageMeta } from "@/lib/seo";
 
-const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health"] as const;
+const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies"] as const;
 type Tab = (typeof TABS)[number];
 const NODE_TYPES = [
   ["LOCAL_WORKSTATION", "Local workstation (e.g. Mac Studio)"], ["ON_PREM_SERVER", "On-premises server (e.g. Ghost Core)"],
@@ -21,7 +21,7 @@ const NODE_TYPES = [
 const RUNTIME_TYPES = ["OLLAMA", "VLLM", "LLAMA_CPP", "LM_STUDIO", "TGI", "PROVIDER_API", "CUSTOM"];
 const PRIVACY = ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"];
 const TRUST = ["UNTRUSTED", "STANDARD", "TRUSTED", "VERIFIED"];
-const tone = (s: string) => (s === "ONLINE" || s === "ACTIVE" ? "verified" : s === "DEGRADED" || s === "MAINTENANCE" ? "attention" : s === "DISABLED" || s === "OFFLINE" ? "blocked" : "runtime") as "verified" | "attention" | "blocked" | "runtime";
+const tone = (s: string) => (s === "ONLINE" || s === "ACTIVE" || s === "READY" ? "verified" : s === "DEGRADED" || s === "MAINTENANCE" ? "attention" : s === "DISABLED" || s === "OFFLINE" || s === "UNAVAILABLE" ? "blocked" : "runtime") as "verified" | "attention" | "blocked" | "runtime";
 const ago = (t: string | null) => (t ? new Date(t).toLocaleString() : "never");
 
 export const Route = createFileRoute("/_authenticated/app/fabric")({
@@ -58,7 +58,11 @@ function Fabric() {
         supabase.from("node_capabilities").select("*").in("node_id", nodeIds).order("capability"),
         supabase.from("node_health").select("*").in("node_id", nodeIds).order("observed_at", { ascending: false }).limit(200),
       ]) : [{ data: [] }, { data: [] }];
-      return { nodes: n.data ?? [], runtimes: r.data ?? [], models: m.data ?? [], providers: p.data ?? [], nodeRuntimes: nr.data ?? [], runtimeModels: rm.data ?? [], caps: caps.data ?? [], health: health.data ?? [] };
+      const [tg, st] = await Promise.all([
+        supabase.from("execution_targets").select("*").eq("organization_id", orgId!).order("slug"),
+        supabase.from("execution_strategies").select("*").eq("organization_id", orgId!).order("created_at", { ascending: false }).limit(50),
+      ]);
+      return { targets: tg.data ?? [], strategies: st.data ?? [], nodes: n.data ?? [], runtimes: r.data ?? [], models: m.data ?? [], providers: p.data ?? [], nodeRuntimes: nr.data ?? [], runtimeModels: rm.data ?? [], caps: caps.data ?? [], health: health.data ?? [] };
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["fabric"] });
@@ -106,6 +110,24 @@ function Fabric() {
                 <Panel title="Recent check-ins" bodyClassName="p-0 sm:p-0">
                   {d.health.length ? <DataTable columns={["node", "status", "latency", "load", "free memory", "GPU", "when"]} rows={d.health.slice(0, 100).map((h) => [d.nodes.find((n) => n.id === h.node_id)?.name ?? "—", <StatusCapsule key="s" tone={tone(h.status)}>{h.status.toLowerCase()}</StatusCapsule>, h.latency_ms != null ? `${h.latency_ms}ms` : "—", h.load ?? "—", h.available_memory_gb != null ? `${h.available_memory_gb} GB` : "—", h.gpu_utilisation != null ? `${h.gpu_utilisation}%` : "—", ago(h.observed_at)])} />
                     : <p className="p-4 text-sm text-muted-foreground">No check-ins yet. Nodes report their health with an organisation-wide API key: <span className="font-mono text-xs">POST /api/public/v1/nodes/&lt;id&gt;/heartbeat</span>.</p>}
+                </Panel>
+              )}
+              {tab === "targets" && (
+                <Panel title="Execution targets and readiness" bodyClassName="p-0 sm:p-0">
+                  {d.targets.length ? <DataTable columns={["target", "kind", "model", "runs on", "readiness", "reasons"]} rows={d.targets.map((t: any) => [<span key="n">{t.name}<span className="block font-mono text-[10px] text-muted-foreground">{t.slug}</span></span>, t.target_kind.toLowerCase(), d.models.find((m) => m.id === t.model_id)?.name ?? "—", t.compute_node_id ? (d.nodes.find((n) => n.id === t.compute_node_id)?.name ?? "—") : (d.providers.find((p) => p.id === t.provider_id)?.name ?? "provider"), <StatusCapsule key="r" tone={t.status === "DISABLED" ? "attention" : tone(t.readiness_status ?? "UNKNOWN")}>{t.status === "DISABLED" ? "disabled" : String(t.readiness_status ?? "unknown").toLowerCase()}</StatusCapsule>, (t.readiness_reasons ?? []).join(", ") || "—"])} />
+                    : <p className="p-4 text-sm text-muted-foreground">No execution targets yet. A target pairs a model with where it runs: a node and its runtime, or a connected provider.</p>}
+                  <p className="p-4 text-xs text-muted-foreground">Readiness is worked out by Gateway from node check-ins and links; it can't be set by hand. Targets are observed only — requests still run on the normal route.</p>
+                </Panel>
+              )}
+              {tab === "strategies" && (
+                <Panel title="Shadow strategies vs live choice" bodyClassName="p-0 sm:p-0">
+                  {d.strategies.length ? <DataTable columns={["when", "outcome", "would choose", "live model", "match", "reason"]} rows={d.strategies.map((s: any) => {
+                    const sel = d.targets.find((t: any) => t.id === s.selected_target_id);
+                    const live = d.models.find((m) => m.id === s.live_model_id);
+                    const match = s.selected_model_id ? s.selected_model_id === s.live_model_id : null;
+                    return [ago(s.created_at), <StatusCapsule key="o" tone={s.status === "EVALUATED" ? "verified" : "attention"}>{s.status.replace(/_/g, " ").toLowerCase()}</StatusCapsule>, sel?.name ?? "—", live?.name ?? "—", match == null ? "—" : match ? "same model" : "different", <span key="r" className="text-xs text-muted-foreground">{s.routing_reason}</span>];
+                  })} />
+                    : <p className="p-4 text-sm text-muted-foreground">No shadow strategies recorded. Recording is switched off by default and is turned on only by a server setting; when on, each request logs what the fabric would have chosen — nothing is ever sent to a target.</p>}
                 </Panel>
               )}
             </>

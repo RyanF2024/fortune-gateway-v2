@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { runManagedAdapter, type AdapterResult, type GatewayMessage } from "./gateway-adapter.server";
 import { startShadow, type ShadowLive } from "./shadow.server";
+import { observeShadowStrategy } from "@/lib/fabric/shadow.server";
 import { isByokType, runByokAdapter } from "./byok-adapters.server";
 import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication, sha256, taskToResponse, type AuthedKey, type Db } from "./common.server";
 import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
@@ -318,6 +319,13 @@ export async function runRequest(
     selected_provider_id: primary.provider_id, reason: fallbacks.length ? `${reason} Fallback order: ${fallbacks.map((f) => f.model_identifier).join(" -> ")}.` : reason,
   }).select("id").single();
   emit("ROUTING_COMPLETED", { rule, reason, fallback_models: fallbacks.map((f) => f.model_identifier), max_retries: maxRetries, timeout_ms: timeoutMs });
+  // V3 shadow observation: records what the fabric would choose. Off unless the server flag is set;
+  // fail-open (errors swallowed), so V2 routing stays authoritative.
+  await observeShadowStrategy(db, {
+    org, taskId, traceId, routingDecisionId: decision?.id ?? null, requiredCapabilities: required,
+    estimatedInputTokens: Math.ceil(JSON.stringify(modelInput).length / 4),
+    liveModelId: primary.id, liveProviderId: primary.provider_id ?? null,
+  });
   sink("routing.completed", { rule, model: primary.model_identifier, fallback_models: fallbacks.map((f) => f.model_identifier) });
 
   // Cache: exact-match reuse of an earlier answer for the same app + model + input + options.
