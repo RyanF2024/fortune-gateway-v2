@@ -11,7 +11,7 @@ import { atLeast } from "@/lib/org-queries";
 import { btnGhost, btnPrimary, inputCls, slugify, useCurrentOrg } from "@/lib/registry";
 import { pageMeta } from "@/lib/seo";
 
-const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health"] as const;
+const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies"] as const;
 type Tab = (typeof TABS)[number];
 const NODE_TYPES = [
   ["LOCAL_WORKSTATION", "Local workstation (e.g. Mac Studio)"], ["ON_PREM_SERVER", "On-premises server (e.g. Ghost Core)"],
