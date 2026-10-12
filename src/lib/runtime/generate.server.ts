@@ -320,8 +320,8 @@ export async function runRequest(
   }).select("id").single();
   emit("ROUTING_COMPLETED", { rule, reason, fallback_models: fallbacks.map((f) => f.model_identifier), max_retries: maxRetries, timeout_ms: timeoutMs });
   // V3 shadow observation: records what the fabric would choose. Off unless the server flag is set;
-  // fail-open and never awaited on the live path, so V2 routing stays authoritative.
-  void observeShadowStrategy(db, {
+  // fail-open (errors swallowed), so V2 routing stays authoritative.
+  await observeShadowStrategy(db, {
     org, taskId, traceId, routingDecisionId: decision?.id ?? null, requiredCapabilities: required,
     estimatedInputTokens: Math.ceil(JSON.stringify(modelInput).length / 4),
     liveModelId: primary.id, liveProviderId: primary.provider_id ?? null,
