@@ -43,7 +43,7 @@ export async function runOnboarding(orgName: string, agents: OnboardAgent[], lim
     const l = limits[i]!;
     await must(supabase.from("accept_agent_limits").insert({
       organization_id: org.id, agent_id: ag.id, max_traffic_percent: l.maxTraffic, allowed_modes: l.modes, max_permits_per_day: l.permitsPerDay, note: "Set during onboarding",
-    }));
+    }).select("id").single());
     created.push({ id: ag.id, versionId: v1 as string });
   }
   const target = created[change.agentIndex]!;
