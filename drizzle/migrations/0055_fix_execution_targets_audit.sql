@@ -1,0 +1,2 @@
+DROP TRIGGER IF EXISTS execution_targets_audit ON public.execution_targets;
+CREATE TRIGGER execution_targets_audit AFTER INSERT OR DELETE OR UPDATE ON public.execution_targets FOR EACH ROW EXECUTE FUNCTION public.audit_row('execution_target');
