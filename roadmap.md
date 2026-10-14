@@ -38,4 +38,7 @@
 ## V3 (blueprint uploaded 2026-10-07)
 - [x] Playbook suggestions + version trials wired in; phone-safe tabs
 - [~] Priority 0 hardening: app-key isolation fixed; paid-tier routing waits on real payments
-- [ ] Builds 1-9 of the V3 blueprint
+- [x] Build 01: Intelligence Fabric registry, node API, Fabric page
+- [x] Build 02: execution targets, shadow strategies, Targets/Strategies tabs, four automated checks (no-dispatch, ranking, isolation, test mode off by default)
+- [ ] Build 02 follow-up: fix execution target save (audit action), add managed GPT-6 Astra target, live Strategies test
+- [ ] Builds 3-9 of the V3 blueprint
