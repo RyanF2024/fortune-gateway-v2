@@ -393,6 +393,13 @@
       "when": 1791977298375,
       "tag": "0055_fix_execution_targets_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1792046085364,
+      "tag": "0056_fabric_least_privilege_grants",
+      "breakpoints": true
     }
   ]
 }
