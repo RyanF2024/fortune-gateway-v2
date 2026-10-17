@@ -41,4 +41,7 @@
 - [x] Build 01: Intelligence Fabric registry, node API, Fabric page
 - [x] Build 02: execution targets, shadow strategies, Targets/Strategies tabs, four automated checks (no-dispatch, ranking, isolation, test mode off by default)
 - [ ] Build 02 follow-up: fix execution target save (audit action), add managed GPT-6 Astra target, live Strategies test
-- [ ] Builds 3-9 of the V3 blueprint
+- [ ] Build 03: inspect existing execution and security foundations; present controlled local-dispatch implementation plan
+- [ ] Build 03: implement approved policy, adapter, credentials, dispatch seam, telemetry and Fabric controls with production dispatch disabled
+- [ ] Build 03: verify safety/regressions and report full acceptance evidence for owner review
+- [ ] Builds 4-9 of the V3 blueprint (not started)
