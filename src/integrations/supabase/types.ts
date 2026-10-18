@@ -811,8 +811,10 @@ export type Database = {
           attempt_number: number
           completed_at: string | null
           created_at: string
+          dispatch_evidence: Json | null
           error_code: string | null
           estimated_cost: number
+          execution_target_id: string | null
           finish_reason: string | null
           first_token_at: string | null
           id: string
@@ -821,6 +823,7 @@ export type Database = {
           model_id: string | null
           organization_id: string
           output_tokens: number
+          parent_execution_id: string | null
           provider_id: string | null
           response_type: string | null
           routing_decision_id: string | null
@@ -837,8 +840,10 @@ export type Database = {
           attempt_number?: number
           completed_at?: string | null
           created_at?: string
+          dispatch_evidence?: Json | null
           error_code?: string | null
           estimated_cost?: number
+          execution_target_id?: string | null
           finish_reason?: string | null
           first_token_at?: string | null
           id?: string
@@ -847,6 +852,7 @@ export type Database = {
           model_id?: string | null
           organization_id: string
           output_tokens?: number
+          parent_execution_id?: string | null
           provider_id?: string | null
           response_type?: string | null
           routing_decision_id?: string | null
@@ -863,8 +869,10 @@ export type Database = {
           attempt_number?: number
           completed_at?: string | null
           created_at?: string
+          dispatch_evidence?: Json | null
           error_code?: string | null
           estimated_cost?: number
+          execution_target_id?: string | null
           finish_reason?: string | null
           first_token_at?: string | null
           id?: string
@@ -873,6 +881,7 @@ export type Database = {
           model_id?: string | null
           organization_id?: string
           output_tokens?: number
+          parent_execution_id?: string | null
           provider_id?: string | null
           response_type?: string | null
           routing_decision_id?: string | null
@@ -898,6 +907,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "ai_executions_execution_target_id_fkey"
+            columns: ["execution_target_id"]
+            isOneToOne: false
+            referencedRelation: "execution_targets"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "ai_executions_model_id_fkey"
             columns: ["model_id"]
             isOneToOne: false
@@ -909,6 +925,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_executions_parent_execution_id_fkey"
+            columns: ["parent_execution_id"]
+            isOneToOne: false
+            referencedRelation: "ai_executions"
             referencedColumns: ["id"]
           },
           {
@@ -939,6 +962,9 @@ export type Database = {
           error_code: string | null
           error_message: string | null
           external_task_id: string | null
+          fabric_policy_id: string | null
+          fabric_reservation_closed: boolean
+          fabric_reserved_usd: number
           failed_at: string | null
           id: string
           idempotency_key: string | null
@@ -971,6 +997,9 @@ export type Database = {
           error_code?: string | null
           error_message?: string | null
           external_task_id?: string | null
+          fabric_policy_id?: string | null
+          fabric_reservation_closed?: boolean
+          fabric_reserved_usd?: number
           failed_at?: string | null
           id?: string
           idempotency_key?: string | null
@@ -1003,6 +1032,9 @@ export type Database = {
           error_code?: string | null
           error_message?: string | null
           external_task_id?: string | null
+          fabric_policy_id?: string | null
+          fabric_reservation_closed?: boolean
+          fabric_reserved_usd?: number
           failed_at?: string | null
           id?: string
           idempotency_key?: string | null
@@ -1044,6 +1076,13 @@ export type Database = {
             columns: ["application_id"]
             isOneToOne: false
             referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_fabric_policy_id_fkey"
+            columns: ["fabric_policy_id"]
+            isOneToOne: false
+            referencedRelation: "execution_policies"
             referencedColumns: ["id"]
           },
           {
@@ -2845,6 +2884,89 @@ export type Database = {
           },
         ]
       }
+      execution_policies: {
+        Row: {
+          active: boolean
+          agent_id: string | null
+          allow_managed_fallback: boolean
+          allowed_target_ids: string[]
+          application_id: string | null
+          constraints: Json
+          created_by: string | null
+          explicit_target_id: string | null
+          id: string
+          max_output_tokens: number
+          max_task_cost_usd: number | null
+          mode: string
+          organization_id: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          agent_id?: string | null
+          allow_managed_fallback?: boolean
+          allowed_target_ids?: string[]
+          application_id?: string | null
+          constraints?: Json
+          created_by?: string | null
+          explicit_target_id?: string | null
+          id?: string
+          max_output_tokens?: number
+          max_task_cost_usd?: number | null
+          mode: string
+          organization_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          agent_id?: string | null
+          allow_managed_fallback?: boolean
+          allowed_target_ids?: string[]
+          application_id?: string | null
+          constraints?: Json
+          created_by?: string | null
+          explicit_target_id?: string | null
+          id?: string
+          max_output_tokens?: number
+          max_task_cost_usd?: number | null
+          mode?: string
+          organization_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_policies_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_policies_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_policies_explicit_target_id_fkey"
+            columns: ["explicit_target_id"]
+            isOneToOne: false
+            referencedRelation: "execution_targets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_policies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       execution_strategies: {
         Row: {
           capability_requirements: Json
@@ -3065,6 +3187,75 @@ export type Database = {
             columns: ["runtime_id"]
             isOneToOne: false
             referencedRelation: "runtimes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      execution_transports: {
+        Row: {
+          adapter: string
+          approved_at: string
+          approved_by: string
+          endpoint: string
+          endpoint_secret: string
+          input_rate_usd: number | null
+          organization_id: string
+          output_rate_usd: number | null
+          pricing_source: string | null
+          revoked_at: string | null
+          target_id: string
+          target_snapshot: string
+          validated_at: string | null
+          validation_error: string | null
+          verified_capabilities: string[]
+        }
+        Insert: {
+          adapter?: string
+          approved_at?: string
+          approved_by: string
+          endpoint: string
+          endpoint_secret: string
+          input_rate_usd?: number | null
+          organization_id: string
+          output_rate_usd?: number | null
+          pricing_source?: string | null
+          revoked_at?: string | null
+          target_id: string
+          target_snapshot: string
+          validated_at?: string | null
+          validation_error?: string | null
+          verified_capabilities?: string[]
+        }
+        Update: {
+          adapter?: string
+          approved_at?: string
+          approved_by?: string
+          endpoint?: string
+          endpoint_secret?: string
+          input_rate_usd?: number | null
+          organization_id?: string
+          output_rate_usd?: number | null
+          pricing_source?: string | null
+          revoked_at?: string | null
+          target_id?: string
+          target_snapshot?: string
+          validated_at?: string | null
+          validation_error?: string | null
+          verified_capabilities?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "execution_transports_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_transports_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: true
+            referencedRelation: "execution_targets"
             referencedColumns: ["id"]
           },
         ]
@@ -3348,6 +3539,66 @@ export type Database = {
             columns: ["node_id"]
             isOneToOne: false
             referencedRelation: "compute_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      node_credentials: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          last_status: string | null
+          last_verified_at: string | null
+          node_id: string
+          organization_id: string
+          revoked_at: string | null
+          scope: string
+          token_hash: string
+          token_prefix: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          last_status?: string | null
+          last_verified_at?: string | null
+          node_id: string
+          organization_id: string
+          revoked_at?: string | null
+          scope?: string
+          token_hash: string
+          token_prefix: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          last_status?: string | null
+          last_verified_at?: string | null
+          node_id?: string
+          organization_id?: string
+          revoked_at?: string | null
+          scope?: string
+          token_hash?: string
+          token_prefix?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "node_credentials_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "compute_nodes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "node_credentials_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
             referencedColumns: ["id"]
           },
         ]
@@ -4186,6 +4437,9 @@ export type Database = {
         Row: {
           candidates: Json
           created_at: string
+          dispatch_evidence: Json | null
+          dispatched_target_id: string | null
+          execution_policy_id: string | null
           execution_strategy_id: string | null
           execution_target_id: string | null
           id: string
@@ -4199,6 +4453,9 @@ export type Database = {
         Insert: {
           candidates?: Json
           created_at?: string
+          dispatch_evidence?: Json | null
+          dispatched_target_id?: string | null
+          execution_policy_id?: string | null
           execution_strategy_id?: string | null
           execution_target_id?: string | null
           id?: string
@@ -4212,6 +4469,9 @@ export type Database = {
         Update: {
           candidates?: Json
           created_at?: string
+          dispatch_evidence?: Json | null
+          dispatched_target_id?: string | null
+          execution_policy_id?: string | null
           execution_strategy_id?: string | null
           execution_target_id?: string | null
           id?: string
@@ -4223,6 +4483,20 @@ export type Database = {
           task_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "routing_decisions_dispatched_target_id_fkey"
+            columns: ["dispatched_target_id"]
+            isOneToOne: false
+            referencedRelation: "execution_targets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_decisions_execution_policy_id_fkey"
+            columns: ["execution_policy_id"]
+            isOneToOne: false
+            referencedRelation: "execution_policies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "routing_decisions_execution_strategy_id_fkey"
             columns: ["execution_strategy_id"]
@@ -5244,6 +5518,10 @@ export type Database = {
       }
       remove_org_member: { Args: { _member: string }; Returns: undefined }
       rerun_deployment: { Args: { _id: string }; Returns: undefined }
+      reserve_fabric_spend: {
+        Args: { _amount: number; _task: string }
+        Returns: boolean
+      }
       revoke_api_key: { Args: { _id: string }; Returns: undefined }
       role_rank: {
         Args: { _r: Database["public"]["Enums"]["member_role"] }

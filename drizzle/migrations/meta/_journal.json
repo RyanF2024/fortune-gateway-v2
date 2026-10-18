@@ -400,6 +400,13 @@
       "when": 1792046085364,
       "tag": "0056_fabric_least_privilege_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1792321915431,
+      "tag": "0057_fabric_dispatch_controls",
+      "breakpoints": true
     }
   ]
 }
