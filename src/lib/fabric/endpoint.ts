@@ -13,8 +13,8 @@ export function approvedEndpoint(raw: string, approvedOrigins: string[]): string
   return `${u.origin}/v1`;
 }
 export function transportOrigins(env: Record<string,string|undefined>): string[] {
-  try { const v: unknown = JSON.parse(env.EXECUTION_FABRIC_APPROVED_ORIGINS ?? "[]"); return Array.isArray(v) && v.every(x => typeof x === "string") ? v : []; } catch { return []; }
+  try { const v: unknown = JSON.parse(env["EXECUTION_FABRIC_APPROVED_ORIGINS"] ?? "[]"); return Array.isArray(v) && v.every(x => typeof x === "string") ? v : []; } catch { return []; }
 }
 export function enforceEgressBoundary(env: Record<string,string|undefined>) {
-  if (env.EXECUTION_FABRIC_EGRESS_VERIFIED !== "true") throw new FabricBlocked("EGRESS_BOUNDARY_UNVERIFIED");
+  if (env["EXECUTION_FABRIC_EGRESS_VERIFIED"] !== "true") throw new FabricBlocked("EGRESS_BOUNDARY_UNVERIFIED");
 }
