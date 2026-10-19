@@ -18,19 +18,19 @@ export class FabricBlocked extends Error {
 }
 export function resolveExecutionPolicy(rows: unknown[], scope: DispatchScope): ExecutionPolicy | null {
   const scoped = rows.filter((v): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v))
-    .filter(p => p.organization_id === scope.org && p.active === true && (p.application_id === null || p.application_id === scope.app) && (p.agent_id === null || p.agent_id === scope.agent));
+    .filter(p => p["organization_id"] === scope.org && p["active"] === true && (p["application_id"] === null || p["application_id"] === scope.app) && (p["agent_id"] === null || p["agent_id"] === scope.agent));
   if (!scoped.length) return null;
-  const rank = (p: Record<string, unknown>) => p.agent_id ? 2 : p.application_id ? 1 : 0;
+  const rank = (p: Record<string, unknown>) => p["agent_id"] ? 2 : p["application_id"] ? 1 : 0;
   scoped.sort((a,b) => rank(b)-rank(a));
-  if (scoped[1] && rank(scoped[0]) === rank(scoped[1])) throw new FabricBlocked("POLICY_AMBIGUOUS");
+  if (scoped[1] && rank(scoped[0]!) === rank(scoped[1])) throw new FabricBlocked("POLICY_AMBIGUOUS");
   const parsed = policySchema.safeParse(scoped[0]);
   if (!parsed.success) throw new FabricBlocked("POLICY_INVALID");
   return parsed.data;
 }
 export function rolloutEnabled(env: Record<string, string | undefined>, scope: DispatchScope): boolean {
-  if (env.EXECUTION_FABRIC_DISPATCH !== "true") return false;
+  if (env["EXECUTION_FABRIC_DISPATCH"] !== "true") return false;
   try {
-    const entries: unknown = JSON.parse(env.EXECUTION_FABRIC_ALLOWLIST ?? "[]");
+    const entries: unknown = JSON.parse(env["EXECUTION_FABRIC_ALLOWLIST"] ?? "[]");
     return Array.isArray(entries) && entries.some(e => e && typeof e === "object" && e.org === scope.org && e.app === scope.app && e.agent === scope.agent);
   } catch { return false; }
 }
