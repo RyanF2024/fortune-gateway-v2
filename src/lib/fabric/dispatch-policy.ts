@@ -22,7 +22,9 @@ export function resolveExecutionPolicy(rows: unknown[], scope: DispatchScope): E
   if (!scoped.length) return null;
   const rank = (p: Record<string, unknown>) => p["agent_id"] ? 2 : p["application_id"] ? 1 : 0;
   scoped.sort((a,b) => rank(b)-rank(a));
-  if (scoped[1] && rank(scoped[0]!) === rank(scoped[1])) throw new FabricBlocked("POLICY_AMBIGUOUS");
+  const first = scoped[0];
+  if (!first) return null;
+  if (scoped[1] && rank(first) === rank(scoped[1])) throw new FabricBlocked("POLICY_AMBIGUOUS");
   const parsed = policySchema.safeParse(scoped[0]);
   if (!parsed.success) throw new FabricBlocked("POLICY_INVALID");
   return parsed.data;

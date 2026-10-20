@@ -5467,6 +5467,24 @@ export type Database = {
       evaluate_budget_alerts: { Args: { _org: string }; Returns: undefined }
       evaluate_rollout: { Args: { _agent: string }; Returns: string }
       evaluate_runtime_alerts: { Args: { _org: string }; Returns: undefined }
+      fabric_node_heartbeat: {
+        Args: { _hash: string; _node: string; _status: string }
+        Returns: Json
+      }
+      fabric_record_validation: {
+        Args: {
+          _approved_at: string
+          _error: string
+          _ok: boolean
+          _snapshot: string
+          _target: string
+        }
+        Returns: boolean
+      }
+      fabric_valid_permit: {
+        Args: { _agent: string; _org: string; _version: string }
+        Returns: string
+      }
       get_provider_secret: { Args: { _provider: string }; Returns: string }
       greatest_role: {
         Args: { _r: Database["public"]["Enums"]["member_role"] }
