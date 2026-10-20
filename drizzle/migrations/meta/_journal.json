@@ -407,6 +407,13 @@
       "when": 1792321915431,
       "tag": "0057_fabric_dispatch_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1792481570257,
+      "tag": "0058_fabric_admin_workflow",
+      "breakpoints": true
     }
   ]
 }
