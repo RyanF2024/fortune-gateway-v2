@@ -33,7 +33,7 @@ export function failureAction(code: string, retryable: boolean): "retry" | "next
 
 /** Returns null when no execution policy covers the request (normal V2 path continues). Throws FabricBlocked for fail-closed refusals. */
 export async function planFabric(c: FabricCtx): Promise<FabricPlan | null> {
-  return prepareFabric(c.db, { scope: c.scope, version: c.version, required: c.required, tokens: Math.ceil(JSON.stringify(c.input).length / 4), mode: c.mode, tools: c.tools, requestedModel: c.requestedModel }, c.env);
+  return prepareFabric(c.db, { scope: c.scope, version: c.version, required: c.required, tokens: Math.ceil(JSON.stringify(c.input).length / 4), mode: c.mode, tools: c.tools, ...(c.requestedModel ? { requestedModel: c.requestedModel } : {}) }, c.env);
 }
 
 export async function runFabric(c: FabricCtx, plan: FabricPlan): Promise<FabricOutcome> {
