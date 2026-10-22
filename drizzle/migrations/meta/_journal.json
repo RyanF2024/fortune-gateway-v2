@@ -414,6 +414,13 @@
       "when": 1792481570257,
       "tag": "0058_fabric_admin_workflow",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1792662310393,
+      "tag": "0059_fabric_invalidation_ignore_noop",
+      "breakpoints": true
     }
   ]
 }
