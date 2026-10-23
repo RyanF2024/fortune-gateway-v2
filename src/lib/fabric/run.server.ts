@@ -71,7 +71,7 @@ export async function runFabric(c: FabricCtx, plan: FabricPlan): Promise<FabricO
       if (re || reserved !== true) return stop({ status: 402, code: "SPEND_LIMIT_REACHED", message: "This request would exceed its spending limit." });
 
       attempts++;
-      const { data: exec } = await db.from("ai_executions").insert({
+      const { data: exec }: { data: { id: string } | null } = await db.from("ai_executions").insert({
         task_id: c.taskId, organization_id: c.scope.org, application_id: c.scope.app, agent_id: c.scope.agent, attempt_number: attempts,
         provider_id: model.provider_id, model_id: model.id, routing_decision_id: c.decisionId, trace_id: c.traceId, response_type: "text",
         execution_target_id: target.id, parent_execution_id: parentExec, dispatch_evidence: { policy_id: plan.policy.id, policy_version: plan.policy.version, permit_id: rv.permitId, kind: target.kind, reserved_usd: estimate } as never,
