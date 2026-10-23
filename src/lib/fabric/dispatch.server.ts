@@ -3,6 +3,7 @@ import { approvedEndpoint, enforceEgressBoundary, transportOrigins } from "./end
 import { loadCandidateTargets } from "./shadow.server";
 import { sha256 } from "../runtime/common.server";
 import type { CandidateTarget } from "./types";
+import { APPROVAL_MAX_AGE_SECONDS, freshEvidence as fresh } from "./freshness";
 
 // Scoped reads are checked for errors here; shadow's permissive loader is never an authorisation gate alone.
 type Db = any;
@@ -35,14 +36,14 @@ async function dispatchCandidates(db:Db,policy:ExecutionPolicy,required:string[]
       // Existing gateway supports text but other managed adapter operations must be separately verified.
       const {data:m,error}=await db.from("models").select("availability,availability_checked_at,provider_id").eq("id",t.modelId).eq("organization_id",policy.organization_id).maybeSingle();
       const {data:p}=m ? await db.from("providers").select("slug,status,health_status,health_checked_at").eq("id",m.provider_id).eq("organisation_id",policy.organization_id).maybeSingle():{data:null};
-      if(error||!m||p?.slug!=="lovable-ai"||p.status!=="CONFIGURED"||p.health_status!=="HEALTHY"||m.availability!=="AVAILABLE"||!fresh(p.health_checked_at,300)||!fresh(m.availability_checked_at,300)) continue;
+       if(error||!m||p?.slug!=="lovable-ai"||p.status!=="CONFIGURED"||p.health_status!=="HEALTHY"||m.availability!=="AVAILABLE"||!fresh(p.health_checked_at,APPROVAL_MAX_AGE_SECONDS)||!fresh(m.availability_checked_at,APPROVAL_MAX_AGE_SECONDS)) continue;
       t.evidence=t.evidence.map(e=>e.capability==="TEXT_GENERATION"?{...e,level:"VERIFIED",source:"managed_adapter_text_contract"}:e);
       result.push(t); continue;
     }
     try {
       enforceEgressBoundary(env);
       const {data:tr,error}=await db.from("execution_transports").select("*").eq("target_id",t.id).eq("organization_id",policy.organization_id).maybeSingle();
-      if(error||!tr||tr.revoked_at||tr.adapter!=="OPENAI_CHAT"||!fresh(tr.validated_at,300)||tr.validation_error) continue;
+       if(error||!tr||tr.revoked_at||tr.adapter!=="OPENAI_CHAT"||!fresh(tr.validated_at,APPROVAL_MAX_AGE_SECONDS)||tr.validation_error) continue;
       approvedEndpoint(tr.endpoint,transportOrigins(env));
       if(tr.target_snapshot!==await targetSnapshot(db,policy.organization_id,t.id)) continue;
       const {data:n}=await db.from("compute_nodes").select("trust_level,status").eq("id",t.computeNodeId).eq("organization_id",policy.organization_id).maybeSingle();
@@ -59,7 +60,6 @@ async function dispatchCandidates(db:Db,policy:ExecutionPolicy,required:string[]
   }
   return selectDispatchTargets(policy,result,required,tokens);
 }
-const fresh=(v:string|null,seconds:number)=>!!v&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=Date.now()&&Date.now()-Date.parse(v)<=seconds*1000;
 export async function prepareFabric(db:Db,p:{scope:DispatchScope;version:{id:string;model_identifier:string|null}|null;required:string[];tokens:number;mode:string;tools:boolean;requestedModel?:string},env:Record<string,string|undefined>):Promise<FabricPlan|null> {
   const policy=await readPolicy(db,p.scope); if(!policy) return null;
   // Every configured request is policy-bound even with the rollout flag disabled.
@@ -87,12 +87,11 @@ export async function revalidateDispatch(db:Db,plan:FabricPlan,targetId:string,e
   if(error||approved!==true) throw new FabricBlocked("ASSURE_APPROVAL_REQUIRED");
   const {data:limits,error:le}=await db.from("accept_agent_limits").select("frozen").eq("agent_id",plan.scope.agent).maybeSingle();
   if(le||limits?.frozen) throw new FabricBlocked("AGENT_FROZEN");
-  const {data:permits,error:pe}=await db.from("accept_permits").select("id,max_traffic_percent,manifest_hash,signature,used_at").eq("organization_id",plan.scope.org).eq("agent_id",plan.scope.agent).eq("version_id",plan.version.id).is("revoked_at",null).gt("expires_at",new Date().toISOString());
-  // No new permit type: this controlled path requires an already-consumed FULL go-live permit.
-  const permit=permits?.find((x:any)=>x.used_at&&x.max_traffic_percent===100&&x.signature&&x.manifest_hash);
-  if(pe||!permit) throw new FabricBlocked("ACCEPT_PERMIT_REQUIRED");
+   // Verify the signature, FULL use, expiry, revocation and current approval in the database.
+   const {data:permitId,error:pe}=await db.rpc("fabric_valid_permit",{_org:plan.scope.org,_agent:plan.scope.agent,_version:plan.version.id});
+   if(pe||!permitId) throw new FabricBlocked("ACCEPT_PERMIT_REQUIRED");
   const {data:model}=await db.from("models").select("*").eq("organization_id",plan.scope.org).eq("id",target.modelId).single();
   if(!model||model.model_identifier!==plan.version.model_identifier) throw new FabricBlocked("MODEL_OUTSIDE_APPROVED_VERSION");
   const {data:transport}=target.kind==="NODE"?await db.from("execution_transports").select("*").eq("target_id",target.id).eq("organization_id",plan.scope.org).single():{data:null};
-  return {target,model,transport,permitId:permit.id};
+   return {target,model,transport,permitId};
 }
