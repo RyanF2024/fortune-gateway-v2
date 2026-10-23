@@ -43,6 +43,7 @@
 - [ ] Build 02 follow-up: fix execution target save (audit action), add managed GPT-6 Astra target, live Strategies test
 - [x] Build 03: inspect existing execution and security foundations; present controlled local-dispatch implementation plan
 - [ ] Build 03 current request: four-switch/origin tests, admin rules/target approvals/probes/revocation, node keys/check-ins, runtime permit/spend checks and Dispatch tab
+- [ ] Build 03 finish request (2026-10-23): connect runtime, admin workflow, verified check-ins, Dispatch checklist, 24-hour approval freshness, tests and signed-in verification
 - [ ] Build 03: implement approved policy, adapter, credentials, dispatch seam, telemetry and Fabric controls with production dispatch disabled
 - [ ] Build 03: verify safety/regressions and report full acceptance evidence for owner review
 - [ ] Builds 4-9 of the V3 blueprint (not started)
