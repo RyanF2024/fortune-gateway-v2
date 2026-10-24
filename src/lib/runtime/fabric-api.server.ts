@@ -60,14 +60,21 @@ export async function handleNodeHeartbeat(request: Request, id: string) {
   const b = (await body(request)) ?? {};
   const status = str(b.status) ?? "ONLINE";
   if (!HEALTH.includes(status)) return errorResponse(400, "INVALID_REQUEST", `status must be one of ${HEALTH.join(", ")}.`, c.traceId);
-  const now = new Date().toISOString();
-  await c.db.from("node_health").insert({ node_id: node.id, status, latency_ms: num(b.latency_ms), load: num(b.load), available_memory_gb: num(b.available_memory_gb), gpu_utilisation: num(b.gpu_utilisation), metadata: obj(b.metadata) as never, observed_at: now });
-  // Operator-set MAINTENANCE/DISABLED wins over what the node reports.
-  const keep = node.status === "MAINTENANCE" || node.status === "DISABLED";
-  await c.db.from("compute_nodes").update({ last_heartbeat_at: now, ...(keep ? {} : { status }) }).eq("id", node.id);
+  // Check-ins must prove the machine's identity with an issued node key; the API key alone is not enough.
+  const credential = str(b.credential, 200);
+  if (!credential) return errorResponse(401, "NODE_CREDENTIAL_REQUIRED", "This node must check in with its issued node key in the credential field.", c.traceId);
+  const { sha256 } = await import("./common.server");
+  const { data: beat, error: beatErr } = await c.db.rpc("fabric_node_heartbeat", {
+    _node: node.id, _hash: await sha256(credential), _status: status,
+    _latency_ms: num(b.latency_ms), _load: num(b.load), _available_memory_gb: num(b.available_memory_gb), _gpu_utilisation: num(b.gpu_utilisation),
+    _metadata: obj(b.metadata) as never,
+  });
+  if (beatErr) { console.error("[fabric] heartbeat", c.traceId, beatErr); return errorResponse(500, "INTERNAL_ERROR", "Could not record the check-in.", c.traceId); }
+  if (!beat) return errorResponse(401, "NODE_CREDENTIAL_INVALID", "The node key is invalid, revoked, expired or issued for a different machine.", c.traceId);
+  const now = (beat as { observed_at?: string }).observed_at ?? new Date().toISOString();
   const observed = Object.entries(obj(b.capabilities)).slice(0, 50).map(([capability, value]) => ({ node_id: node.id, capability: capability.slice(0, 80), value: value as never, source: "OBSERVED", observed_at: now }));
   if (observed.length) await c.db.from("node_capabilities").upsert(observed, { onConflict: "node_id,capability,source" });
-  return ok(c, { object: "heartbeat", node_id: node.id, status: keep ? node.status : status, observed_at: now });
+  return ok(c, beat);
 }
 
 export async function handleNodeStatus(request: Request, id: string) {
