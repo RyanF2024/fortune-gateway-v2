@@ -5467,10 +5467,24 @@ export type Database = {
       evaluate_budget_alerts: { Args: { _org: string }; Returns: undefined }
       evaluate_rollout: { Args: { _agent: string }; Returns: string }
       evaluate_runtime_alerts: { Args: { _org: string }; Returns: undefined }
-      fabric_node_heartbeat: {
-        Args: { _hash: string; _node: string; _status: string }
-        Returns: Json
-      }
+      fabric_node_heartbeat:
+        | {
+            Args: { _hash: string; _node: string; _status: string }
+            Returns: Json
+          }
+        | {
+            Args: {
+              _available_memory_gb?: number
+              _gpu_utilisation?: number
+              _hash: string
+              _latency_ms?: number
+              _load?: number
+              _metadata?: Json
+              _node: string
+              _status: string
+            }
+            Returns: Json
+          }
       fabric_record_validation: {
         Args: {
           _approved_at: string
