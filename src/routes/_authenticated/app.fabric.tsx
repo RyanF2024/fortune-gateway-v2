@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { AppShell } from "@/components/gateway/AppShell";
@@ -10,8 +11,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { atLeast } from "@/lib/org-queries";
 import { btnGhost, btnPrimary, inputCls, slugify, useCurrentOrg } from "@/lib/registry";
 import { pageMeta } from "@/lib/seo";
+import { changeDispatchAdmin, getDispatchAdmin } from "@/lib/fabric/admin.functions";
 
-const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies"] as const;
+const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies", "dispatch"] as const;
 type Tab = (typeof TABS)[number];
 const NODE_TYPES = [
   ["LOCAL_WORKSTATION", "Local workstation (e.g. Mac Studio)"], ["ON_PREM_SERVER", "On-premises server (e.g. Ghost Core)"],
