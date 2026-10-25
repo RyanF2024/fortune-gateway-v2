@@ -10,6 +10,9 @@ import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } fro
 import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
 import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./gateway-adapter.server";
+import { planFabric, runFabric } from "@/lib/fabric/run.server";
+import { FabricBlocked } from "@/lib/fabric/dispatch-policy";
+import type { FabricPlan } from "@/lib/fabric/dispatch.server";
 
 export { authenticate, errorBody, errorResponse, newTraceId, taskToResponse } from "./common.server";
 export type { AuthedKey } from "./common.server";
@@ -328,6 +331,25 @@ export async function runRequest(
   });
   sink("routing.completed", { rule, model: primary.model_identifier, fallback_models: fallbacks.map((f) => f.model_identifier) });
 
+  // Build 03 controlled dispatch: when an execution policy covers this request, it runs on an
+  // approved fabric target instead of the normal provider path. Fail-closed: a policy-bound
+  // request that cannot be dispatched is refused, never silently rerouted.
+  let fabricPlan: FabricPlan | null = null;
+  try {
+    fabricPlan = await planFabric({
+      db, env: process.env, scope: { org, app: app.id, agent: agent?.id ?? null },
+      taskId, traceId, decisionId: decision?.id ?? null,
+      version: ver ? { id: ver.id, model_identifier: ver.model_identifier } : null,
+      required, mode, tools: toolDefs.length > 0 || usesToolMessages, requestedModel: parsed.model,
+      input: modelInput, maxRetries, timeoutMs, effort: reasoningEffort, signal: request.signal,
+      emit, isCancelled: async () => false,
+    });
+  } catch (e) {
+    if (e instanceof FabricBlocked) return finishFailed(e.status, e.code, `Dispatch refused: ${e.message}.`);
+    throw e;
+  }
+  if (fabricPlan) cacheCfg = null; // fabric runs are never served from cache
+
   // Cache: exact-match reuse of an earlier answer for the same app + model + input + options.
   const cKey = cacheCfg ? await cacheKey(app.id, primary.id, modelInput, parsed.options) : null;
   if (cacheCfg && cKey) {
@@ -368,6 +390,41 @@ export async function runRequest(
     const { data } = await db.from("ai_tasks").select("status").eq("id", taskId).maybeSingle();
     return data?.status === "CANCELLED";
   };
+
+  // Controlled dispatch path: policy-bound requests run here instead of the provider loop below.
+  if (fabricPlan) {
+    const out = await runFabric({
+      db, env: process.env, scope: { org, app: app.id, agent: agent?.id ?? null },
+      taskId, traceId, decisionId: decision?.id ?? null,
+      version: fabricPlan.version, required, mode, tools: toolDefs.length > 0 || usesToolMessages, requestedModel: parsed.model,
+      input: modelInput, maxRetries, timeoutMs, effort: reasoningEffort, signal: request.signal,
+      emit, isCancelled,
+    }, fabricPlan);
+    if (!out.ok) return finishFailed(out.status, out.code, out.message, { attempts: out.attempts });
+    const targetKind = fabricPlan.targets.find((t) => t.id === out.targetId)?.kind ?? "NODE";
+    const total = out.inputTokens + out.outputTokens;
+    const output = [{ role: "assistant", content: out.text }];
+    await Promise.all([
+      db.from("ai_tasks").update({
+        status: "COMPLETED", output: output as any, completed_at: new Date().toISOString(), latency_ms: Date.now() - started,
+        selected_model_id: out.modelId, selected_provider_id: out.providerId,
+        input_tokens: out.inputTokens, output_tokens: out.outputTokens, total_tokens: total, cost_amount: out.costUsd,
+      }).eq("id", taskId),
+      flush(),
+    ]);
+    await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: total, costUsd: out.costUsd, byok: targetKind !== "MANAGED" });
+    return {
+      kind: "done", status: 200, traceId,
+      body: {
+        id: taskId, object: "ai.response", status: "completed",
+        model: { id: out.modelId, name: out.modelName }, provider: { id: out.providerId, name: provById.get(out.providerId)?.name ?? null },
+        output, finish_reason: out.finishReason, attempts: out.attempts, fallback_used: out.fallbackUsed,
+        usage: { input_tokens: out.inputTokens, output_tokens: out.outputTokens, total_tokens: total },
+        cost: { amount: out.costUsd, currency: "USD", known: out.costKnown }, latency_ms: Date.now() - started, trace_id: traceId,
+        dispatch: { target_id: out.targetId, kind: targetKind, policy_id: fabricPlan.policy.id },
+      },
+    };
+  }
 
   // Execute: per model, up to 1 + maxRetries attempts on retryable failures; then the next fallback model.
   let attempt = 0;
