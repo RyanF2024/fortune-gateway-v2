@@ -261,3 +261,155 @@ function CapabilitiesTab({ d, canDev, run }: { d: D; canDev: boolean; run: Run }
     </Panel>
   );
 }
+
+const MODES = ["MANAGED_ONLY", "LOCAL_PREFERRED", "LOCAL_ONLY", "EXPLICIT_TARGET"];
+
+function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmin: boolean; targets: any[]; nodes: any[] }) {
+  const qc = useQueryClient();
+  const change = useServerFn(changeDispatchAdmin);
+  const [err, setErr] = useState<string | null>(null);
+  const [rawKey, setRawKey] = useState<string | null>(null);
+  const blank = { scope: "org", app: "", agent: "", mode: "LOCAL_PREFERRED", targetIds: [] as string[], explicit: "", fallback: true, maxOut: 1024, maxCost: "", privacy: "INTERNAL", region: "any" };
+  const [rule, setRule] = useState(blank);
+  const [appr, setAppr] = useState<Record<string, { endpoint: string; secret: string; inRate: string; outRate: string }>>({});
+  const q = useQuery({ queryKey: ["dispatch-admin", orgId], enabled: isAdmin, refetchInterval: 15_000, queryFn: () => getDispatchAdmin({ data: { org: orgId } }) });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["dispatch-admin", orgId] });
+  const act = async (input: Record<string, unknown>) => {
+    setErr(null);
+    try {
+      const r = await change({ data: { org: orgId, ...input } as never });
+      if (r.rawKey) setRawKey(r.rawKey);
+      refresh();
+      return true;
+    } catch (e) { setErr(e instanceof Error ? e.message : "The change could not be saved."); return false; }
+  };
+  if (!isAdmin) return <Panel title="Controlled dispatch"><ReadOnlyNote /></Panel>;
+  const d = q.data;
+  const nodeTargets = targets.filter((t: any) => t.target_kind === "NODE");
+  const checks: [string, boolean, string][] = d ? [
+    ["sending switch", d.controls.enabled, "EXECUTION_FABRIC_DISPATCH"],
+    ["outside connections confirmed", d.controls.egress, "EXECUTION_FABRIC_EGRESS_VERIFIED"],
+    ["approved machine addresses", d.controls.origins.length > 0, `${d.controls.origins.length} origin${d.controls.origins.length === 1 ? "" : "s"}`],
+    ["go-live list", d.controls.scoped, "EXECUTION_FABRIC_ALLOWLIST names org + app + agent"],
+  ] : [];
+  const saveRule = async (e: FormEvent) => {
+    e.preventDefault();
+    const policy = {
+      id: crypto.randomUUID(), organization_id: orgId,
+      application_id: rule.scope === "org" ? null : rule.app || null, agent_id: rule.scope === "agent" ? rule.agent || null : null,
+      mode: rule.mode, allowed_target_ids: rule.targetIds, explicit_target_id: rule.mode === "EXPLICIT_TARGET" ? rule.explicit || null : null,
+      allow_managed_fallback: rule.fallback, version: 1, active: true,
+      max_output_tokens: rule.maxOut, max_task_cost_usd: rule.maxCost === "" ? null : Number(rule.maxCost),
+      constraints: { privacyClass: rule.privacy, residencyRegion: rule.region.trim() || "any", maxHealthAgeSeconds: 60 },
+    };
+    if (await act({ action: "save_rule", policy })) setRule(blank);
+  };
+  return (
+    <div className="space-y-4">
+      <Panel title="Go-live checklist">
+        {!d ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+          <>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {checks.map(([label, on, hint]) => (
+                <div key={label} className="rounded-sm border border-border p-3">
+                  <StatusCapsule tone={on ? "verified" : "blocked"}>{on ? "on" : "off"}</StatusCapsule>
+                  <div className="mt-2 text-sm">{label}</div>
+                  <div className="mt-1 font-mono text-[10px] text-muted-foreground">{hint}</div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">Real sending stays off until every switch is on. These are server settings, changed by the platform operator — not from this page. Even then, every request re-checks the rule, the machine's approval, the safety approval and the go-live permit before anything is sent.</p>
+          </>
+        )}
+      </Panel>
+      {err && <p className="text-sm text-blocked">{err}</p>}
+      {rawKey && (
+        <Panel title="Machine key — shown once">
+          <p className="mb-2 text-xs text-muted-foreground">Copy this now. It is stored only as a hash and cannot be shown again. The machine sends it with every check-in.</p>
+          <code className="block break-all rounded-sm border border-border bg-background p-2 font-mono text-xs">{rawKey}</code>
+          <button className={btnGhost + " mt-2"} onClick={() => setRawKey(null)}>Done</button>
+        </Panel>
+      )}
+      <Panel title="Execution rules" bodyClassName="p-0 sm:p-0">
+        {d?.policies.length ? <DataTable columns={["scope", "mode", "targets", "max cost", "status", ""]} rows={d.policies.map((p: any) => [
+          p.agent_id ? `agent ${d.agents.find((a: any) => a.id === p.agent_id)?.name ?? ""}` : p.application_id ? `app ${d.apps.find((a: any) => a.id === p.application_id)?.name ?? ""}` : "whole organisation",
+          p.mode.replace(/_/g, " ").toLowerCase(), `${p.allowed_target_ids.length}`, p.max_task_cost_usd == null ? "—" : `$${p.max_task_cost_usd}`,
+          <StatusCapsule key="s" tone={p.active ? "verified" : "blocked"}>{p.active ? "active" : "off"}</StatusCapsule>,
+          p.active ? <button key="x" className="mono-label hover:text-blocked" onClick={() => act({ action: "disable_rule", id: p.id })}>switch off</button> : "",
+        ])} /> : <p className="p-4 text-sm text-muted-foreground">No rules yet. Without a rule, requests run on the normal route and nothing is dispatched.</p>}
+        <form onSubmit={saveRule} className="space-y-2 border-t border-border p-4">
+          <div className="mono-label">new rule</div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <select className={inputCls} aria-label="Scope" value={rule.scope} onChange={(e) => setRule({ ...rule, scope: e.target.value })}>
+              <option value="org">Whole organisation</option><option value="app">One application</option><option value="agent">One agent</option>
+            </select>
+            {rule.scope !== "org" && <select required className={inputCls} aria-label="Application" value={rule.app} onChange={(e) => setRule({ ...rule, app: e.target.value, agent: "" })}><option value="">Application…</option>{d?.apps.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
+            {rule.scope === "agent" && <select required className={inputCls} aria-label="Agent" value={rule.agent} onChange={(e) => setRule({ ...rule, agent: e.target.value })}><option value="">Agent…</option>{d?.agents.filter((a: any) => a.application_id === rule.app).map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
+            <select className={inputCls} aria-label="Mode" value={rule.mode} onChange={(e) => setRule({ ...rule, mode: e.target.value })}>{MODES.map((m) => <option key={m} value={m}>{m.replace(/_/g, " ").toLowerCase()}</option>)}</select>
+            {rule.mode === "EXPLICIT_TARGET" && <select required className={inputCls} aria-label="Explicit target" value={rule.explicit} onChange={(e) => setRule({ ...rule, explicit: e.target.value })}><option value="">Target…</option>{targets.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
+            <input type="number" min={1} max={4096} className={inputCls} aria-label="Max output tokens" value={rule.maxOut} onChange={(e) => setRule({ ...rule, maxOut: Number(e.target.value) })} placeholder="Max output tokens" />
+            <input type="number" min={0} step="0.01" className={inputCls} aria-label="Max cost per task" value={rule.maxCost} onChange={(e) => setRule({ ...rule, maxCost: e.target.value })} placeholder="Max $ per task (optional)" />
+            <select className={inputCls} aria-label="Privacy" value={rule.privacy} onChange={(e) => setRule({ ...rule, privacy: e.target.value })}>{PRIVACY.map((p) => <option key={p}>{p}</option>)}</select>
+            <input className={inputCls} aria-label="Residency region" value={rule.region} onChange={(e) => setRule({ ...rule, region: e.target.value })} placeholder="Residency region" />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="mono-label">allowed targets</span>
+            {targets.map((t: any) => (
+              <label key={t.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.targetIds.includes(t.id)} onChange={(e) => setRule({ ...rule, targetIds: e.target.checked ? [...rule.targetIds, t.id] : rule.targetIds.filter((x) => x !== t.id) })} />{t.name}</label>
+            ))}
+            <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.fallback} onChange={(e) => setRule({ ...rule, fallback: e.target.checked })} />allow managed fallback</label>
+          </div>
+          <button className={btnPrimary} disabled={!rule.targetIds.length}>Save rule</button>
+        </form>
+      </Panel>
+      <Panel title="Machine approvals" bodyClassName="p-0 sm:p-0">
+        {nodeTargets.length ? <DataTable columns={["target", "address", "approval", "last check", "actions"]} rows={nodeTargets.map((t: any) => {
+          const tr = d?.transports.find((x: any) => x.target_id === t.id && !x.revoked_at);
+          const a = appr[t.id] ?? { endpoint: "", secret: "", inRate: "", outRate: "" };
+          return [t.name, tr?.endpoint ?? "—",
+            <StatusCapsule key="a" tone={tr?.validated_at ? "verified" : tr ? "attention" : "blocked"}>{tr?.validated_at ? "approved + tested" : tr ? "awaiting test" : "not approved"}</StatusCapsule>,
+            tr?.validated_at ? ago(tr.validated_at) : tr?.validation_error ?? "—",
+            <span key="act" className="flex flex-wrap gap-2">
+              {tr && !tr.validated_at && <button className={btnGhost} onClick={() => act({ action: "probe", id: t.id })}>Run test</button>}
+              {tr && <button className={btnGhost} onClick={() => confirm("Withdraw this approval? Sending to this machine stops immediately.") && act({ action: "withdraw", id: t.id })}>Withdraw</button>}
+            </span>];
+        })} /> : <p className="p-4 text-sm text-muted-foreground">No machine targets yet. Add one on the Targets tab first.</p>}
+        {nodeTargets.length > 0 && (
+          <div className="border-t border-border p-4">
+            <div className="mono-label mb-2">approve a machine address</div>
+            <div className="space-y-3">
+              {nodeTargets.map((t: any) => {
+                const a = appr[t.id] ?? { endpoint: "", secret: "", inRate: "", outRate: "" };
+                const set = (v: Partial<typeof a>) => setAppr({ ...appr, [t.id]: { ...a, ...v } });
+                return (
+                  <div key={t.id} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+                    <span className="self-center text-sm">{t.name}</span>
+                    <input className={inputCls} placeholder="https://…" aria-label="Endpoint" value={a.endpoint} onChange={(e) => set({ endpoint: e.target.value })} />
+                    <input className={inputCls} type="password" placeholder="Access key" aria-label="Secret" value={a.secret} onChange={(e) => set({ secret: e.target.value })} />
+                    <input type="number" min={0} step="0.01" className={inputCls} placeholder="$ / 1M in" aria-label="Input rate" value={a.inRate} onChange={(e) => set({ inRate: e.target.value })} />
+                    <input type="number" min={0} step="0.01" className={inputCls} placeholder="$ / 1M out" aria-label="Output rate" value={a.outRate} onChange={(e) => set({ outRate: e.target.value })} />
+                    <button className={btnGhost} disabled={!a.endpoint || !a.secret || a.inRate === "" || a.outRate === ""} onClick={() => act({ action: "approve", id: t.id, endpoint: a.endpoint, secret: a.secret, inputRate: Number(a.inRate), outputRate: Number(a.outRate) })}>Approve</button>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Approving records the address, key and prices, then a short test message must confirm the machine answers. Any later change to the machine's setup cancels the approval.</p>
+          </div>
+        )}
+      </Panel>
+      <Panel title="Machine keys" bodyClassName="p-0 sm:p-0">
+        {d?.credentials.length ? <DataTable columns={["machine", "key", "expires", "last check-in", "status", ""]} rows={d.credentials.map((c: any) => [
+          nodes.find((n: any) => n.id === c.node_id)?.name ?? "—", <span key="k" className="font-mono text-xs">{c.token_prefix}…</span>, ago(c.expires_at), ago(c.last_verified_at),
+          <StatusCapsule key="s" tone={c.revoked_at ? "blocked" : "verified"}>{c.revoked_at ? "withdrawn" : (c.last_status ?? "issued").toLowerCase()}</StatusCapsule>,
+          !c.revoked_at ? <button key="x" className="mono-label hover:text-blocked" onClick={() => confirm("Withdraw this key? The machine can no longer check in.") && act({ action: "withdraw_key", id: c.id })}>withdraw</button> : "",
+        ])} /> : <p className="p-4 text-sm text-muted-foreground">No machine keys yet. A machine needs a key before its check-ins count toward dispatch readiness.</p>}
+        {nodes.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-border p-4">
+            <span className="mono-label">issue key for</span>
+            {nodes.map((n: any) => <button key={n.id} className={btnGhost} onClick={() => act({ action: "issue_key", id: n.id, days: 30 })}>{n.name}</button>)}
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}
