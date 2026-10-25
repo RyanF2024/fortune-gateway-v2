@@ -10,6 +10,9 @@ import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } fro
 import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
 import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./gateway-adapter.server";
+import { planFabric, runFabric } from "@/lib/fabric/run.server";
+import { FabricBlocked } from "@/lib/fabric/dispatch-policy";
+import type { FabricPlan } from "@/lib/fabric/dispatch.server";
 
 export { authenticate, errorBody, errorResponse, newTraceId, taskToResponse } from "./common.server";
 export type { AuthedKey } from "./common.server";
