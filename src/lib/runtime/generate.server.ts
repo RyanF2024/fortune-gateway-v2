@@ -391,6 +391,41 @@ export async function runRequest(
     return data?.status === "CANCELLED";
   };
 
+  // Controlled dispatch path: policy-bound requests run here instead of the provider loop below.
+  if (fabricPlan) {
+    const out = await runFabric({
+      db, env: process.env, scope: { org, app: app.id, agent: agent?.id ?? null },
+      taskId, traceId, decisionId: decision?.id ?? null,
+      version: fabricPlan.version, required, mode, tools: toolDefs.length > 0 || usesToolMessages, requestedModel: parsed.model,
+      input: modelInput, maxRetries, timeoutMs, effort: reasoningEffort, signal: request.signal,
+      emit, isCancelled,
+    }, fabricPlan);
+    if (!out.ok) return finishFailed(out.status, out.code, out.message, { attempts: out.attempts });
+    const targetKind = fabricPlan.targets.find((t) => t.id === out.targetId)?.kind ?? "NODE";
+    const total = out.inputTokens + out.outputTokens;
+    const output = [{ role: "assistant", content: out.text }];
+    await Promise.all([
+      db.from("ai_tasks").update({
+        status: "COMPLETED", output: output as any, completed_at: new Date().toISOString(), latency_ms: Date.now() - started,
+        selected_model_id: out.modelId, selected_provider_id: out.providerId,
+        input_tokens: out.inputTokens, output_tokens: out.outputTokens, total_tokens: total, cost_amount: out.costUsd,
+      }).eq("id", taskId),
+      flush(),
+    ]);
+    await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: total, costUsd: out.costUsd, byok: targetKind !== "MANAGED" });
+    return {
+      kind: "done", status: 200, traceId,
+      body: {
+        id: taskId, object: "ai.response", status: "completed",
+        model: { id: out.modelId, name: out.modelName }, provider: { id: out.providerId, name: provById.get(out.providerId)?.name ?? null },
+        output, finish_reason: out.finishReason, attempts: out.attempts, fallback_used: out.fallbackUsed,
+        usage: { input_tokens: out.inputTokens, output_tokens: out.outputTokens, total_tokens: total },
+        cost: { amount: out.costUsd, currency: "USD", known: out.costKnown }, latency_ms: Date.now() - started, trace_id: traceId,
+        dispatch: { target_id: out.targetId, kind: targetKind, policy_id: fabricPlan.policy.id },
+      },
+    };
+  }
+
   // Execute: per model, up to 1 + maxRetries attempts on retryable failures; then the next fallback model.
   let attempt = 0;
   let lastFailure: { status: number; code: string; message: string } | null = null;
