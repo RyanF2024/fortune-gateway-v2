@@ -331,6 +331,25 @@ export async function runRequest(
   });
   sink("routing.completed", { rule, model: primary.model_identifier, fallback_models: fallbacks.map((f) => f.model_identifier) });
 
+  // Build 03 controlled dispatch: when an execution policy covers this request, it runs on an
+  // approved fabric target instead of the normal provider path. Fail-closed: a policy-bound
+  // request that cannot be dispatched is refused, never silently rerouted.
+  let fabricPlan: FabricPlan | null = null;
+  try {
+    fabricPlan = await planFabric({
+      db, env: process.env, scope: { org, app: app.id, agent: agent?.id ?? null },
+      taskId, traceId, decisionId: decision?.id ?? null,
+      version: ver ? { id: ver.id, model_identifier: ver.model_identifier } : null,
+      required, mode, tools: toolDefs.length > 0 || usesToolMessages, requestedModel: parsed.model,
+      input: modelInput, maxRetries, timeoutMs, effort: reasoningEffort, signal: request.signal,
+      emit, isCancelled: async () => false,
+    });
+  } catch (e) {
+    if (e instanceof FabricBlocked) return finishFailed(e.status, e.code, `Dispatch refused: ${e.message}.`);
+    throw e;
+  }
+  if (fabricPlan) cacheCfg = null; // fabric runs are never served from cache
+
   // Cache: exact-match reuse of an earlier answer for the same app + model + input + options.
   const cKey = cacheCfg ? await cacheKey(app.id, primary.id, modelInput, parsed.options) : null;
   if (cacheCfg && cKey) {
