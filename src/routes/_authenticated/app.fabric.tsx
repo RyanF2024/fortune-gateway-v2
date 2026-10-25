@@ -132,6 +132,7 @@ function Fabric() {
                     : <p className="p-4 text-sm text-muted-foreground">No shadow strategies recorded. Recording is switched off by default and is turned on only by a server setting; when on, each request logs what the fabric would have chosen — nothing is ever sent to a target.</p>}
                 </Panel>
               )}
+              {tab === "dispatch" && <DispatchTab orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} nodes={d.nodes} />}
             </>
           )}
           <div className="mt-8"><GatewayFabric height={320} /></div>
