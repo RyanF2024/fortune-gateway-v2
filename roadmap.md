@@ -40,10 +40,10 @@
 - [~] Priority 0 hardening: app-key isolation fixed; paid-tier routing waits on real payments
 - [x] Build 01: Intelligence Fabric registry, node API, Fabric page
 - [x] Build 02: execution targets, shadow strategies, Targets/Strategies tabs, four automated checks (no-dispatch, ranking, isolation, test mode off by default)
-- [ ] Build 02 follow-up: fix execution target save (audit action), add managed GPT-6 Astra target, live Strategies test
+- [x] Build 02 follow-up: fix execution target save (audit action), add managed GPT-6 Astra target, live Strategies test
 - [x] Build 03: inspect existing execution and security foundations; present controlled local-dispatch implementation plan
-- [ ] Build 03 current request: four-switch/origin tests, admin rules/target approvals/probes/revocation, node keys/check-ins, runtime permit/spend checks and Dispatch tab
-- [ ] Build 03 finish request (2026-10-23): connect runtime, admin workflow, verified check-ins, Dispatch checklist, 24-hour approval freshness, tests and signed-in verification
-- [ ] Build 03: implement approved policy, adapter, credentials, dispatch seam, telemetry and Fabric controls with production dispatch disabled
-- [ ] Build 03: verify safety/regressions and report full acceptance evidence for owner review
+- [x] Build 03 current request: four-switch/origin tests, admin rules/target approvals/probes/revocation, node keys/check-ins, runtime permit/spend checks and Dispatch tab
+- [x] Build 03 finish request (2026-10-23): connect runtime, admin workflow, verified check-ins, Dispatch checklist, 24-hour approval freshness, tests and signed-in verification
+- [x] Build 03: implement approved policy, adapter, credentials, dispatch seam, telemetry and Fabric controls with production dispatch disabled
+- [ ] Build 03: owner review of acceptance evidence, then owner turns on the four server switches to go live (waiting on you)
 - [ ] Builds 4-9 of the V3 blueprint (not started)
