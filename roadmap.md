@@ -45,5 +45,6 @@
 - [x] Build 03 current request: four-switch/origin tests, admin rules/target approvals/probes/revocation, node keys/check-ins, runtime permit/spend checks and Dispatch tab
 - [x] Build 03 finish request (2026-10-23): connect runtime, admin workflow, verified check-ins, Dispatch checklist, 24-hour approval freshness, tests and signed-in verification
 - [x] Build 03: implement approved policy, adapter, credentials, dispatch seam, telemetry and Fabric controls with production dispatch disabled
-- [ ] Build 03: owner review of acceptance evidence, then owner turns on the four server switches to go live (waiting on you)
-- [ ] Builds 4-9 of the V3 blueprint (not started)
+- [x] Build 03: owner signed off 2026-10-26 with known gaps accepted (no real local machine run, sending step lacks automated tests, limited V2 re-tests)
+- [ ] Build 04: controlled cutover — plan shown, awaiting approval
+- [ ] Builds 5-9 of the V3 blueprint (not started)
