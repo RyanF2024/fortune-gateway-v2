@@ -3260,6 +3260,115 @@ export type Database = {
           },
         ]
       }
+      fabric_rollouts: {
+        Row: {
+          agent_id: string | null
+          allowed_target_ids: string[]
+          application_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          max_avg_cost_usd: number | null
+          max_failure_rate: number
+          max_fallback_rate: number
+          max_p95_latency_ms: number
+          max_requests: number
+          max_spend_usd: number
+          min_samples: number
+          name: string
+          organization_id: string
+          requests_used: number
+          spend_used_usd: number
+          state: string
+          state_changed_at: string
+          state_changed_by: string | null
+          state_evidence: Json
+          state_reason: string | null
+          traffic_percent: number
+          updated_at: string
+          version: number
+          window_hours: number
+        }
+        Insert: {
+          agent_id?: string | null
+          allowed_target_ids?: string[]
+          application_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          max_avg_cost_usd?: number | null
+          max_failure_rate?: number
+          max_fallback_rate?: number
+          max_p95_latency_ms?: number
+          max_requests?: number
+          max_spend_usd?: number
+          min_samples?: number
+          name?: string
+          organization_id: string
+          requests_used?: number
+          spend_used_usd?: number
+          state?: string
+          state_changed_at?: string
+          state_changed_by?: string | null
+          state_evidence?: Json
+          state_reason?: string | null
+          traffic_percent?: number
+          updated_at?: string
+          version?: number
+          window_hours?: number
+        }
+        Update: {
+          agent_id?: string | null
+          allowed_target_ids?: string[]
+          application_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          max_avg_cost_usd?: number | null
+          max_failure_rate?: number
+          max_fallback_rate?: number
+          max_p95_latency_ms?: number
+          max_requests?: number
+          max_spend_usd?: number
+          min_samples?: number
+          name?: string
+          organization_id?: string
+          requests_used?: number
+          spend_used_usd?: number
+          state?: string
+          state_changed_at?: string
+          state_changed_by?: string | null
+          state_evidence?: Json
+          state_reason?: string | null
+          traffic_percent?: number
+          updated_at?: string
+          version?: number
+          window_hours?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fabric_rollouts_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fabric_rollouts_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fabric_rollouts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gateways: {
         Row: {
           budget_cap: number
@@ -4437,6 +4546,7 @@ export type Database = {
         Row: {
           candidates: Json
           created_at: string
+          cutover_arm: string | null
           dispatch_evidence: Json | null
           dispatched_target_id: string | null
           execution_policy_id: string | null
@@ -4445,6 +4555,8 @@ export type Database = {
           id: string
           organization_id: string
           reason: string
+          rollout_id: string | null
+          rollout_version: number | null
           rule: string
           selected_model_id: string | null
           selected_provider_id: string | null
@@ -4453,6 +4565,7 @@ export type Database = {
         Insert: {
           candidates?: Json
           created_at?: string
+          cutover_arm?: string | null
           dispatch_evidence?: Json | null
           dispatched_target_id?: string | null
           execution_policy_id?: string | null
@@ -4461,6 +4574,8 @@ export type Database = {
           id?: string
           organization_id: string
           reason: string
+          rollout_id?: string | null
+          rollout_version?: number | null
           rule: string
           selected_model_id?: string | null
           selected_provider_id?: string | null
@@ -4469,6 +4584,7 @@ export type Database = {
         Update: {
           candidates?: Json
           created_at?: string
+          cutover_arm?: string | null
           dispatch_evidence?: Json | null
           dispatched_target_id?: string | null
           execution_policy_id?: string | null
@@ -4477,6 +4593,8 @@ export type Database = {
           id?: string
           organization_id?: string
           reason?: string
+          rollout_id?: string | null
+          rollout_version?: number | null
           rule?: string
           selected_model_id?: string | null
           selected_provider_id?: string | null
@@ -4516,6 +4634,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routing_decisions_rollout_id_fkey"
+            columns: ["rollout_id"]
+            isOneToOne: false
+            referencedRelation: "fabric_rollouts"
             referencedColumns: ["id"]
           },
           {
@@ -5494,6 +5619,29 @@ export type Database = {
           _target: string
         }
         Returns: boolean
+      }
+      fabric_rollout_admit: {
+        Args: { _id: string; _version: number }
+        Returns: boolean
+      }
+      fabric_rollout_configure: {
+        Args: { _config: Json; _expected_version: number; _id: string }
+        Returns: number
+      }
+      fabric_rollout_settle: {
+        Args: { _cost: number; _id: string }
+        Returns: undefined
+      }
+      fabric_rollout_transition: {
+        Args: {
+          _actor: string
+          _evidence: Json
+          _expected_version: number
+          _id: string
+          _reason: string
+          _to: string
+        }
+        Returns: number
       }
       fabric_valid_permit: {
         Args: { _agent: string; _org: string; _version: string }
