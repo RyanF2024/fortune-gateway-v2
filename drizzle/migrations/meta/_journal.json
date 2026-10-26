@@ -428,6 +428,13 @@
       "when": 1792823380528,
       "tag": "0060_fabric_heartbeat_telemetry",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1792994055904,
+      "tag": "0061_fabric_cutover",
+      "breakpoints": true
     }
   ]
 }
