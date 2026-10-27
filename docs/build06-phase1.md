@@ -34,6 +34,26 @@ These gaps undermine claims of reliable end-to-end trace completeness. Per the o
 
 ## Smallest gated continuation
 
+### Supplementary source findings after plan approval
+
+Plan approval retains its explicit hold; it does not authorize prerequisite repairs or database changes.
+
+- Existing run detail (`src/routes/_authenticated/app.runs.$id.tsx:25–36,60–94`) already joins tasks, attempts, events and routing, but event retrieval is unbounded, query errors become empty arrays and raw input/output is displayed alongside trace evidence. Terminal polling can miss later writes. Extend this location after access/query design approval rather than create another console.
+- Three canonical insert sites were identified: runtime buffered insertion and CACHE_STORED (`src/lib/runtime/generate.server.ts:297–302,557–559`), and Context's task metadata trigger (`drizzle/migrations/0065_context_fabric_foundation.sql:53–67`). Context takes an advisory lock; runtime does not share that protocol. SSE notifications are a separate transport vocabulary, not automatically persisted trace records.
+- Legacy runtime can continue to a provider call after attempt insertion returns no row (`src/lib/runtime/generate.server.ts:480–485,504–511`); Fabric refuses that condition (`src/lib/fabric/run.server.ts:80–86`). This source-confirmed control-flow gap does not prove a missing attempt has occurred live. A separately authorized attempt-evidence repair must preserve existing failure semantics deliberately.
+- Cancellation endpoint writes task status, not an event (`src/lib/runtime/generate.server.ts:650–659,675–684`); a TASK_CANCELLED event depends on the active request reaching its failure finalizer. Absence is not proof cancellation did not happen or remote execution stopped.
+- Same-tenant/task relationships are not enforced by the separate event foreign keys (`drizzle/migrations/0011_runtime_core.sql:80–82`). Trusted-producer validation and any minimal constraint changes need explicit review; ordinary-client RLS is not validation of privileged producer correctness.
+- Source migrations describe narrower client grants than the live catalog ACL observed above. Do not assume source grants are the deployed grants. No execution-event timed retention enforcement was located despite advertised plan retention; that requires a product-policy/enforcement review, not invented indefinite retention. Context cleanup is separate and its operation remains unverified.
+
+### Proposed separately authorized prerequisite work
+
+1. Canonical shared event ordering and checked persistence; distinguish diagnostic failures from mandatory security evidence without retrying provider work.
+2. Legacy attempt-record failure handling before sending; add failure-path regression tests and explicitly review compatibility impact.
+3. Bounded metadata-only query/access design, same-task/tenant validation, versioned contracts and legacy adapters; do not widen private Context access.
+4. Retention/deletion policy reconciliation and a scoped verification campaign for actual role/tenant access, concurrency, SSE, cancellation and canonical read-back. Real machine/canary work still requires normal ready-target/governance prerequisites.
+
+These proposals are not implemented. No database changes, live sending or runtime edits followed plan approval.
+
 After prerequisite evidence/repair approval: specify a versioned trusted event contract and legacy adapter; reuse identifiers; allowlist bounded metadata; document diagnostic versus mandatory audit failure; provide stable bounded authorized retrieval and deterministic evidence states; extend the existing execution-detail UI rather than add another console. Add only demonstrated schema/index changes after authorization. No CONTEXT_SUPPLIED event until an actual separately authorized integration exists.
 
 Acceptance must be assessed by secure, accurate operator reconstruction—not event counts. Planning, authority, attempt, provider response, business outcome and measured cost must remain distinct. Mark VERIFIED, CONDITIONAL, UNTESTED, BLOCKED or INSUFFICIENT EVIDENCE per actual path; never infer a missing stage occurred or did not occur.
