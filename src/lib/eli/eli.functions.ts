@@ -6,11 +6,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { criteriaSchema, recommendForVersion, type VersionEvidence, type RecommendationModel } from "./criteria";
 import { hybridEvidence } from "./hybrid";
+import { outcomeEconomics, type TaskEvaluation } from "../outcome/economics";
 
 const scopeSchema = z.object({ org: z.string().uuid() }).strict();
 async function loadEvidence(db: SupabaseClient<Database>, org: string) {
   const from = new Date(Date.now() - 30 * 86400_000).toISOString();
-  const { data: t, error } = await db.from("ai_tasks").select("id, organization_id, application_id, agent_id, selected_model_id, status, input_snapshot, metadata, cost_amount, created_at, input_tokens, output_tokens").eq("organization_id", org).gte("created_at", from).order("created_at", { ascending: false }).order("id").limit(ELI_TASK_LIMIT + 1);
+  const { data: t, error } = await db.from("ai_tasks").select("id, organization_id, application_id, agent_id, selected_model_id, status, input_snapshot, metadata, cost_amount, fabric_policy_id, created_at, input_tokens, output_tokens").eq("organization_id", org).gte("created_at", from).order("created_at", { ascending: false }).order("id").limit(ELI_TASK_LIMIT + 1);
   if (error) throw new Error("Execution evidence could not be loaded.");
   const tasks = (t ?? []).slice(0, ELI_TASK_LIMIT) as EliTask[];
   const ids = tasks.map(task => task.id);
@@ -37,6 +38,7 @@ async function loadEvidence(db: SupabaseClient<Database>, org: string) {
   ]);
   if (targets.error || executionPolicies.error) throw new Error("Hybrid evidence unavailable; no readiness or privacy compliance can be inferred.");
   const hybrid = hybridEvidence(targets.data ?? [], (attempts.data ?? []).slice(0,ELI_EVIDENCE_LIMIT), executionPolicies.data ?? []);
+  const outcomes = outcomeEconomics((t ?? []).slice(0, ELI_TASK_LIMIT), evals as TaskEvaluation[], (attempts.data ?? []).slice(0, ELI_EVIDENCE_LIMIT));
   const criteria = (policies.data ?? []).flatMap(p => {
     const history = Array.isArray(p.eli_outcome_criteria) ? p.eli_outcome_criteria : [];
     const last = history[history.length - 1] as { version?: number; criteria?: unknown } | undefined;
@@ -55,7 +57,7 @@ async function loadEvidence(db: SupabaseClient<Database>, org: string) {
     }
   }
   return { opportunities, recommendations, criteria, agents: (agents.data ?? []).slice(0, 100), taskCount: tasks.length, evaluationCount: evals.length, attemptCount: Math.min(attempts.data?.length ?? 0, ELI_EVIDENCE_LIMIT), truncated: truncated || [agents.data, policies.data, versions.data, models.data].some(rows => (rows?.length ?? 0) > 100),
-    hybrid, hybridTruncated: (targets.data?.length ?? 0)>100 || (executionPolicies.data?.length ?? 0)>100,
+    hybrid, outcomeSummary: outcomes.summary, executionOutcomes: outcomes.rows.map(row => ({ ...row, agentId: tasks.find(t => t.id === row.taskId)?.agent_id ?? null, targetIds: (attempts.data ?? []).filter(a => a.task_id === row.taskId && a.execution_target_id).map(a => a.execution_target_id), status: tasks.find(t => t.id === row.taskId)?.status ?? "UNKNOWN" })), hybridTruncated: (targets.data?.length ?? 0)>100 || (executionPolicies.data?.length ?? 0)>100,
     context: (context.data ?? []).slice(0, 20), contextTruncated: (context.data?.length ?? 0) > 20,
     candidates: (candidates.data ?? []).slice(0, 50), candidatesTruncated: (candidates.data?.length ?? 0) > 50,
     productionApplication: false, costBasis: "CONFIGURED_RATE_ATTRIBUTION", overhead: null, netSavings: null };

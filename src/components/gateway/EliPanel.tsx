@@ -9,6 +9,7 @@ import { analyseEli, recordEliCandidate, feedEliRecommendation } from "@/lib/eli
 import { fmtUsd } from "@/lib/runtime-queries";
 import { EliCriteria } from "./EliCriteria";
 import type { Json } from "@/integrations/supabase/types";
+import { Link } from "@tanstack/react-router";
 
 function candidateSummary(value: Json | null) {
   const metadata = value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -55,6 +56,9 @@ export function EliPanel({ orgId, role }: { orgId: string; role: string | null }
       <h3 className="mono-label mt-4">Hybrid target evidence</h3>
       {!d.hybrid.length ? <p className="mt-2 text-sm text-muted-foreground">No registered hybrid targets.</p> : <ul className="mt-2 divide-y divide-border">{d.hybrid.map(h => <li key={h.targetId} className="space-y-1 py-3"><p className="text-sm">{h.name} · {h.kind}</p><p className="text-xs text-muted-foreground">Readiness: {h.readiness} · recorded {h.recordedReadiness} · privacy: {h.privacy}</p><p className="text-xs text-muted-foreground">{h.attempts} recorded attempts · {h.retries} additional attempts · {h.policies.length} explicit data policies</p></li>)}</ul>}
       {d.hybridTruncated ? <p className="text-xs text-blocked">Hybrid evidence truncated; recommendation recording blocked.</p> : null}
+      <h3 className="mono-label mt-4">Canonical execution outcomes</h3>
+      <p className="mt-2 text-xs text-muted-foreground">Cost per successful outcome: {d.outcomeSummary.value === null ? "Unknown" : fmtUsd(d.outcomeSummary.value)} · {d.outcomeSummary.successes} proven successes · reporting only</p>
+      <ul className="mt-2 divide-y divide-border">{d.executionOutcomes.map(o => <li key={o.taskId} className="flex flex-wrap gap-3 py-2 text-xs"><Link to="/app/runs/$id" params={{ id: o.taskId }} className="font-mono text-runtime">{o.taskId.slice(0, 12)} →</Link><span>{o.status} · {o.state}</span><span>{o.cost === null ? "Unknown cost" : fmtUsd(o.cost)}</span><span>{o.targetIds.length ? `${o.targetIds.length} Fabric target` : "established path"}</span></li>)}</ul>
       {!d.recommendations.length ? <p className="mt-2 text-sm text-muted-foreground">No recommendations available; saved outcome criteria and recorded agent-version runs are required.</p> : <ul className="mt-2 divide-y divide-border">{d.recommendations.map(r => <li key={r.key} className="space-y-2 py-4">
         <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-medium">{r.title}</h4><StatusCapsule tone="attention">{r.type.replaceAll("_", " ")} · proposed</StatusCapsule></div>
         <p className="text-xs text-muted-foreground">Criteria v{r.criteriaVersion} · {r.criteria.objective} · baseline {r.baselineState.toLowerCase()} · {r.taskIds.length} runs</p>
