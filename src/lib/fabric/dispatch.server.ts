@@ -68,7 +68,8 @@ export async function prepareFabric(db:Db,p:{scope:DispatchScope;version:{id:str
   if(!rolloutEnabled(env,p.scope)) throw new FabricBlocked("FABRIC_DISPATCH_DISABLED");
   if(p.mode!=="sync"||p.tools||p.required.some(x=>!["text","chat","text_generation"].includes(x.toLowerCase()))) throw new FabricBlocked("LOCAL_OPERATION_UNSUPPORTED",422);
   if(!p.version?.model_identifier) throw new FabricBlocked("APPROVED_AGENT_VERSION_REQUIRED");
-  const targets=(await dispatchCandidates(db,policy,p.required,p.tokens,env)).filter(t => destinationAllowed(policy.hybrid_safety as NonNullable<typeof policy.hybrid_safety>, policy.mode, t));
+  const safety = policy.hybrid_safety;
+  const targets=(await dispatchCandidates(db,policy,p.required,p.tokens,env)).filter(t => destinationAllowed(safety, policy.mode, t));
   const filtered:CandidateTarget[]=[];
   for(const t of targets) {
     const {data:m}=await db.from("models").select("model_identifier").eq("id",t.modelId).eq("organization_id",p.scope.org).maybeSingle();
