@@ -10,6 +10,7 @@ import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg } from "@/lib/registry";
 import { atLeast } from "@/lib/org-queries";
+import { RuleChangePreview } from "@/components/gateway/RuleChangePreview";
 
 export const Route = createFileRoute("/_authenticated/app/accept")({
   staticData: { sitemap: false },
@@ -92,10 +93,10 @@ function AcceptPage() {
               `${p.allowed_modes.join("/")} ≤${p.max_traffic_percent}%`, `${p.evidence_max_age_hours}h`,
               <StatusCapsule tone={p.status === "ACTIVE" ? "verified" : "attention"}>{p.status}</StatusCapsule>,
               canAdmin && p.status === "ACTIVE" ? (
-                <button className="text-xs underline" onClick={async () => {
+                <RuleChangePreview orgId={orgId!} kind="accept_policy" ruleId={p.id} label="retire" className="text-xs underline" onConfirm={async () => {
                   const { error } = await supabase.from("accept_policies").update({ status: "RETIRED" }).eq("id", p.id);
                   if (error) toast.error(error.message); else { toast.success("Rule retired"); refresh(); }
-                }}>retire</button>
+                }} />
               ) : null,
             ])}
           />
@@ -173,7 +174,7 @@ function NewPolicy({ orgId, onDone }: { orgId: string; onDone: () => void }) {
       <input className={`${field} w-20`} type="number" title="Max traffic %" value={maxPct} onChange={(e) => setMaxPct(+e.target.value)} />
       <input className={`${field} w-20`} type="number" title="Evidence valid (hours)" value={hours} onChange={(e) => setHours(+e.target.value)} />
       <input className={`${field} w-48`} placeholder="Banned change types (comma)" value={banned} onChange={(e) => setBanned(e.target.value)} />
-      <button className="rounded-sm bg-primary px-3 py-1 text-primary-foreground disabled:opacity-50" disabled={!key.trim()} onClick={save}>Add rule</button>
+      <RuleChangePreview orgId={orgId} kind="accept_policy" ruleId={null} label="Add rule" className="rounded-sm bg-primary px-3 py-1 text-primary-foreground disabled:opacity-50" disabled={!key.trim()} onConfirm={save} />
     </div>
   );
 }
