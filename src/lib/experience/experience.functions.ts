@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildRunExperience } from "./build";
 import { runAssureActionSchema, runAcceptActionSchema, validateSpec, type ExperienceSpec, type ValidationResult } from "./contracts";
-import { compareLifecycle, makeLifecycle, type Freshness, type Lifecycle } from "./lifecycle";
+import { compareLifecycle, makeLifecycle, SPEC_TTL_MS, type Freshness, type Lifecycle } from "./lifecycle";
 
 type Unavailable = { ok: false; state: "UNAVAILABLE"; reason: string };
 
@@ -32,7 +32,7 @@ export const getRunExperience = createServerFn({ method: "GET" }).middleware([re
     const r = await loadRunSpec(context.supabase, data.taskId);
     if ("ok" in r) return r;
     const now = Date.now();
-    r.spec.lifecycle = { ...makeLifecycle({ run: 0, attempts: 0, outcomes: 0, assure: 0, accept: 0 }, now), fingerprints: r.fingerprints };
+    r.spec.lifecycle = { generatedAt: new Date(now).toISOString(), expiresAt: new Date(now + SPEC_TTL_MS).toISOString(), fingerprints: r.fingerprints };
     return validateSpec(r.spec);
   });
 
