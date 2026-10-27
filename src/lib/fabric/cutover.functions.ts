@@ -27,6 +27,7 @@ export const getCutover = createServerFn({ method: "POST" }).middleware([require
   });
 
 const changeSchema = z.object({ org: z.string().uuid(), action: z.enum(["create", "configure", "transition"]), id: z.string().uuid().optional(), version: z.number().int().positive().optional(), app: z.string().uuid().optional(), agent: z.string().uuid().nullable().optional(), config: rolloutConfigSchema.optional(), to: z.enum(STATES).optional(), reason: z.string().trim().min(3).max(1000), traffic: z.number().int().min(1).max(100).optional(), checkedAt: z.string().datetime().optional() });
+export type CutoverChange = z.infer<typeof changeSchema>;
 export const changeCutover = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator(input => changeSchema.parse(input))
   .handler(async ({ data, context }) => {
@@ -45,7 +46,6 @@ export const changeCutover = createServerFn({ method: "POST" }).middleware([requ
         if (!data.config) throw new Error("Configuration required.");
         const { error: e } = await db.rpc("fabric_rollout_configure", { _id: row.id, _expected_version: data.version, _config: { ...data.config, actor: context.userId, reason: data.reason } as never });
         if (e) throw new Error("Configuration changed or rollout is live. Refresh and pause before editing.");
-        await db.from("fabric_rollouts").update({ state_changed_by: context.userId, state_reason: data.reason }).eq("id", row.id);
       } else {
         if (!data.to) throw new Error("Next state required.");
         if (data.to === "EXPANDED") {

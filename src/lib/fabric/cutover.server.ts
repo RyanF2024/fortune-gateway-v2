@@ -40,7 +40,7 @@ export async function observeCutover(db: Db, scope: DispatchScope, required: str
   return { eligible: targets.length > 0, target_ids: targets.map(t => t.id), policy_id: policy.id, policy_version: policy.version, test_only: true };
 }
 export async function evaluateCutover(db: Db, c: CutoverContext | null) {
-  if (!c?.rollout || c.arm !== "V3") return;
+  if (!c?.rollout || !["V3", "REFUSED"].includes(c.arm)) return;
   const { error } = await db.rpc("fabric_rollout_evaluate", { _id: c.rollout.id });
   if (error) console.error("[cutover] safety evaluation unavailable", c.rollout.id);
   // Each new reservation also evaluates the same rules under the rollout row lock.

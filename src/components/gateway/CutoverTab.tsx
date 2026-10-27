@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Play, Pause, Undo2, RefreshCw, Save, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel, Metric, StatusCapsule } from "./primitives";
-import { getCutover, changeCutover } from "@/lib/fabric/cutover.functions";
+import { getCutover, changeCutover, type CutoverChange } from "@/lib/fabric/cutover.functions";
 import { transitions, compareBaseline, type RolloutConfig, type CutoverState } from "@/lib/fabric/cutover";
 import { inputCls } from "@/lib/registry";
 
@@ -21,7 +21,7 @@ export function CutoverTab({ orgId, isAdmin, targets }: { orgId: string; isAdmin
   const [reason, setReason] = useState(""); const [traffic, setTraffic] = useState<Record<string, number>>({});
   const [pending, setPending] = useState(false); const [msg, setMsg] = useState<string | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["cutover", orgId] });
-  async function act(data: Parameters<typeof change>[0]["data"]) {
+  async function act(data: CutoverChange) {
     setPending(true); setMsg(null);
     try { await change({ data }); setMsg("Saved and confirmed."); setShowForm(false); await refresh(); }
     catch (e) { setMsg(e instanceof Error ? e.message : "The change could not be confirmed."); }
