@@ -39,10 +39,10 @@ describe("runtime cutover orchestration with mocked targets", () => {
   it("local-only requests cannot escape to V2", async () => { mock.policy = { mode: "LOCAL_ONLY" }; await expect(guardEstablishedPath(dbFake().db, scope)).rejects.toThrow("local only cutover required"); });
   it("other policy-bound requests cannot bypass target constraints", async () => { mock.policy = { mode: "LOCAL_PREFERRED" }; await expect(guardEstablishedPath(dbFake().db, scope)).rejects.toThrow("policy bound cutover required"); });
   it("unconfigured V2 remains available", async () => await expect(guardEstablishedPath(dbFake().db, scope)).resolves.toBeUndefined());
-  it("V2 needs an independently verified managed target", async () => {
+  it("policy-bound V2 cannot bypass the strict spending seam", async () => {
     mock.policy = { mode: "MANAGED_ONLY" }; mock.targets = [{ id: "managed", kind: "MANAGED", modelId: "model" }];
     mock.revalidate.mockResolvedValue({ model: { provider_id: "provider" } });
-    await expect(guardEstablishedPath(dbFake().db, scope, { modelId: "model", providerId: "provider", version: plan.version, required: ["text"], tokens: 1, env: {}, fallbacks: 0, tools: false })).resolves.toBeUndefined();
+    await expect(guardEstablishedPath(dbFake().db, scope, { modelId: "model", providerId: "provider", version: plan.version, required: ["text"], tokens: 1, env: {}, fallbacks: 0, tools: false })).rejects.toThrow("policy bound cutover required");
   });
   it("legacy fallbacks cannot bypass independent policy proof", async () => {
     mock.policy = { mode: "LOCAL_PREFERRED" };
