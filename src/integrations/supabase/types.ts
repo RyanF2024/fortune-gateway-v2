@@ -366,6 +366,8 @@ export type Database = {
           requested_by: string
           requested_traffic_percent: number
           risk_class: string
+          source_assure_decision_id: string | null
+          source_task_id: string | null
           status: string
           status_reason: string | null
           updated_at: string
@@ -384,6 +386,8 @@ export type Database = {
           requested_by?: string
           requested_traffic_percent?: number
           risk_class: string
+          source_assure_decision_id?: string | null
+          source_task_id?: string | null
           status?: string
           status_reason?: string | null
           updated_at?: string
@@ -402,6 +406,8 @@ export type Database = {
           requested_by?: string
           requested_traffic_percent?: number
           risk_class?: string
+          source_assure_decision_id?: string | null
+          source_task_id?: string | null
           status?: string
           status_reason?: string | null
           updated_at?: string
@@ -434,6 +440,20 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_requests_source_assure_decision_id_fkey"
+            columns: ["source_assure_decision_id"]
+            isOneToOne: false
+            referencedRelation: "assure_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accept_requests_source_task_id_fkey"
+            columns: ["source_task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
             referencedColumns: ["id"]
           },
           {
@@ -6137,6 +6157,7 @@ export type Database = {
         Returns: string
       }
       stop_shadow_test: { Args: { _id: string }; Returns: undefined }
+      submit_run_accept_review: { Args: { _task_id: string }; Returns: Json }
       verify_api_key: {
         Args: { _raw: string }
         Returns: {

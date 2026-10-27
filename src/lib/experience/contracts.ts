@@ -15,8 +15,10 @@ export const EVIDENCE_STATES = ["VERIFIED", "UNVERIFIED", "MISSING", "PARTIAL"] 
 /** Local display interactions never persist. Persistent commands have a separate allowlist. */
 export const ACTIONS = {
   "assure.check_run_version": { version: 1, persistent: true, minimumRole: "DEVELOPER", handler: "checkAgentVersion", grantsLiveAuthority: false, inference: false },
+  "accept.submit_review_request": { version: 1, persistent: true, minimumRole: "DEVELOPER", handler: "submitRunAcceptReview", grantsLiveAuthority: false, inference: false },
 } as const;
 export const runAssureActionSchema = z.object({ action: z.literal("assure.check_run_version"), actionVersion: z.literal(1), taskId: z.string().uuid() }).strict();
+export const runAcceptActionSchema = z.object({ action: z.literal("accept.submit_review_request"), actionVersion: z.literal(1), taskId: z.string().uuid() }).strict();
 
 export const INTERACTIONS = {
   "table.sort": { version: 1, persistent: false, mutatesCanonical: false },
@@ -45,6 +47,14 @@ const actionBlock = z.object({
   availability: z.enum(["AVAILABLE", "BLOCKED"]), reason: text(200),
   versionId: z.string().uuid().nullable(), versionNumber: z.number().int().positive().nullable(),
   decision: z.object({ id: z.string().uuid(), verdict: z.enum(["APPROVE", "BLOCK", "REJECT", "MANUAL_REVIEW", "INCONCLUSIVE"]), level: text(20), createdAt: z.string().datetime() }).strict().nullable(),
+}).strict();
+
+const acceptActionBlock = z.object({
+  kind: z.literal("acceptAction"), action: z.literal("accept.submit_review_request"), actionVersion: z.literal(1),
+  availability: z.enum(["AVAILABLE", "BLOCKED"]), reason: text(200),
+  versionId: z.string().uuid().nullable(), versionNumber: z.number().int().positive().nullable(),
+  deploymentMode: z.literal("SHADOW"), trafficPercent: z.literal(0),
+  request: z.object({ id: z.string().uuid(), status: text(40) }).strict().nullable(),
 }).strict();
 
 const blockKey = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
@@ -99,6 +109,7 @@ export const RENDERERS = {
   table: { version: 1, schema: tableBlock },
   evidence: { version: 1, schema: evidenceBlock },
   action: { version: 1, schema: actionBlock },
+  acceptAction: { version: 1, schema: acceptActionBlock },
   decisionMatrix: { version: 1, schema: decisionMatrixBlockSchema },
   metricGrid: { version: 1, schema: metricGridBlockSchema },
 } as const;
@@ -121,7 +132,7 @@ export const experienceSpecSchema = z.object({
   resultState: z.enum(RESULT_STATES),
   outcomeState: z.enum(OUTCOME_STATES),
   generatedBy: z.literal("DETERMINISTIC"),
-  blocks: z.array(z.union([z.discriminatedUnion("kind", [reportBlock, tableBlock, evidenceBlock, actionBlock]), decisionMatrixBlockSchema, metricGridBlockSchema])).min(1).max(LIMITS.blocks),
+  blocks: z.array(z.union([z.discriminatedUnion("kind", [reportBlock, tableBlock, evidenceBlock, actionBlock, acceptActionBlock]), decisionMatrixBlockSchema, metricGridBlockSchema])).min(1).max(LIMITS.blocks),
 }).strict();
 export type ExperienceSpec = z.infer<typeof experienceSpecSchema>;
 

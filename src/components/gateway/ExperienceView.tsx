@@ -5,6 +5,7 @@ import { Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { checkRunAgentVersion, getRunExperience } from "@/lib/experience/experience.functions";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck } from "lucide-react";
+import { AcceptReviewAction } from "./AcceptReviewAction";
 import { resolveInteraction, validateSpec, validateDisplayBlock, type DecisionMatrixBlock, type MetricGridBlock, type ExperienceSpec } from "@/lib/experience/contracts";
 
 type Block = ExperienceSpec["blocks"][number];
@@ -28,6 +29,7 @@ export function ExperienceRenderer({ spec }: { spec: unknown }) {
 
 function BlockView({ block, taskId }: { block: Block; taskId: string }) {
   switch (block.kind) {
+    case "acceptAction": return <AcceptReviewAction block={block} taskId={taskId} />;
     case "action": return <AssureAction block={block} taskId={taskId} />;
     case "report": return (
       <section aria-label={block.title} className="space-y-2">
