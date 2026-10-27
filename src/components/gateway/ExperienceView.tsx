@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -66,19 +66,22 @@ export function DecisionMatrixView({ block }: { block: unknown }) {
   const parsed = validateDisplayBlock("decisionMatrix", block);
   if (!parsed) return <Blocked reason="INVALID_DECISION_MATRIX" />;
   const cells = new Map(parsed.cells.map((cell) => [`${cell.optionKey}:${cell.criterionKey}`, cell]));
+  const uid = useId();
   return <section aria-label={parsed.title} className="min-w-0 space-y-3">
     <h3 className="mono-label">{parsed.title}</h3>
     <div className="overflow-x-auto rounded-sm border border-border" role="region" aria-label={`${parsed.title} comparison`} tabIndex={0}>
       <table className="w-full border-collapse text-left text-xs">
         <caption className="sr-only">{parsed.title}</caption>
-        <thead><tr><th scope="col" className="min-w-44 border-b border-border p-3 font-medium">Criterion</th>{parsed.options.map((option) => <th key={option.key} scope="col" className="min-w-60 max-w-72 break-words border-b border-border p-3 font-medium">{option.label}</th>)}</tr></thead>
+        <thead><tr><th scope="col" id={`${uid}-crit`} className="min-w-44 border-b border-border p-3 font-medium">Criterion</th>{parsed.options.map((option) => <th key={option.key} scope="col" id={`${uid}-c-${option.key}`} className="min-w-60 max-w-72 break-words border-b border-border p-3 font-medium">{option.label}</th>)}</tr></thead>
         <tbody>{parsed.criteria.map((criterion) => <tr key={criterion.key} className="border-b border-border last:border-0">
-          <th scope="row" className="max-w-64 p-3 align-top font-normal"><div className="font-medium">{criterion.label}</div>{criterion.critical && <span className="mt-1 inline-block font-mono text-[10px] text-attention">CRITICAL</span>}<p className="mt-2 break-words text-muted-foreground">{criterion.description}</p></th>
+          <th scope="row" id={`${uid}-r-${criterion.key}`} abbr={criterion.label} className="max-w-64 p-3 align-top font-normal"><div className="font-medium">{criterion.label}</div>{criterion.critical && <span className="mt-1 inline-block font-mono text-[10px] text-attention">CRITICAL</span>}<p className="mt-2 break-words text-muted-foreground">{criterion.description}</p></th>
           {parsed.options.map((option) => {
             const cell = cells.get(`${option.key}:${criterion.key}`);
-            if (!cell) return <td key={option.key} className="p-3 align-top"><StatusCapsule tone="attention">UNKNOWN</StatusCapsule></td>;
-            return <td key={option.key} className="max-w-72 p-3 align-top"><StatusCapsule tone={cell.result === "PASS" ? "verified" : cell.result === "FAIL" ? "blocked" : "attention"}>{cell.result.replaceAll("_", " ")}</StatusCapsule>
-              <p className="mt-2 break-words text-muted-foreground">{cell.note}</p><details className="mt-3"><summary className="cursor-pointer text-runtime">Evidence ({cell.evidence.length})</summary><EvidenceRefs items={cell.evidence} /></details></td>;
+            const headers = `${uid}-r-${criterion.key} ${uid}-c-${option.key}`;
+            const where = `${criterion.label}${criterion.critical ? " (critical)" : ""}, ${option.label}: `;
+            if (!cell) return <td key={option.key} headers={headers} className="p-3 align-top"><span className="sr-only">{where}</span><StatusCapsule tone="attention">UNKNOWN</StatusCapsule></td>;
+            return <td key={option.key} headers={headers} className="max-w-72 p-3 align-top"><span className="sr-only">{where}</span><StatusCapsule tone={cell.result === "PASS" ? "verified" : cell.result === "FAIL" ? "blocked" : "attention"}>{cell.result.replaceAll("_", " ")}</StatusCapsule>
+              <p className="mt-2 break-words text-muted-foreground">{cell.note}</p><details className="mt-3"><summary className="cursor-pointer rounded-sm text-runtime focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Evidence for ${criterion.label}, ${option.label}: ${cell.evidence.length} item${cell.evidence.length === 1 ? "" : "s"}`}>Evidence ({cell.evidence.length})</summary><EvidenceRefs items={cell.evidence} /></details></td>;
           })}
         </tr>)}</tbody>
       </table>
@@ -99,10 +102,10 @@ export function MetricGridView({ block }: { block: unknown }) {
     <h3 className="mono-label">{parsed.title}</h3>
     <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">{parsed.metrics.map((metric) => <div key={metric.key} className="min-w-0 border-t border-border pt-3">
       <dt className="break-words text-xs text-muted-foreground">{metric.label}</dt>
-      <dd className="mt-2 space-y-2"><div className="break-words font-mono text-2xl">{metricValue(metric)}</div><StatusCapsule tone={metric.state === "MEASURED" ? "verified" : "attention"}>{metric.state}</StatusCapsule>
+      <dd className="mt-2 space-y-2"><div className="break-words font-mono text-2xl">{metricValue(metric)}</div><span className="sr-only">Evidence state: </span><StatusCapsule tone={metric.state === "MEASURED" ? "verified" : "attention"}>{metric.state}</StatusCapsule>
         <p className="break-words text-xs text-muted-foreground">{metric.note}</p>
         <p className="font-mono text-[11px] text-muted-foreground">Samples: {metric.sampleCount ?? "unknown"} · Coverage: {metric.coveragePercent === null ? "unknown" : `${metric.coveragePercent}%`}</p>
-        <details className="text-xs"><summary className="cursor-pointer text-runtime">Evidence ({metric.evidence.length})</summary><EvidenceRefs items={metric.evidence} /></details>
+        <details className="text-xs"><summary className="cursor-pointer rounded-sm text-runtime focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Evidence for ${metric.label}: ${metric.evidence.length} item${metric.evidence.length === 1 ? "" : "s"}`}>Evidence ({metric.evidence.length})</summary><EvidenceRefs items={metric.evidence} /></details>
       </dd>
     </div>)}</dl>
   </section>;
