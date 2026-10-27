@@ -90,7 +90,7 @@ function RunDetail() {
               {assessTrace(t, run.data!.execs, run.data!.events, { truncated: run.data!.truncated || run.data!.errors.length > 0, routing: !!run.data!.routing }).map((s) => (
                 <li key={s.key} className="grid grid-cols-[8rem_11rem_1fr] gap-2 font-mono text-[11px]">
                   <span>{s.label}</span>
-                  <StatusCapsule tone={s.state === "VERIFIED" ? "success" : s.state === "CONDITIONAL" ? "warn" : "neutral"}>{s.state.replace("_", " ")}</StatusCapsule>
+                  <StatusCapsule tone={s.state === "VERIFIED" ? "verified" : s.state === "CONDITIONAL" ? "attention" : "blocked"}>{s.state.replace("_", " ")}</StatusCapsule>
                   <span className="text-muted-foreground">{s.note}</span>
                 </li>
               ))}
