@@ -133,7 +133,7 @@ function Fabric() {
                     : <p className="p-4 text-sm text-muted-foreground">No shadow strategies recorded. Recording is switched off by default and is turned on only by a server setting; when on, each request logs what the fabric would have chosen — nothing is ever sent to a target.</p>}
                 </Panel>
               )}
-              {tab === "dispatch" && <DispatchTab orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} nodes={d.nodes} />}
+              {tab === "dispatch" && <DispatchTab key={orgId} orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} nodes={d.nodes} />}
               {tab === "cutover" && <CutoverTab key={orgId} orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} />}
             </>
           )}
@@ -271,10 +271,13 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
   const change = useServerFn(changeDispatchAdmin);
   const [err, setErr] = useState<string | null>(null);
   const [rawKey, setRawKey] = useState<string | null>(null);
+  const [checkApp, setCheckApp] = useState("");
+  const [checkAgent, setCheckAgent] = useState("");
   const blank = { scope: "org", app: "", agent: "", mode: "LOCAL_PREFERRED", targetIds: [] as string[], explicit: "", fallback: true, maxOut: 1024, maxCost: "", privacy: "INTERNAL", region: "any" };
   const [rule, setRule] = useState(blank);
   const [appr, setAppr] = useState<Record<string, { endpoint: string; secret: string; inRate: string; outRate: string }>>({});
   const q = useQuery({ queryKey: ["dispatch-admin", orgId], enabled: isAdmin, refetchInterval: 15_000, queryFn: () => getDispatchAdmin({ data: { org: orgId } }) });
+  const scopeCheck = useQuery({ queryKey: ["dispatch-admin", orgId, checkApp, checkAgent], enabled: isAdmin && !!checkApp, refetchInterval: 15_000, queryFn: () => getDispatchAdmin({ data: { org: orgId, app: checkApp, agent: checkAgent || null } }) });
   const refresh = () => qc.invalidateQueries({ queryKey: ["dispatch-admin", orgId] });
   const act = async (input: Record<string, unknown>) => {
     setErr(null);
@@ -288,11 +291,11 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
   if (!isAdmin) return <Panel title="Controlled dispatch"><ReadOnlyNote /></Panel>;
   const d = q.data;
   const nodeTargets = targets.filter((t: any) => t.target_kind === "NODE");
-  const checks: [string, boolean, string][] = d ? [
+  const checks: [string, boolean | null, string][] = d ? [
     ["sending switch", d.controls.enabled, "EXECUTION_FABRIC_DISPATCH"],
     ["outside connections confirmed", d.controls.egress, "EXECUTION_FABRIC_EGRESS_VERIFIED"],
     ["approved machine addresses", d.controls.origins.length > 0, `${d.controls.origins.length} origin${d.controls.origins.length === 1 ? "" : "s"}`],
-    ["go-live list", d.controls.scoped, "EXECUTION_FABRIC_ALLOWLIST names org + app + agent"],
+    ["go-live list", checkApp ? scopeCheck.data?.controls.scoped ?? null : null, !checkApp ? "Choose an application" : scopeCheck.isError ? "Scope check unavailable" : !scopeCheck.data ? "Checking selected scope…" : "EXECUTION_FABRIC_ALLOWLIST · selected application + agent"],
   ] : [];
   const saveRule = async (e: FormEvent) => {
     e.preventDefault();
@@ -309,12 +312,26 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
   return (
     <div className="space-y-4">
       <Panel title="Go-live checklist">
+        <div className="mb-3 grid gap-2 sm:grid-cols-2">
+          <label className="text-xs text-muted-foreground">Application to check
+            <select className={inputCls + " mt-1 w-full"} aria-label="Checklist application" value={checkApp} onChange={(e) => { setCheckApp(e.target.value); setCheckAgent(""); }}>
+              <option value="">Choose an application…</option>
+              {d?.apps.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>
+          <label className="text-xs text-muted-foreground">Agent to check
+            <select className={inputCls + " mt-1 w-full"} aria-label="Checklist agent" disabled={!checkApp} value={checkAgent} onChange={(e) => setCheckAgent(e.target.value)}>
+              <option value="">No agent</option>
+              {d?.agents.filter((a) => a.application_id === checkApp).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>
+        </div>
         {!d ? <p className="text-sm text-muted-foreground">Loading…</p> : (
           <>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {checks.map(([label, on, hint]) => (
                 <div key={label} className="rounded-sm border border-border p-3">
-                  <StatusCapsule tone={on ? "verified" : "blocked"}>{on ? "on" : "off"}</StatusCapsule>
+                  <StatusCapsule tone={on === null ? "attention" : on ? "verified" : "blocked"}>{on === null ? "not checked" : on ? "on" : "off"}</StatusCapsule>
                   <div className="mt-2 text-sm">{label}</div>
                   <div className="mt-1 font-mono text-[10px] text-muted-foreground">{hint}</div>
                 </div>
