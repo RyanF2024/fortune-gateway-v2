@@ -40,4 +40,15 @@ describe("replay recommendation", () => {
   it("worst-case reservation is positive and covers 8000 output tokens", () => {
     expect(replayWorstCaseUsd([{ content: "hi" }], { input_cost_per_unit: 1, output_cost_per_unit: 10 })).toBeGreaterThanOrEqual(0.08);
   });
+  it("a human fulfilment review counts even beside the original not-evaluated row", () => {
+    const rows = [...outcomes(null), ...runs.map((r) => ({ replay_run_id: r.id, definition_key: "fulfilment", status: "COMPLETED", conclusion: "PASS" as const }))];
+    const r = recommendReplay({ ...base, outcomes: rows });
+    expect(r.dimensions.fulfilment).toMatchObject({ state: "MEASURED", baseline: 100, candidate: 100 });
+  });
+  it("a technically failed send counts as not fulfilling the task, never unknown or pass", () => {
+    const rows = outcomes("PASS").map((o) => o.replay_run_id === "t1-CANDIDATE" ? (o.definition_key === "technical" ? { ...o, conclusion: "FAIL" as const } : { ...o, status: "NOT_EVALUATED", conclusion: null }) : o);
+    const r = recommendReplay({ ...base, outcomes: rows });
+    expect(r.dimensions.fulfilment.candidate).toBe(50);
+    expect(r.verdict).toBe("KEEP_BASELINE");
+  });
 });

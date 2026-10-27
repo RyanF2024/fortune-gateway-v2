@@ -293,3 +293,62 @@ export const getReplayRecommendation = createServerFn({ method: "GET" })
     if (ex.sample_scope !== "EXACT_BASELINE_VERSION") { rec.verdict = "INSUFFICIENT_EVIDENCE"; rec.limitations.unshift("This replay sampled recent agent runs, not runs of the exact baseline version."); }
     return { ...rec, exposure: { spent: Number(ex.spent_usd), reserved: Number(ex.reserved_usd), unknown: Number(ex.unknown_exposure_usd) } };
   });
+
+/** Blind paired fulfilment review against the candidate's exact outcome criteria. Display only; never reveals which side is the candidate. */
+export const getReplayReview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ experimentId: z.string().uuid() }).strict().parse(d))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: ex } = await db.from("replay_experiments").select("id, organization_id, status, candidate_id, created_by, source_task_ids").eq("id", data.experimentId).maybeSingle();
+    if (!ex) throw new Error("Experiment not found");
+    const { data: c } = await db.from("improvement_candidates").select("agent_id, created_by, criteria_version").eq("id", ex.candidate_id).single();
+    if (!c) throw new Error("Candidate unavailable");
+    const { data: dev } = await db.rpc("has_org_role", { _org: ex.organization_id, _min: "DEVELOPER" });
+    const { reviewBlocker, blindOrder } = await import("@/lib/improve/review");
+    const blocker = reviewBlocker({ userId: context.userId, isDeveloper: !!dev, proposer: c.created_by, starter: ex.created_by, criteriaVersion: c.criteria_version, experimentStatus: ex.status });
+    let criteria: { objective: string; required_dimensions: string[] } | null = null;
+    if (c.criteria_version) {
+      const { data: pol } = await db.from("acceptance_policies").select("eli_outcome_criteria").eq("agent_id", c.agent_id).maybeSingle();
+      const v = (pol?.eli_outcome_criteria as any[] | undefined)?.[c.criteria_version - 1]?.criteria;
+      if (v) criteria = { objective: String(v.objective), required_dimensions: v.required_dimensions ?? [] };
+    }
+    if (blocker || !criteria) return { blocker: blocker ?? "The outcome criteria for this candidate couldn't be loaded.", criteria, items: [] };
+    const [runs, outs, tasks] = await Promise.all([
+      db.from("replay_runs").select("id, source_task_id, arm, status, output").eq("experiment_id", ex.id),
+      db.from("replay_outcome_evaluations").select("replay_run_id, definition_key, status, conclusion, created_by").eq("experiment_id", ex.id).eq("definition_key", "fulfilment"),
+      db.from("ai_tasks").select("id, input_snapshot").in("id", ex.source_task_ids),
+    ]);
+    if (runs.error || outs.error || tasks.error) throw new Error("Replay evidence unavailable");
+    const clip = (s: string) => (s.length > 4000 ? `${s.slice(0, 4000)}…` : s);
+    const items = ex.source_task_ids.map((tid: string) => {
+      const t = tasks.data.find((x) => x.id === tid);
+      const input = ((t?.input_snapshot as any[]) ?? []).filter((m) => m.role === "user" && typeof m.content === "string").map((m) => clip(m.content)).join("\n\n");
+      const answers = blindOrder(ex.id, tid).map((arm, i) => {
+        const r = runs.data.find((x) => x.source_task_id === tid && x.arm === arm);
+        const done = outs.data.find((o) => o.replay_run_id === r?.id && o.status === "COMPLETED");
+        return r ? { runId: r.id, label: `Answer ${i + 1}`, reviewable: r.status === "COMPLETED", text: r.status === "COMPLETED" ? clip(r.output ?? "") : "This send did not complete, so it counts as not meeting the task.", conclusion: done?.conclusion ?? null } : null;
+      }).filter(Boolean);
+      return { taskId: tid, input: clip(input), answers };
+    });
+    return { blocker: null, criteria, items };
+  });
+
+export const recordReplayFulfilment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ experimentId: z.string().uuid(), runId: z.string().uuid(), conclusion: z.enum(["PASS", "FAIL"]) }).strict().parse(d))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: run } = await db.from("replay_runs").select("id, experiment_id, organization_id").eq("id", data.runId).maybeSingle();
+    if (!run || run.experiment_id !== data.experimentId) throw new Error("Answer not found in this replay");
+    const { data: ex } = await db.from("replay_experiments").select("status, candidate_id, created_by").eq("id", data.experimentId).single();
+    const { data: c } = await db.from("improvement_candidates").select("created_by, criteria_version").eq("id", ex!.candidate_id).single();
+    const { data: dev } = await db.rpc("has_org_role", { _org: run.organization_id, _min: "DEVELOPER" });
+    const { reviewBlocker } = await import("@/lib/improve/review");
+    const blocker = reviewBlocker({ userId: context.userId, isDeveloper: !!dev, proposer: c!.created_by, starter: ex!.created_by, criteriaVersion: c!.criteria_version, experimentStatus: ex!.status });
+    if (blocker) throw new Error(blocker);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("replay_outcome_evaluations").insert({ organization_id: run.organization_id, experiment_id: data.experimentId, replay_run_id: run.id, definition_key: "fulfilment", definition_version: 2, criteria_version: c!.criteria_version, method: "HUMAN", status: "COMPLETED", conclusion: data.conclusion, created_by: context.userId });
+    if (error) throw new Error(error.code === "23505" ? "This answer has already been judged" : "The review couldn't be recorded");
+    return { ok: true };
+  });
