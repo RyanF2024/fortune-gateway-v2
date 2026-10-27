@@ -33,10 +33,7 @@ const tableBlock = z.object({
   columns: z.array(z.object({ key: z.string().regex(/^[a-z_]{1,32}$/), label: text(40), type: z.enum(["text", "number"]) }).strict()).min(1).max(LIMITS.columns),
   rows: z.array(z.record(z.string(), z.union([text(LIMITS.cellChars), z.number().finite(), z.null()]))).max(LIMITS.rows),
   interactions: z.array(z.enum(Object.keys(INTERACTIONS) as [InteractionType, ...InteractionType[]])).max(2),
-}).strict().superRefine((b, ctx) => {
-  const keys = new Set(b.columns.map((c) => c.key));
-  b.rows.forEach((r, i) => Object.keys(r).forEach((k) => { if (!keys.has(k)) ctx.addIssue({ code: "custom", message: `row ${i} references unknown field ${k}` }); }));
-});
+}).strict();
 const evidenceBlock = z.object({ kind: z.literal("evidence"), title: text(120), items: z.array(evidence).max(20) }).strict();
 
 export const RENDERERS = {
@@ -64,5 +61,10 @@ export function validateSpec(input: unknown): ValidationResult {
   try { size = new TextEncoder().encode(JSON.stringify(input) ?? "").length; } catch { return { ok: false, state: "BLOCKED", reason: "UNSERIALISABLE_SPEC" }; }
   if (size > LIMITS.specBytes) return { ok: false, state: "BLOCKED", reason: "SPEC_TOO_LARGE" };
   const r = experienceSpecSchema.safeParse(input);
-  return r.success ? { ok: true, spec: r.data } : { ok: false, state: "BLOCKED", reason: "INVALID_SPEC" };
+  if (!r.success) return { ok: false, state: "BLOCKED", reason: "INVALID_SPEC" };
+  for (const b of r.data.blocks) if (b.kind === "table") {
+    const keys = new Set(b.columns.map((c) => c.key));
+    if (b.rows.some((row) => Object.keys(row).some((k) => !keys.has(k)))) return { ok: false, state: "BLOCKED", reason: "INVALID_SPEC" };
+  }
+  return { ok: true, spec: r.data };
 }
