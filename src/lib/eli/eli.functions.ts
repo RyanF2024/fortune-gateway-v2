@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { detectRepeatedInputs, ELI_EVIDENCE_LIMIT, ELI_TASK_LIMIT, type EliEvaluation, type EliTask } from "./evidence";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { criteriaSchema, recommendForVersion, type OutcomeCriteria, type VersionEvidence, type RecommendationModel } from "./criteria";
+import { criteriaSchema, recommendForVersion, type VersionEvidence, type RecommendationModel } from "./criteria";
 
 const scopeSchema = z.object({ org: z.string().uuid() }).strict();
 async function loadEvidence(db: SupabaseClient<Database>, org: string) {

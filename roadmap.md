@@ -36,7 +36,8 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
-- [ ] ELI follow-up: explicit per-agent outcome criteria; advisory token/model/agent-version recommendations fed into existing IMPROVE candidates; preserve disabled execution paths and verify available flows
+- [x] ELI follow-up: explicit append-only per-agent outcome criteria; advisory token/model/agent-version recommendations feed existing IMPROVE candidates; 180 tests pass, production paths remain disabled (docs/eli-outcome-criteria.md)
+- [ ] ELI criteria save/recommendation feed operational verification: BLOCKED — no agents or real agent-version workloads available; no fabricated evaluations or billable inference authorised
 - [x] Playbook suggestions + version trials wired in; phone-safe tabs
 - [~] Priority 0 hardening: app-key isolation fixed; paid-tier routing waits on real payments
 - [x] Build 01: Intelligence Fabric registry, node API, Fabric page
