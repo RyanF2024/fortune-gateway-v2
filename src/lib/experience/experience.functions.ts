@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildRunExperience } from "./build";
-import { runAssureActionSchema, validateSpec, type ValidationResult } from "./contracts";
+import { runAssureActionSchema, runAcceptActionSchema, validateSpec, type ValidationResult } from "./contracts";
 
 /** Read-only. Data is fetched as the caller under RLS; only the validated, minimised spec is returned. */
 export const getRunExperience = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
@@ -16,11 +16,19 @@ export const getRunExperience = createServerFn({ method: "GET" }).middleware([re
       db.from("outcome_evaluations").select("definition_key, definition_version, method, status, conclusion, dimensions").eq("task_id", task.id).limit(100),
     ]);
     if (ex.error || ev.error) return { ok: false, state: "UNAVAILABLE", reason: "EVIDENCE_UNAVAILABLE" };
-    const { inspectRunAssure } = await import("./actions.server");
-    const action = await inspectRunAssure(db, task);
+    const { inspectRunAssure, inspectRunAccept } = await import("./actions.server");
+    const [action, acceptAction] = await Promise.all([inspectRunAssure(db, task), inspectRunAccept(db, task)]);
     const spec = buildRunExperience(task as any, (ex.data ?? []) as any, (ev.data ?? []) as any);
     spec.blocks.push({ kind: "action", action: "assure.check_run_version", actionVersion: 1, availability: action.available ? "AVAILABLE" : "BLOCKED", reason: action.reason, versionId: action.binding?.versionId ?? null, versionNumber: action.versionNumber, decision: action.decision });
+    spec.blocks.push(acceptAction);
     return validateSpec(spec);
+  });
+
+export const submitRunReviewRequest = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i) => runAcceptActionSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const { executeRunAccept } = await import("./actions.server");
+    return executeRunAccept(context.supabase, data.taskId);
   });
 
 /** Only this statically bound command is accepted; arbitrary handlers and version ids are rejected. */
