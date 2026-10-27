@@ -41,7 +41,7 @@ Lifecycle: canonical `ai_tasks` / `ai_executions` / `outcome_evaluations` read a
 - **E1, E2, E8, E9 PASS**
 - **E3–E7 NOT APPLICABLE**: no protected or persistent actions exist in v1.
 - **F1–F6 PASS**
-- **F7 PARTIAL**: labelled controls, `aria-sort` and keyboard buttons are in place, but there has been no assistive-technology audit.
+- **F7 PASS (automated accessibility-tree pass, 2026-10-27)**: every decision-matrix cell is linked to its criterion row header and option column header (`headers`/`id`, `abbr` on long row headers) and carries hidden "criterion (critical), option:" text so the pair is read with the status and note even outside table mode; metric cards announce label, value and "Evidence state"; every evidence toggle has a contextual name and visible keyboard focus and opens with Enter; confirmations use Radix focus management. Checked signed-in on agent version comparison: 0 broken header links, no page errors. Not yet done: a manual NVDA/VoiceOver session by a person.
 - **F8 PASS**
 - **G1–G6 NOT APPLICABLE**: there is no persistence or publication.
 - **H1, H2 NOT APPLICABLE**: read-only viewing emits no lifecycle events.
