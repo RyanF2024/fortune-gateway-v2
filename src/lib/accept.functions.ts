@@ -37,7 +37,7 @@ export const evaluateAcceptRequest = createServerFn({ method: "POST" })
       db.from("agent_versions").select("id, agent_id, parent_version_id, tool_slugs, system_prompt, model_identifier, reasoning_effort, cache_enabled").eq("id", req.version_id).maybeSingle(),
       req.candidate_id ? db.from("improvement_candidates").select("agent_id, saved_version_id").eq("id", req.candidate_id).maybeSingle() : Promise.resolve({ data: null }),
       db.from("accept_policies").select("*").eq("organization_id", req.organization_id).eq("risk_class", req.risk_class).eq("status", "ACTIVE").order("created_at", { ascending: false }).limit(1),
-      db.from("organization_members").select("role").eq("organization_id", req.organization_id).eq("user_id", req.requested_by).eq("status", "ACTIVE").maybeSingle(),
+      db.from("organization_members").select("role").eq("organization_id", req.organization_id).eq("user_id", req.requested_by).eq("status", "active").maybeSingle(),
     ]);
     const { data: parent } = version?.parent_version_id ? await db.from("agent_versions").select("tool_slugs").eq("id", version.parent_version_id).maybeSingle() : { data: null };
     const perf = req.candidate_id ? (await db.from("acceptance_decisions").select("id, verdict, created_at").eq("candidate_id", req.candidate_id).eq("kind", "EVALUATION").order("created_at", { ascending: false }).limit(1)).data?.[0] ?? null : null;
@@ -98,7 +98,7 @@ export const decideAcceptApproval = createServerFn({ method: "POST" })
     if (req.status !== "HUMAN_REVIEW") throw new Error(`Request is ${req.status}; only requests waiting for human review can be approved.`);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const [{ data: me }, { data: version }, { data: dec }] = await Promise.all([
-      db.from("organization_members").select("role").eq("organization_id", req.organization_id).eq("user_id", context.userId).eq("status", "ACTIVE").maybeSingle(),
+      db.from("organization_members").select("role").eq("organization_id", req.organization_id).eq("user_id", context.userId).eq("status", "active").maybeSingle(),
       db.from("agent_versions").select("created_by").eq("id", req.version_id).maybeSingle(),
       db.from("accept_decisions").select("*").eq("id", req.latest_decision_id!).maybeSingle(),
     ]);
