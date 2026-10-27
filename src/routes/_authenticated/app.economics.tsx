@@ -4,6 +4,7 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { BudgetsPanel } from "@/components/gateway/BudgetsPanel";
 import { FortuneView, PastPeriods, WhatIf } from "@/components/gateway/EconomicsExtras";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
+import { OutcomeEvidencePanel } from "@/components/gateway/OutcomeEvidencePanel";
 import { DataTable, Metric, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { useCurrentOrg } from "@/lib/registry";
 import { fmtUsd, fmtPct, runTone } from "@/lib/runtime-queries";
@@ -81,11 +82,13 @@ function Economics() {
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <Metric label="total ai spend" value={fmtUsd(calc.k.total)} note={`${calc.k.runs} runs · ${days}d`} tone="attention" />
-            <Metric label="cost / success" value={calc.k.costPerSuccess == null ? "—" : fmtUsd(calc.k.costPerSuccess)} note={`${calc.k.success} successful`} tone="inference" />
+            <Metric label="cost / completed run" value={calc.k.costPerSuccess == null ? "—" : fmtUsd(calc.k.costPerSuccess)} note={`${calc.k.success} completed · not proof of usefulness`} tone="inference" />
             <Metric label="waste (est.)" value={fmtUsd(calc.waste.reduce((a, w) => a + w.cost, 0))} note={calc.k.total ? fmtPct(calc.waste.reduce((a, w) => a + w.cost, 0) / calc.k.total) + " of spend" : "no spend yet"} tone="blocked" />
             <Metric label="saved by cache" value={fmtUsd(calc.k.cacheSaved)} note={`${calc.k.cacheHits} hits`} tone="verified" />
             <Metric label="platform fee" value={internal ? "$0" : fmtUsd(calc.k.managed * fee + calc.k.byok * fee)} note={internal ? "INTERNAL tenant · 0%" : `${(fee * 100).toFixed(1)}% of AI cost`} tone="runtime" />
           </div>
+
+          <OutcomeEvidencePanel orgId={orgId} days={days} mode="economics" className="mt-6" />
 
           <BudgetsPanel orgId={orgId} canEdit={role === "ADMIN" || role === "ORG_OWNER" || role === "PLATFORM_OWNER"} className="mt-6" />
 

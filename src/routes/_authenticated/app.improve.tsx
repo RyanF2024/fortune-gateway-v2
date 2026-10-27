@@ -12,6 +12,7 @@ import { fmtUsd, fmtPct } from "@/lib/runtime-queries";
 import { diagnose, experiences, explainChange, versionStats, type ImpFeedback, type ImpModel, type ImpTask, type ImpVersion } from "@/lib/improve/diagnose";
 import { ChangePanel, DiagnosesPanel, ExperiencesPanel } from "@/components/gateway/ImproveInsights";
 import { CandidatesPanel } from "@/components/gateway/ImproveCandidates";
+import { OutcomeEvidencePanel } from "@/components/gateway/OutcomeEvidencePanel";
 
 export const Route = createFileRoute("/_authenticated/app/improve")({
   staticData: { sitemap: false },
@@ -108,6 +109,7 @@ function Improve() {
               </Panel>
               <ChangePanel title={sv ? `Why did v${sv.version_number} change? · ${agentName(sv.agent_id)}` : "Why did it change?"}
                 x={sv && sv.parent_version_id ? explainChange(sv, d.versions.find((x) => x.id === sv.parent_version_id), d.vs, d.models) : null} />
+              <OutcomeEvidencePanel orgId={orgId} days={30} mode="improve" className="mt-6" />
               <DiagnosesPanel diagnoses={d.diagnoses} label={vlabel} />
               <CandidatesPanel orgId={orgId} role={role ?? null} base={sv} label={vlabel} diagnoses={d.diagnoses} models={d.models} />
               <ExperiencesPanel items={d.exps} label={(id) => (id ? vlabel(id) : "no version")} />

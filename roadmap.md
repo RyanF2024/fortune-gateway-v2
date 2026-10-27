@@ -64,4 +64,5 @@
 - [ ] Build 06 live verification: real signed-in run read-back, concurrency and cancellation not yet exercised live
 - [x] Build 07 Phase 1 findings (docs/build07-phase1.md); owner authorised one add-only evaluation record
 - [x] Build 07: append-only outcome evaluations linked to run/attempt, deterministic technical + human-rating checks, outcome state on run page, cost-per-success helper with coverage (146 tests pass)
-- [ ] Build 07 open: live signed-in evaluation read-back, cost-per-success on Economics page, IMPROVE candidates fed from outcomes, model-assisted checks (off)
+- [x] Build 07: cost per successful outcome on Economics (coverage, unknown costs excluded); outcome evidence by agent on Improve (advisory only) (149 tests pass)
+- [ ] Build 07 open: live signed-in evaluation read-back; model-assisted checks (off, need separate approval)
