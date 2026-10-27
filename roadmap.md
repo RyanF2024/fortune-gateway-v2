@@ -87,3 +87,4 @@
 
 - [x] Build 10 Experience Fabric foundation (run evidence report; no actions/publication) — see docs/build10-report.md
 - [ ] Build 10 follow-ups: governed actions, charts, publication (need contracts)
+- [ ] Build 10 current request: bind the first persistent action to an ASSURE A1 check on the run's exact agent version; preserve tenant/role checks, canonical decisions and approval boundaries; test and verify signed-in.
