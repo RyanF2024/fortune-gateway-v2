@@ -55,3 +55,13 @@ Lifecycle: canonical `ai_tasks` / `ai_executions` / `outcome_evaluations` read a
 ## Limitations / next
 - Charts, calculators, comparison views, ACCEPT-gated actions, Playbook start and publication are not built. They need typed action contracts with existing server handlers.
 - The canary is still blocked by the missing ACCEPT policy and two human votes.
+
+## First persistent interaction — ASSURE A1 (2026-10-27)
+- Added the static, versioned `assure.check_run_version@1` command and trusted action renderer to the evidence report. Its strict command accepts only the task ID, not a client-selected version, handler, permission or approval.
+- Each invocation reads the task under caller RLS, resolves `metadata.agent_version_id`, validates same-organisation/same-agent version membership and enforces existing DEVELOPER rights. Missing linkage blocks the action; the current live version is never substituted.
+- Both the existing version-page check and Experience command reuse `src/lib/assure/version.server.ts`. Policy, contract, agent and reference read failures stop before inserting a decision. Existing immutable, audited `assure_decisions` remain the only decision store.
+- A confirmation precedes each append-only automated A1 check. Pending submission disables repeat clicks; subsequent explicit reruns append new canonical decisions. No automatic recovery or background invocation is added.
+- Shows the latest version verdict and refreshes assurance/experience views after success. The A1 check does not evaluate the run's output, rate an outcome, activate a version, issue ACCEPT authority, run inference or change invoices.
+- Added 11 boundary tests alongside the 12 existing Experience tests: exact-version resolution, missing/inaccessible runs, tenant/agent mismatch, minimum role and role-read errors, unavailable policy evidence, strict action allowlist and canonical decision persistence. All 23 focused tests pass.
+- Signed-in real-data check: all four existing runs lack agent-version linkage; the action rendered disabled with the truthful missing-version reason, and there were no page errors. A successful click/persist/reload on a real version-linked run remains **BLOCKED** until such a genuine run exists; no task metadata or evidence was fabricated and no inference was sent.
+- Latest preview check: build OK. Remaining charts/publication and broader Build 10 acceptance are unchanged.
