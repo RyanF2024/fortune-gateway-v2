@@ -2,7 +2,8 @@
 
 - [x] Build 10 next governed action: accept.submit_review_request@1 uses a run-bound, duplicate-safe RLS transaction; explicit ASSURE/current policy gates, zero-traffic shadow review, confirmation and canonical request link; 52 focused tests pass and genuine missing-version rejection verified.
 - [ ] Build 10 successful ACCEPT submission live read-back: BLOCKED — no version-linked genuine runs or active ACCEPT policies; do not fabricate evidence or approval rules.
-- [ ] Build 10 Improve Candidate Decision Matrix: bounded evidence-first current/proposed comparison builder and UI on /app/improve, with tests and signed-in verification.
+- [x] Build 10 Improve Candidate Decision Matrix: bounded recorded-baseline/proposed matrix with exact ASSURE/replay evaluation evidence and paired metrics in candidate expansion; tests pass and signed-in empty state verified.
+- [ ] Build 10 real candidate comparison read-back: BLOCKED — no executable candidates exist; do not fabricate candidates, paired runs or evaluation evidence to claim end-to-end verification.
 
 - [x] Build 10 renderer wiring: trusted DecisionMatrixView/MetricGridView registered and validated; existing agent-version comparison projects recorded ASSURE evidence without outcome/release authority; 41 focused tests pass, preview OK, genuine signed-in desktop/phone display verified (docs/build10-renderers.md).
 

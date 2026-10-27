@@ -8,7 +8,7 @@ describe("candidate experience evidence", () => {
   it("does not compare an unrelated baseline", () => expect(buildCandidateComparison({ ...input, baseline: { id, agent_id: id, version_number: 2 } })).toBeNull());
   it("keeps all missing evidence unknown, never zero", () => {
     const result = buildCandidateComparison(input);
-    expect(result?.matrix.cells.every((c) => c.result === "UNKNOWN")).toBe(true);
+    expect(result?.matrix.cells.filter((c) => !(c.optionKey === "baseline" && c.criterionKey === "evaluation")).every((c) => c.result === "UNKNOWN")).toBe(true);
     expect(result?.grids.every((g) => g.metrics.every((m) => m.value === null))).toBe(true);
   });
   it("projects exact complete paired telemetry without outcome or release authority", () => {
@@ -33,5 +33,11 @@ describe("candidate experience evidence", () => {
     const result = buildCandidateComparison({ ...input, assurances: [{ id, agent_id: id, version_id: version, candidate_id: null, verdict: "APPROVE", kind: "VERSION", created_at: "2026-10-27T15:00:00Z" }] });
     expect(result?.matrix.cells.find((c) => c.optionKey === "baseline" && c.criterionKey === "assurance")?.result).toBe("PASS");
     expect(result?.matrix.cells.find((c) => c.optionKey === "candidate" && c.criterionKey === "assurance")?.result).toBe("UNKNOWN");
+  });
+  it("projects recorded comparison evaluation only on its exact experiment", () => {
+    const p = paired();
+    const evaluation = { id, experiment_id: id, candidate_id: id, verdict: "ACCEPT", created_at: "2026-10-27T15:00:00Z" };
+    expect(buildCandidateComparison({ ...p, evaluation })?.matrix.cells.find((c) => c.optionKey === "candidate" && c.criterionKey === "evaluation")?.result).toBe("PASS");
+    expect(buildCandidateComparison({ ...p, evaluation: { ...evaluation, experiment_id: version } })?.matrix.cells.find((c) => c.optionKey === "candidate" && c.criterionKey === "evaluation")?.result).toBe("UNKNOWN");
   });
 });

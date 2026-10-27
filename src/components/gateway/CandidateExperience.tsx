@@ -16,7 +16,9 @@ export function CandidateExperience({ orgId, candidateId }: { orgId: string; can
     if (v.error || a.error || e.error) throw new Error("Comparison evidence is unavailable.");
     const runs = e.data ? await supabase.from("replay_runs").select("source_task_id, arm, status, cost_usd, latency_ms").eq("organization_id", orgId).eq("experiment_id", e.data.id).limit(41) : { data: [], error: null };
     if (runs.error) throw new Error("Replay evidence is unavailable.");
-    return buildCandidateComparison({ candidate, baseline: v.data, assurances: a.data ?? [], experiment: e.data, runs: runs.data ?? [] });
+    const evaluation = e.data ? await supabase.from("acceptance_decisions").select("id, experiment_id, candidate_id, verdict, created_at").eq("organization_id", orgId).eq("candidate_id", candidate.id).eq("experiment_id", e.data.id).eq("kind", "EVALUATION").order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle() : { data: null, error: null };
+    if (evaluation.error) throw new Error("Evaluation evidence is unavailable.");
+    return buildCandidateComparison({ candidate, baseline: v.data, assurances: a.data ?? [], experiment: e.data, runs: runs.data ?? [], evaluation: evaluation.data });
   } });
   if (q.isPending) return <p role="status" className="text-xs text-muted-foreground">Loading candidate comparison…</p>;
   if (q.isError || !q.data) return <p role="status" className="text-xs text-attention">Candidate comparison unavailable. No outcome or release conclusion can be drawn.</p>;
