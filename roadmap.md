@@ -60,3 +60,5 @@
 - [x] Build 06 Phase 1 (2026-10-27): supplied Universal Execution Trace specification reviewed, live canonical schema/security catalog inspected, existing 130 tests rerun; prerequisite findings in docs/build06-phase1.md; gated plan prepared
 - [ ] Build 06 foundation/verification: BLOCKED by canonical ordering/persistence assumptions and unverified Build 03–05 operational prerequisites; no database changes authorized
 - [ ] Builds 7-9 of the V3 blueprint (not started)
+- [x] Build 06 (owner lifted hold): database-ordered, tenant-validated step records with producer/version; attempt-record failure refuses before sending; cancel request recorded; bounded metadata-only run trace with deterministic evidence check (137 tests pass)
+- [ ] Build 06 live verification: real signed-in run read-back, concurrency and cancellation not yet exercised live

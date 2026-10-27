@@ -18,3 +18,4 @@
 - Build 03 safety gates remain independent; policy-bound workloads need independently verified managed-target proof before V2 can run, with no implicit fallback escape.
 - Database evidence gates expansion and automatic pauses; browser state and AI output never authorise traffic.
 - Context Fabric is an isolated metadata-only assembly service with no inference-runtime integration, because inspection must not alter production prompts or grant execution authority.
+- Execution event sequence numbers are assigned by a database trigger under a per-task lock; producers never own ordering, so runtime and Context records cannot collide.

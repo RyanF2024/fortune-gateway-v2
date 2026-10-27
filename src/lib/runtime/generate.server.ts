@@ -297,9 +297,16 @@ export async function runRequest(
   let seq = 0;
   const events: any[] = [];
   const emit = (type: string, payload: Record<string, unknown> = {}, executionId: string | null = null) => {
-    events.push({ organization_id: org, task_id: taskId, execution_id: executionId, event_type: type, sequence_number: ++seq, payload, trace_id: traceId });
+    // sequence_number is reassigned by the database under a per-task lock (shared with Context recording).
+    events.push({ organization_id: org, task_id: taskId, execution_id: executionId, event_type: type, sequence_number: ++seq, payload, trace_id: traceId, producer: "runtime", schema_version: 1 });
   };
-  const flush = async () => { if (events.length) { const batch = events.splice(0); await db.from("execution_events").insert(batch); } };
+  // Diagnostic trace writes: failures are logged and surfaced as gaps, never retried against the provider.
+  const flush = async () => {
+    if (!events.length) return;
+    const batch = events.splice(0);
+    const { error } = await db.from("execution_events").insert(batch);
+    if (error) console.error("[runtime] trace event write failed", traceId, batch.map((e) => e.event_type), error.message);
+  };
   emit("TASK_CREATED", { request_mode: mode });
   emit("AUTHENTICATED", { key_id: key.key_id, environment: key.environment });
   emit("APPLICATION_RESOLVED", { application: app.slug });
@@ -477,11 +484,16 @@ export async function runRequest(
         await new Promise((res) => setTimeout(res, delay));
       }
       attempt++;
-      const { data: exec } = await db.from("ai_executions").insert({
+      const { data: exec, error: execErr } = await db.from("ai_executions").insert({
         task_id: taskId, organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, attempt_number: attempt,
         provider_id: provider.id, model_id: model.id, routing_decision_id: decision?.id ?? null, trace_id: traceId, response_type: "text",
       }).select("id").single();
-      const execId = exec?.id ?? null;
+      // Never send to a provider without a recorded attempt (matches the Fabric runner).
+      if (execErr || !exec?.id) {
+        console.error("[runtime] attempt record failed", traceId, execErr?.message);
+        return finishFailed(503, "INTERNAL_ERROR", "Could not record the attempt; nothing was sent to the provider.", { attempt, stage: "attempt_record" });
+      }
+      const execId = exec.id;
       emit("EXECUTION_STARTED", { attempt, model: model.model_identifier, reasoning_effort: provider.slug === "lovable-ai" ? reasoningEffort : null, ...(ignored.length && attempt === 1 ? { ignored_options: ignored } : {}) }, execId);
       await flush();
       sink("attempt.started", { attempt, model: model.model_identifier });
@@ -681,5 +693,8 @@ export async function handleCancelTask(request: Request, taskId: string): Promis
   const { data: updated } = await db.from("ai_tasks").update({ status: "CANCELLED", error_code: "CANCELLED", error_message: "Cancelled by the caller.", failed_at: new Date().toISOString() })
     .eq("id", t.id).not("status", "in", "(COMPLETED,FAILED,TIMEOUT,CANCELLED)").select("id").maybeSingle();
   if (!updated) return errorResponse(409, "TASK_ALREADY_FINISHED", "Task finished before it could be cancelled.", traceId, t.id);
+  // Record the request; it does not prove remote execution stopped.
+  const { error: evErr } = await db.from("execution_events").insert({ organization_id: t.organization_id, task_id: t.id, event_type: "CANCEL_REQUESTED", sequence_number: 0, payload: { remote_stop_confirmed: false }, trace_id: t.trace_id, producer: "cancel_api", schema_version: 1 });
+  if (evErr) console.error("[runtime] cancel event write failed", t.trace_id, evErr.message);
   return Response.json({ id: t.id, object: "ai.task", status: "cancelled", trace_id: t.trace_id });
 }

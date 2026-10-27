@@ -5,6 +5,7 @@ import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives
 import { supabase } from "@/integrations/supabase/client";
 import { fmtMs, fmtUsd, runTone } from "@/lib/runtime-queries";
 import { RunFeedback } from "@/components/gateway/RunFeedback";
+import { assessTrace, safePayload, TRACE_EVENT_LIMIT } from "@/lib/trace/assess";
 
 export const Route = createFileRoute("/_authenticated/app/runs/$id")({
   staticData: { sitemap: false },
@@ -29,10 +30,12 @@ function RunDetail() {
       const [t, e, ev, rd] = await Promise.all([
         supabase.from("ai_tasks").select("*, applications(name), agents(name), models:selected_model_id(name, model_identifier), providers:selected_provider_id(name)").eq("id", id).maybeSingle(),
         supabase.from("ai_executions").select("*, models:model_id(model_identifier), providers:provider_id(name)").eq("task_id", id).order("attempt_number"),
-        supabase.from("execution_events").select("*").eq("task_id", id).order("sequence_number"),
+        supabase.from("execution_events").select("id, sequence_number, event_type, execution_id, producer, payload, created_at").eq("task_id", id).order("sequence_number").limit(TRACE_EVENT_LIMIT + 1),
         supabase.from("routing_decisions").select("*").eq("task_id", id).maybeSingle(),
       ]);
-      return { task: t.data as any, execs: (e.data ?? []) as any[], events: ev.data ?? [], routing: rd.data };
+      const errors = [t, e, ev, rd].filter((r) => r.error).map((r) => r.error!.message);
+      const events = (ev.data ?? []) as any[];
+      return { task: t.data as any, execs: (e.data ?? []) as any[], events: events.slice(0, TRACE_EVENT_LIMIT), truncated: events.length > TRACE_EVENT_LIMIT, routing: rd.data, errors };
     },
   });
 
@@ -81,6 +84,19 @@ function RunDetail() {
             />
           </Panel>
 
+          <Panel className="mt-6" title="Evidence check">
+            {run.data!.errors.length > 0 && <p className="mb-2 font-mono text-xs text-blocked">Some records could not be loaded — treat this check as incomplete.</p>}
+            <ul className="space-y-1.5">
+              {assessTrace(t, run.data!.execs, run.data!.events, { truncated: run.data!.truncated || run.data!.errors.length > 0, routing: !!run.data!.routing }).map((s) => (
+                <li key={s.key} className="grid grid-cols-[8rem_11rem_1fr] gap-2 font-mono text-[11px]">
+                  <span>{s.label}</span>
+                  <StatusCapsule tone={s.state === "VERIFIED" ? "verified" : s.state === "CONDITIONAL" ? "attention" : "blocked"}>{s.state.replace("_", " ")}</StatusCapsule>
+                  <span className="text-muted-foreground">{s.note}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+
           <Panel className="mt-6" title="Event timeline">
             <ol className="space-y-1.5">
               {(run.data?.events ?? []).map((ev) => (
@@ -88,10 +104,11 @@ function RunDetail() {
                   <span className="text-muted-foreground">#{ev.sequence_number}</span>
                   <span className="text-muted-foreground">{new Date(ev.created_at).toLocaleTimeString()}</span>
                   <span className="text-runtime">{ev.event_type}</span>
-                  <span className="truncate text-muted-foreground">{JSON.stringify(ev.payload)}</span>
+                  <span className="truncate text-muted-foreground">{ev.producer ?? "legacy"} · {JSON.stringify(safePayload(ev.payload))}</span>
                 </li>
               ))}
             </ol>
+            {run.data?.truncated && <p className="mt-2 text-xs text-muted-foreground">Showing the first {TRACE_EVENT_LIMIT} records.</p>}
           </Panel>
           <RunFeedback task={t} />
         </>

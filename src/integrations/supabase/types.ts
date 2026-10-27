@@ -3110,6 +3110,8 @@ export type Database = {
           id: number
           organization_id: string
           payload: Json
+          producer: string
+          schema_version: number
           sequence_number: number
           task_id: string
           trace_id: string
@@ -3121,6 +3123,8 @@ export type Database = {
           id?: never
           organization_id: string
           payload?: Json
+          producer?: string
+          schema_version?: number
           sequence_number: number
           task_id: string
           trace_id: string
@@ -3132,6 +3136,8 @@ export type Database = {
           id?: never
           organization_id?: string
           payload?: Json
+          producer?: string
+          schema_version?: number
           sequence_number?: number
           task_id?: string
           trace_id?: string
