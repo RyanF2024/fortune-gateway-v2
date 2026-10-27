@@ -1,0 +1,68 @@
+import { z } from "zod";
+
+/**
+ * Experience Fabric v1 — static, trusted contracts. No database registry: capabilities,
+ * renderers and interactions are fixed in code so no payload can add or widen them.
+ */
+export const EXPERIENCE_SPEC_VERSION = 1 as const;
+export const LIMITS = { blocks: 12, rows: 200, columns: 10, cellChars: 200, textChars: 4000, specBytes: 65536 } as const;
+
+/** Result validity is never a single boolean (spec §4). */
+export const RESULT_STATES = ["COMPLETED", "FAILED", "PARTIAL", "UNAVAILABLE", "IN_PROGRESS"] as const;
+export const OUTCOME_STATES = ["SUCCEEDED", "FAILED", "PARTIAL", "NOT_EVALUATED", "INCONCLUSIVE", "NOT_APPLICABLE"] as const;
+export const EVIDENCE_STATES = ["VERIFIED", "UNVERIFIED", "MISSING", "PARTIAL"] as const;
+
+/** Interactions are local display-only. Persistent actions are deliberately absent in v1. */
+export const INTERACTIONS = {
+  "table.sort": { version: 1, persistent: false, mutatesCanonical: false },
+  "table.filter": { version: 1, persistent: false, mutatesCanonical: false },
+} as const;
+export type InteractionType = keyof typeof INTERACTIONS;
+
+export function resolveInteraction(name: unknown): { ok: true; type: InteractionType } | { ok: false; reason: string } {
+  if (typeof name === "string" && Object.prototype.hasOwnProperty.call(INTERACTIONS, name)) return { ok: true, type: name as InteractionType };
+  return { ok: false, reason: "UNKNOWN_INTERACTION" };
+}
+
+const text = (max: number) => z.string().max(max);
+const evidence = z.object({ label: text(80), state: z.enum(EVIDENCE_STATES), note: text(300), ref: z.string().regex(/^\/app\/[a-z0-9/_-]+$/i).max(200).optional() }).strict();
+
+const reportBlock = z.object({ kind: z.literal("report"), title: text(120), sections: z.array(z.object({ heading: text(120), body: text(LIMITS.textChars) }).strict()).max(8) }).strict();
+const tableBlock = z.object({
+  kind: z.literal("table"), title: text(120),
+  columns: z.array(z.object({ key: z.string().regex(/^[a-z_]{1,32}$/), label: text(40), type: z.enum(["text", "number"]) }).strict()).min(1).max(LIMITS.columns),
+  rows: z.array(z.record(z.string(), z.union([text(LIMITS.cellChars), z.number().finite(), z.null()]))).max(LIMITS.rows),
+  interactions: z.array(z.enum(Object.keys(INTERACTIONS) as [InteractionType, ...InteractionType[]])).max(2),
+}).strict().superRefine((b, ctx) => {
+  const keys = new Set(b.columns.map((c) => c.key));
+  b.rows.forEach((r, i) => Object.keys(r).forEach((k) => { if (!keys.has(k)) ctx.addIssue({ code: "custom", message: `row ${i} references unknown field ${k}` }); }));
+});
+const evidenceBlock = z.object({ kind: z.literal("evidence"), title: text(120), items: z.array(evidence).max(20) }).strict();
+
+export const RENDERERS = {
+  report: { version: 1, schema: reportBlock },
+  table: { version: 1, schema: tableBlock },
+  evidence: { version: 1, schema: evidenceBlock },
+} as const;
+
+export const experienceSpecSchema = z.object({
+  specVersion: z.literal(EXPERIENCE_SPEC_VERSION),
+  capability: z.literal("run_evidence_report"),
+  source: z.object({ kind: z.literal("ai_task"), id: z.string().uuid() }).strict(),
+  resultState: z.enum(RESULT_STATES),
+  outcomeState: z.enum(OUTCOME_STATES),
+  generatedBy: z.literal("DETERMINISTIC"),
+  blocks: z.array(z.discriminatedUnion("kind", [reportBlock, tableBlock, evidenceBlock])).min(1).max(LIMITS.blocks),
+}).strict();
+export type ExperienceSpec = z.infer<typeof experienceSpecSchema>;
+
+export type ValidationResult = { ok: true; spec: ExperienceSpec } | { ok: false; state: "BLOCKED"; reason: string };
+
+/** Validates any (possibly untrusted) spec before rendering. Oversized or unknown → BLOCKED. */
+export function validateSpec(input: unknown): ValidationResult {
+  let size = 0;
+  try { size = new TextEncoder().encode(JSON.stringify(input) ?? "").length; } catch { return { ok: false, state: "BLOCKED", reason: "UNSERIALISABLE_SPEC" }; }
+  if (size > LIMITS.specBytes) return { ok: false, state: "BLOCKED", reason: "SPEC_TOO_LARGE" };
+  const r = experienceSpecSchema.safeParse(input);
+  return r.success ? { ok: true, spec: r.data } : { ok: false, state: "BLOCKED", reason: "INVALID_SPEC" };
+}
