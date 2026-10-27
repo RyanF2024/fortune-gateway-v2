@@ -8,6 +8,20 @@ Ryan Fortune explicitly signed off Build 04 implementation acceptance with the t
 
 The owner also authorized a supervised, isolated real execution against an approved target to gather live canary and matching baseline evidence. This is limited test authorization, not permission for broad production activation, global rollout expansion, bypassing governance or publishing. Production acceptance remains HOLD until the actual test outcome and remaining limitations are recorded. Build 05 has not been started by this sign-off task.
 
+### Supervised canary preflight — 2026-10-27, after owner sign-off
+
+**BLOCKED BEFORE SENDING; real canary and matching live baseline remain NOT TESTED.** Signed-in browser read-back of FORTUNE/Workspace confirmed:
+
+- No agents, active approved agent versions, execution policies or ACCEPT permits exist in the accessible workspace records. No FULL permit can therefore authorize the controlled path.
+- The registered Managed GPT-6 Astra target has UNKNOWN readiness. Its provider health and model availability are UNKNOWN, with no health/availability check timestamps; registration alone is not approval or eligibility.
+- No machine execution target, approved transport or issued machine credential exists. The sample node is not a runnable approved target.
+- Cutover and dispatch are OFF; the Dispatch checklist also reports egress verification OFF and zero approved machine origins. Required activation settings are not configured.
+- Existing verification rollout remains DISABLED v8, 0 attempts, $0 reserved spend, no baseline or comparable V3 samples. No state, policy, approval, permit, secret or server switch was changed; no real inference was sent and no test spend incurred.
+
+Preflight was verified through the signed-in Cutover/Dispatch UI plus membership-scoped record reads; screenshots were inspected. An initial permit read used a nonexistent column and was corrected to the actual `used_for`/`deployment_mode` fields before confirming the empty permit list. Latest harness result observed: build OK, 2026-10-27 08:07:55 UTC.
+
+**Next prerequisite:** select or create a dedicated test agent/version and scoped policy, obtain genuine ASSURE approval and a signed, consumed FULL ACCEPT permit through the normal approval workflow, and verify current managed provider/model readiness (or supply and approve a reachable real machine). Only then configure an exact isolated sending scope and tightly capped canary, run lawful matching V2/V3 requests, read back canonical outcomes/costs and return the rollout/switches to their safe state. Owner authorization to test does not substitute for these independent gates. No broad activation or Build 05 implementation was performed.
+
 ## Implemented
 
 - `EXECUTION_FABRIC_CUTOVER` must be exactly `true`, defaults off, and does not replace the four Build 03 gates. No settings were enabled or published in this build.
@@ -145,4 +159,4 @@ PASS means executed with listed evidence, not inferred from code. Mocked evidenc
 
 ## Remaining risks / production blockers
 
-Real local canary, managed/BYOK/streaming/tools/cache/invoice regressions, actual SQL concurrency stress, adversarial RLS/roles and real automatic-pause tests remain unverified. Successful mocked tests are not a substitute. Unknown or stale/incomplete canonical telemetry blocks expansion; unavailable safety evaluation is logged and the next reservation repeats the check. Existing runner outcome writes still need stronger reconciliation against process termination/provider uncertainty before broad production adoption. Runtime telemetry matches are conservative approximations (input-size buckets, not equivalent workload semantics). Global flags and the verification rollout remain disabled. **HOLD; owner review required before activation.**
+Real local canary, managed/BYOK/streaming/tools/cache/invoice regressions, actual SQL concurrency stress, adversarial RLS/roles and real automatic-pause tests remain unverified. Successful mocked tests are not a substitute. Unknown or stale/incomplete canonical telemetry blocks expansion; unavailable safety evaluation is logged and the next reservation repeats the check. Existing runner outcome writes still need stronger reconciliation against process termination/provider uncertainty before broad production adoption. Runtime telemetry matches are conservative approximations (input-size buckets, not equivalent workload semantics). Global flags and the verification rollout remain disabled. **Implementation accepted by the owner with gaps; production HOLD remains. Isolated live testing is authorized but blocked by the prerequisites recorded above.**
