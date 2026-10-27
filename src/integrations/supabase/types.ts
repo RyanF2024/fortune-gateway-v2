@@ -3737,6 +3737,48 @@ export type Database = {
           },
         ]
       }
+      governance_alerts: {
+        Row: {
+          action: string
+          audit_event_id: string
+          created_at: string
+          failed_task_ids: string[]
+          from_version: number | null
+          id: string
+          organization_id: string
+          pending_request_ids: string[]
+          rule_id: string | null
+          rule_kind: string
+          to_version: number | null
+        }
+        Insert: {
+          action: string
+          audit_event_id: string
+          created_at?: string
+          failed_task_ids?: string[]
+          from_version?: number | null
+          id?: string
+          organization_id: string
+          pending_request_ids?: string[]
+          rule_id?: string | null
+          rule_kind: string
+          to_version?: number | null
+        }
+        Update: {
+          action?: string
+          audit_event_id?: string
+          created_at?: string
+          failed_task_ids?: string[]
+          from_version?: number | null
+          id?: string
+          organization_id?: string
+          pending_request_ids?: string[]
+          rule_id?: string | null
+          rule_kind?: string
+          to_version?: number | null
+        }
+        Relationships: []
+      }
       idempotency_keys: {
         Row: {
           created_at: string
