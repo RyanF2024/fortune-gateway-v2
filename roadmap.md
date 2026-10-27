@@ -99,3 +99,4 @@
 - [x] Build 10 expanded contracts: bounded decisionMatrix/metricGrid v1 schemas, strict evidence/unknown-value/reference validation and 14 new tests; all 268 tests pass, preview clean; no frontend wiring or new actions (docs/build10-expanded-block-contracts.md).
 - [x] Model/Target evaluation grid on /app/models (recorded executions only; managed-target cost shown unknown, never zero)
 - [x] C6 spec lifecycle: expiry + dependency fingerprints + out-of-date banner on run reports (other experience views recompute on load)
+- [x] F7 accessibility: matrix\/metric cells announce row+column+status; automated pass done (manual NVDA\/VoiceOver session still recommended)
