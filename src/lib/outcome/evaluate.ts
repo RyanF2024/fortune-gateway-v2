@@ -52,3 +52,14 @@ export function costPerSuccess(rows: { state: OutcomeState; cost: number | null 
   return { population: rows.length, evaluated: evaluated.length, successes, unknown_cost: evaluated.length - known.length,
     coverage: rows.length ? evaluated.length / rows.length : 0, value: successes && known.length === evaluated.length ? spend / successes : null };
 }
+
+/** Per-task outcome states grouped by a key (agent, model…). Advisory evidence for IMPROVE; never authorises changes. */
+export function outcomeByGroup(rows: { key: string; label: string; state: OutcomeState; cost: number | null }[]) {
+  const m = new Map<string, { key: string; label: string; rows: { state: OutcomeState; cost: number | null }[] }>();
+  for (const r of rows) { const g = m.get(r.key) ?? { key: r.key, label: r.label, rows: [] }; g.rows.push(r); m.set(r.key, g); }
+  return [...m.values()].map((g) => {
+    const c = costPerSuccess(g.rows);
+    const failed = g.rows.filter((r) => r.state === "FAILED" || r.state === "PARTIAL").length;
+    return { key: g.key, label: g.label, ...c, failed, failRate: c.evaluated ? failed / c.evaluated : null };
+  }).sort((a, b) => (b.failRate ?? -1) - (a.failRate ?? -1));
+}
