@@ -66,3 +66,6 @@
 - [x] Build 07: append-only outcome evaluations linked to run/attempt, deterministic technical + human-rating checks, outcome state on run page, cost-per-success helper with coverage (146 tests pass)
 - [x] Build 07: cost per successful outcome on Economics (coverage, unknown costs excluded); outcome evidence by agent on Improve (advisory only) (149 tests pass)
 - [ ] Build 07 open: live signed-in evaluation read-back; model-assisted checks (off, need separate approval)
+- [x] Build 08 Stage A: inspect actual Build 01–07 source, live schema/RLS/triggers and acceptance evidence; all 149 existing tests pass; findings in docs/build08-prerequisites.md
+- [ ] Build 08 scoped foundation: versioned advisory ELI candidates, bounded evidence analysis, outcome/comparability/net-benefit gates and Improve view; pending implementation-plan approval
+- [ ] Build 08 verification/report: signed-in real-evidence read-back, regression tests and complete A–J checklist; no production optimisation or billable experiment authorised
