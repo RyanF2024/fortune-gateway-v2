@@ -9,6 +9,7 @@ import { OutcomePanel } from "@/components/gateway/OutcomePanel";
 import { assessTrace, safePayload, TRACE_EVENT_LIMIT } from "@/lib/trace/assess";
 import { FabricAttemptEvidence } from "@/components/gateway/FabricAttemptEvidence";
 import { RunExperiencePanel } from "@/components/gateway/ExperienceView";
+import { DecisionEvidencePanel } from "@/components/gateway/DecisionEvidencePanel";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/app/runs/$id")({
@@ -113,6 +114,7 @@ function RunDetail() {
           </Panel>
           <OutcomePanel taskId={t.id} />
           <RunExperiencePanel taskId={t.id} />
+          <DecisionEvidencePanel taskId={t.id} />
           <RunFeedback task={t} />
         </>
       )}
