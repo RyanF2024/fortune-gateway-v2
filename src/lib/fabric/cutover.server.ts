@@ -30,14 +30,8 @@ export async function guardEstablishedPath(db: Db, scope: DispatchScope, proof?:
   const policy = await readPolicy(db, scope);
   if (!policy) return;
   if (policy.mode === "LOCAL_ONLY") throw new FabricBlocked("LOCAL_ONLY_CUTOVER_REQUIRED");
-  // Legacy retries/fallbacks must not escape the approved target set. Tools/unknown versions
-  // cannot establish the Build 03 text-only contract. No inference is sent by this check.
-  if (!proof?.version || proof.fallbacks || proof.tools) throw new FabricBlocked("POLICY_BOUND_CUTOVER_REQUIRED");
-  const eligible = await dispatchCandidates(db, policy, proof.required, proof.tokens, proof.env);
-  const managed = eligible.find(t => t.kind === "MANAGED" && t.modelId === proof.modelId);
-  if (!managed) throw new FabricBlocked("V2_POLICY_TARGET_UNAVAILABLE");
-  const verified = await revalidateDispatch(db, { scope, policy, targets: [managed], required: proof.required, tokens: proof.tokens, version: proof.version }, managed.id, proof.env);
-  if (verified.model.provider_id !== proof.providerId) throw new FabricBlocked("V2_POLICY_PROVIDER_MISMATCH");
+  // A policy-bound request cannot use a loop without the strict data/exposure contract.
+  throw new FabricBlocked("POLICY_BOUND_CUTOVER_REQUIRED");
 }
 export async function observeCutover(db: Db, scope: DispatchScope, required: string[], tokens: number) {
   const policy = await readPolicy(db, scope);

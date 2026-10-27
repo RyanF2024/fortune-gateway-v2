@@ -2,6 +2,7 @@ import { z } from "zod";
 import { evaluateExecutionStrategy } from "./evaluate";
 import { normalizeCapabilities } from "./capabilities";
 import type { CandidateTarget, PolicyConstraints } from "./types";
+import { hybridSafetySchema } from "./hybrid-safety";
 
 export const MODES = ["MANAGED_ONLY", "LOCAL_PREFERRED", "LOCAL_ONLY", "EXPLICIT_TARGET"] as const;
 export const policySchema = z.object({
@@ -9,6 +10,7 @@ export const policySchema = z.object({
   mode: z.enum(MODES), allowed_target_ids: z.array(z.string().uuid()).min(1), explicit_target_id: z.string().uuid().nullable(),
   allow_managed_fallback: z.boolean(), version: z.number().int().positive(), active: z.boolean(),
   max_output_tokens: z.number().int().min(1).max(4096), max_task_cost_usd: z.coerce.number().nonnegative().nullable(),
+  hybrid_safety: hybridSafetySchema.nullable().optional(),
   constraints: z.object({ privacyClass: z.string().min(1), residencyRegion: z.string().min(1), sovereigntyClass: z.string().optional(), maxLatencyMs: z.number().positive().optional(), maxCostPer1MInputUsd: z.number().nonnegative().optional(), maxHealthAgeSeconds: z.number().int().min(10).max(300).default(60) }).strict(),
 }).refine(p => (p.mode === "EXPLICIT_TARGET") === !!p.explicit_target_id && (!p.explicit_target_id || p.allowed_target_ids.includes(p.explicit_target_id)) && !(p.mode === "LOCAL_ONLY" && p.allow_managed_fallback), "Contradictory execution policy");
 export type ExecutionPolicy = z.infer<typeof policySchema>;

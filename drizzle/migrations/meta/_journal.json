@@ -526,6 +526,13 @@
       "when": 1793094145711,
       "tag": "0074_eli_outcome_criteria_and_recommendations",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1793094758329,
+      "tag": "0075_fabric_hybrid_safety_exposure",
+      "breakpoints": true
     }
   ]
 }

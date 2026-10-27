@@ -4,6 +4,7 @@ import { loadCandidateTargets } from "./shadow.server";
 import { sha256 } from "../runtime/common.server";
 import type { CandidateTarget } from "./types";
 import { APPROVAL_MAX_AGE_SECONDS, freshEvidence as fresh } from "./freshness";
+import { destinationAllowed } from "./hybrid-safety";
 
 // Scoped reads are checked for errors here; shadow's permissive loader is never an authorisation gate alone.
 type Db = any;
@@ -62,11 +63,13 @@ export async function dispatchCandidates(db:Db,policy:ExecutionPolicy,required:s
 }
 export async function prepareFabric(db:Db,p:{scope:DispatchScope;version:{id:string;model_identifier:string|null}|null;required:string[];tokens:number;mode:string;tools:boolean;requestedModel?:string},env:Record<string,string|undefined>):Promise<FabricPlan|null> {
   const policy=await readPolicy(db,p.scope); if(!policy) return null;
+  if(!policy.hybrid_safety || policy.max_task_cost_usd === null) throw new FabricBlocked("HYBRID_SAFETY_REQUIRED");
   // Every configured request is policy-bound even with the rollout flag disabled.
   if(!rolloutEnabled(env,p.scope)) throw new FabricBlocked("FABRIC_DISPATCH_DISABLED");
   if(p.mode!=="sync"||p.tools||p.required.some(x=>!["text","chat","text_generation"].includes(x.toLowerCase()))) throw new FabricBlocked("LOCAL_OPERATION_UNSUPPORTED",422);
   if(!p.version?.model_identifier) throw new FabricBlocked("APPROVED_AGENT_VERSION_REQUIRED");
-  const targets=await dispatchCandidates(db,policy,p.required,p.tokens,env);
+  const safety = policy.hybrid_safety;
+  const targets=(await dispatchCandidates(db,policy,p.required,p.tokens,env)).filter(t => destinationAllowed(safety, policy.mode, t));
   const filtered:CandidateTarget[]=[];
   for(const t of targets) {
     const {data:m}=await db.from("models").select("model_identifier").eq("id",t.modelId).eq("organization_id",p.scope.org).maybeSingle();
@@ -79,8 +82,10 @@ export async function revalidateDispatch(db:Db,plan:FabricPlan,targetId:string,e
   if(!rolloutEnabled(env,plan.scope)) throw new FabricBlocked("FABRIC_DISPATCH_DISABLED");
   const policy=await readPolicy(db,plan.scope);
   if(!policy||policy.id!==plan.policy.id||policy.version!==plan.policy.version) throw new FabricBlocked("POLICY_CHANGED");
+  if(!policy.hybrid_safety || JSON.stringify(policy.hybrid_safety)!==JSON.stringify(plan.policy.hybrid_safety)) throw new FabricBlocked("HYBRID_SAFETY_CHANGED");
   const targets=await dispatchCandidates(db,policy,plan.required,plan.tokens,env);
   const target=targets.find(t=>t.id===targetId); if(!target) throw new FabricBlocked("TARGET_NO_LONGER_ELIGIBLE");
+  if(!destinationAllowed(policy.hybrid_safety,policy.mode,target)) throw new FabricBlocked("DATA_DESTINATION_BLOCKED");
   const {data:a}=await db.from("agents").select("active_version_id,status").eq("id",plan.scope.agent).eq("organization_id",plan.scope.org).maybeSingle();
   if(a?.status!=="ACTIVE"||a.active_version_id!==plan.version.id) throw new FabricBlocked("AGENT_VERSION_CHANGED");
   const {data:approved,error}=await db.rpc("assure_version_approved",{_version:plan.version.id});

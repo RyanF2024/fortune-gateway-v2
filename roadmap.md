@@ -36,8 +36,10 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
+- [x] Build 09 follow-up: canonical bounded hybrid target readiness, additional attempts and recorded privacy checks in Improve/ELI; hybrid review metadata on existing advisory model/version recommendations; no execution authority
+- [x] Build 09 requested safety repair: explicit supplied-message destination contract, permanent conservative exposure, strict managed completion/output cap, single-attempt/no-fallback boundary and checked persistence; production switches unchanged (docs/build09-safety-repair.md)
 - [x] Build 09 Stage A/B: inspect Builds 01–08 source, live canonical catalog/reservation functions and prerequisite counts; 180 existing tests pass; minimum contracts and all A–J findings in docs/build09-prerequisites.md
-- [ ] Build 09 implementation/operational acceptance: BLOCKED — effective destination data authority, uncertain recovery, managed output/exposure limits, total deadline and persistence reconciliation unresolved; no legitimate agent/version/policy/approved target canary evidence. No runtime/schema/production changes; Build 10 not started
+- [ ] Build 09 full hybrid recovery/operational acceptance: HOLD — safe foundation permits one attempt/no fallback; verified remote recovery/idempotency and legitimate agent/version/policy/approved-target canary evidence still required. Context delivery, operational reconciliation/concurrency and live ELI candidate feed untested; Build 10 not started
 - [x] ELI follow-up: explicit append-only per-agent outcome criteria; advisory token/model/agent-version recommendations feed existing IMPROVE candidates; 180 tests pass, production paths remain disabled (docs/eli-outcome-criteria.md)
 - [ ] ELI criteria save/recommendation feed operational verification: BLOCKED — no agents or real agent-version workloads available; no fabricated evaluations or billable inference authorised
 - [x] Playbook suggestions + version trials wired in; phone-safe tabs

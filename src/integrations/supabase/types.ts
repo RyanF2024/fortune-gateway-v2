@@ -3179,6 +3179,7 @@ export type Database = {
           constraints: Json
           created_by: string | null
           explicit_target_id: string | null
+          hybrid_safety: Json | null
           id: string
           max_output_tokens: number
           max_task_cost_usd: number | null
@@ -3196,6 +3197,7 @@ export type Database = {
           constraints?: Json
           created_by?: string | null
           explicit_target_id?: string | null
+          hybrid_safety?: Json | null
           id?: string
           max_output_tokens?: number
           max_task_cost_usd?: number | null
@@ -3213,6 +3215,7 @@ export type Database = {
           constraints?: Json
           created_by?: string | null
           explicit_target_id?: string | null
+          hybrid_safety?: Json | null
           id?: string
           max_output_tokens?: number
           max_task_cost_usd?: number | null

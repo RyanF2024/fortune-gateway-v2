@@ -36,7 +36,8 @@ export const changeDispatchAdmin = createServerFn({ method: "POST" }).middleware
     const checked = async (query: PromiseLike<{ error: unknown }>) => { const result = await query; if (result.error) throw new Error("The change could not be saved. Check the scope and current approval."); };
     if (data.action === "save_rule") {
       if (!data.policy || data.policy.organization_id !== data.org) throw new Error("Invalid rule scope.");
-      const { version, ...policy } = data.policy;
+      const { version, hybrid_safety, ...fields } = data.policy;
+      const policy = { ...fields, hybrid_safety: hybrid_safety ?? null };
       if (data.id) { await checked(db.from("execution_policies").update(policy).eq("id", data.id).eq("organization_id", data.org)); }
       else await checked(db.from("execution_policies").insert({ ...policy, created_by: context.userId }));
       return { ok: true, rawKey: null };

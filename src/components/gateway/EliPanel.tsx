@@ -52,6 +52,9 @@ export function EliPanel({ orgId, role }: { orgId: string; role: string | null }
       {d.truncated ? <p className="mt-4 text-sm text-blocked">Evidence exceeds the analysis limits. Candidate recording is blocked.</p> : null}
       <EliCriteria orgId={orgId} agents={d.agents} criteria={d.criteria} canAdmin={canAdmin} onSaved={() => { void q.refetch(); }} />
       <h3 className="mono-label mt-6">Outcome-constrained recommendations</h3>
+      <h3 className="mono-label mt-4">Hybrid target evidence</h3>
+      {!d.hybrid.length ? <p className="mt-2 text-sm text-muted-foreground">No registered hybrid targets.</p> : <ul className="mt-2 divide-y divide-border">{d.hybrid.map(h => <li key={h.targetId} className="space-y-1 py-3"><p className="text-sm">{h.name} · {h.kind}</p><p className="text-xs text-muted-foreground">Readiness: {h.readiness} · recorded {h.recordedReadiness} · privacy: {h.privacy}</p><p className="text-xs text-muted-foreground">{h.attempts} recorded attempts · {h.retries} additional attempts · {h.policies.length} explicit data policies</p></li>)}</ul>}
+      {d.hybridTruncated ? <p className="text-xs text-blocked">Hybrid evidence truncated; recommendation recording blocked.</p> : null}
       {!d.recommendations.length ? <p className="mt-2 text-sm text-muted-foreground">No recommendations available; saved outcome criteria and recorded agent-version runs are required.</p> : <ul className="mt-2 divide-y divide-border">{d.recommendations.map(r => <li key={r.key} className="space-y-2 py-4">
         <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-medium">{r.title}</h4><StatusCapsule tone="attention">{r.type.replaceAll("_", " ")} · proposed</StatusCapsule></div>
         <p className="text-xs text-muted-foreground">Criteria v{r.criteriaVersion} · {r.criteria.objective} · baseline {r.baselineState.toLowerCase()} · {r.taskIds.length} runs</p>
