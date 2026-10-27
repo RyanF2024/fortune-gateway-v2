@@ -25,12 +25,12 @@ export function OutcomeEvidencePanel({ orgId, days, mode, className }: { orgId: 
     },
   });
   const title = mode === "economics" ? `Cost per successful outcome · last ${days} days` : "Outcome evidence for improvement";
-  if (q.isError) return <Panel title={title} className={className}><p className="text-sm text-destructive">Could not load outcome evidence. Nothing is shown rather than a guess.</p></Panel>;
-  if (!q.data) return <Panel title={title} className={className}><p className="text-sm text-muted-foreground">Loading outcome evidence…</p></Panel>;
+  if (q.isError) return <Panel title={title} className={className ?? ""}><p className="text-sm text-destructive">Could not load outcome evidence. Nothing is shown rather than a guess.</p></Panel>;
+  if (!q.data) return <Panel title={title} className={className ?? ""}><p className="text-sm text-muted-foreground">Loading outcome evidence…</p></Panel>;
   const all = costPerSuccess(q.data);
   const groups = outcomeByGroup(q.data);
   return (
-    <Panel title={title} className={className}>
+    <Panel title={title} className={className ?? ""}>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="cost / successful outcome" value={all.value == null ? "—" : fmtUsd(all.value)} note={all.value == null ? (all.successes ? `${all.unknown_cost} runs with unknown cost` : "no proven successes yet") : `${all.successes} proven successes`} tone="inference" />
         <Metric label="evaluated" value={`${all.evaluated} / ${all.population}`} note={`${fmtPct(all.coverage)} coverage`} tone="runtime" />
