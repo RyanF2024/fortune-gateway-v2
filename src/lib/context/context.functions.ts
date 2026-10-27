@@ -20,8 +20,12 @@ export const getContext = createServerFn({ method: "POST" }).middleware([require
   const visible = new Set((sources.data ?? []).filter(s => !s.revoked_at && s.allowed_user_ids.includes(context.userId)).map(s => s.id));
   const history = (assemblies.data ?? []).map(a => {
     const e = a.evidence as Record<string, unknown>;
-    const decisions = Array.isArray(e?.['decisions']) ? e['decisions'].map((d: Record<string, unknown>) => visible.has(String(d['source_id'])) ? d : { source_id: null, disposition: d['disposition'], reasons: ["SOURCE_NOT_ACCESSIBLE"], bytes: 0 }) : [];
-    return { ...a, evidence: { ...e, decisions } };
+    const decisions = Array.isArray(e?.['decisions']) ? e['decisions'].map((value: unknown) => {
+      const d = value as Record<string, unknown>;
+      const accessible = visible.has(String(d['source_id']));
+      return { source_id: accessible ? String(d['source_id']) : null, disposition: String(d['disposition']), reasons: accessible && Array.isArray(d['reasons']) ? d['reasons'].map(String) : ["SOURCE_NOT_ACCESSIBLE"], bytes: accessible ? Number(d['bytes']) : 0, redacted: accessible && d['redacted'] === true, truncated: accessible && d['truncated'] === true };
+    }) : [];
+    return { ...a, evidence: { decisions, supplied: false } };
   });
   return { sources: sources.data ?? [], policies: policies.data ?? [], assemblies: history, apps: apps.data ?? [], agents: agents.data ?? [], actor: context.userId, integrationEnabled: productionContextIntegrationEnabled(process.env) };
 });
