@@ -45,20 +45,24 @@ export const getGovernanceOverview = createServerFn({ method: "GET" }).middlewar
   .inputValidator(orgInput)
   .handler(async ({ data, context }) => {
     const db = context.supabase; await member(db, data.orgId);
-    const { PENDING_ACCEPT, RULE_ENTITIES, ruleChanges } = await import("./overview");
+    const { PENDING_ACCEPT, RULE_ENTITIES, RULE_LABEL, ruleChanges } = await import("./overview");
     const week = new Date(Date.now() - 7 * 864e5).toISOString(), month = new Date(Date.now() - 30 * 864e5).toISOString();
-    const [pending, failed, assure, audit, admin] = await Promise.all([
+    const [pending, failed, assure, audit, admin, alerts] = await Promise.all([
       db.from("accept_requests").select("id, status, change_class, risk_class, requested_traffic_percent, created_at", { count: "exact" }).eq("organization_id", data.orgId).in("status", [...PENDING_ACCEPT]).order("created_at", { ascending: false }).limit(20),
       db.from("ai_tasks").select("id, status, error_code, created_at", { count: "exact" }).eq("organization_id", data.orgId).in("status", ["FAILED", "TIMEOUT"]).gte("created_at", week).order("created_at", { ascending: false }).limit(20),
       db.from("assure_decisions").select("id, verdict, agent_id, version_id, reason, created_at", { count: "exact" }).eq("organization_id", data.orgId).in("verdict", ["REJECT", "BLOCK"]).gte("created_at", week).order("created_at", { ascending: false }).limit(20),
       db.from("audit_events").select("id, created_at, entity_type, entity_id, action, previous_state, new_state").eq("organization_id", data.orgId).in("entity_type", [...RULE_ENTITIES]).gte("created_at", month).order("created_at", { ascending: false }).limit(30),
       db.rpc("has_org_role", { _org: data.orgId, _min: "ADMIN" }),
+      db.from("governance_alerts").select("id, created_at, rule_kind, rule_id, action, from_version, to_version, pending_request_ids, failed_task_ids").eq("organization_id", data.orgId).gte("created_at", month).order("created_at", { ascending: false }).limit(20),
     ]);
     type Row = Record<string, string | number | null>;
     const part = (r: { data: unknown[] | null; error: unknown; count?: number | null }) => r.error ? { state: "UNAVAILABLE" as const, count: null, rows: [] as Row[] } : { state: "OK" as const, count: r.count ?? (r.data ?? []).length, rows: (r.data ?? []) as Row[] };
     return {
       generatedAt: new Date().toISOString(),
       pending: part(pending as any), failedRuns: part(failed as any), assureFailures: part(assure as any),
+      alerts: admin.data ? (alerts.error ? { state: "UNAVAILABLE" as const, rows: [] } : { state: "OK" as const, rows: (alerts.data ?? []).map((a: any) => ({
+        id: a.id as string, at: a.created_at as string, kind: RULE_LABEL[a.rule_kind] ?? a.rule_kind, action: a.action as string, fromVersion: a.from_version as number | null, toVersion: a.to_version as number | null,
+        pendingIds: (a.pending_request_ids ?? []) as string[], failedIds: (a.failed_task_ids ?? []) as string[] })) }) : { state: "ADMIN_ONLY" as const, rows: [] },
       ruleChanges: admin.data ? (audit.error ? { state: "UNAVAILABLE" as const, rows: [] } : { state: "OK" as const, rows: ruleChanges((audit.data ?? []) as any) }) : { state: "ADMIN_ONLY" as const, rows: [] },
     };
   });
