@@ -247,3 +247,49 @@ export const decideCandidate = createServerFn({ method: "POST" })
     await supabaseAdmin.rpc("write_audit", { _org: ex.organization_id, _action: data.approve ? "improve.candidate.approved" : "improve.candidate.declined", _etype: "improvement_candidate", _eid: ex.candidate_id, _prev: null as any, _new: { note: data.note } as any, _meta: {} as any });
     return { ok: true };
   });
+
+/** Build 11: an ADMIN derives a separate executable candidate from an advisory ELI recommendation. The ELI row is never changed. */
+export const deriveCandidateFromEli = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ eliCandidateId: z.string().uuid(), title: z.string().min(1).max(200), proposal: ProposalSchema }).strict().parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: s } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, eli_metadata, title").eq("id", data.eliCandidateId).maybeSingle();
+    if (!s || !s.eli_metadata) throw new Error("ELI recommendation not found");
+    await requireRole(context.supabase, s.organization_id, "ADMIN");
+    const meta = s.eli_metadata as any;
+    const criteriaVersion = Number(meta.criteria_version);
+    if (meta.version !== 2 || !Number.isInteger(criteriaVersion) || criteriaVersion < 1) throw new Error("This recommendation has no exact outcome-criteria version to test against");
+    const { data: base } = await context.supabase.from("agent_versions").select("id, system_prompt, model_identifier, reasoning_effort, cache_enabled, tool_slugs").eq("id", s.base_version_id).single();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const models = await managedModels(supabaseAdmin, s.organization_id);
+    const screening = screenCandidate(data.proposal, base as any, models.map((m) => m.model_identifier));
+    const { data: row, error } = await supabaseAdmin.from("improvement_candidates").insert({
+      organization_id: s.organization_id, agent_id: s.agent_id, base_version_id: s.base_version_id, title: data.title,
+      rationale: `Derived from ELI recommendation “${s.title}”. Advisory evidence; requires replay, ASSURE and ACCEPT.`, diagnosis_rule: null, origin: "HUMAN",
+      proposal: data.proposal as any, status: screening.pass ? "SCREEN_PASSED" : "SCREEN_FAILED", screening: screening as any, created_by: context.userId,
+      eli_source_candidate_id: s.id, criteria_version: criteriaVersion,
+    }).select("id").single();
+    if (error) throw new Error(error.code === "23505" ? "A candidate has already been derived from this recommendation" : error.message);
+    await supabaseAdmin.rpc("write_audit", { _org: s.organization_id, _action: "improve.candidate.derived_from_eli", _etype: "improvement_candidate", _eid: row.id, _prev: null as any, _new: { source: s.id, criteria_version: criteriaVersion, pass: screening.pass } as any, _meta: {} as any });
+    return { id: row.id, screening };
+  });
+
+/** Build 11: read-only advisory recommendation for one replay experiment. Never authorises promotion. */
+export const getReplayRecommendation = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ experimentId: z.string().uuid() }).strict().parse(d))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: ex } = await db.from("replay_experiments").select("id, status, source_task_ids, sample_scope, spent_usd, reserved_usd, unknown_exposure_usd").eq("id", data.experimentId).maybeSingle();
+    if (!ex) throw new Error("Experiment not found");
+    const [runs, claims, outcomes] = await Promise.all([
+      db.from("replay_runs").select("id, source_task_id, arm, status, latency_ms, cost_usd").eq("experiment_id", ex.id),
+      db.from("replay_send_claims").select("source_task_id, arm, status, settled_cost_usd").eq("experiment_id", ex.id),
+      db.from("replay_outcome_evaluations").select("replay_run_id, definition_key, status, conclusion").eq("experiment_id", ex.id),
+    ]);
+    if (runs.error || claims.error || outcomes.error) throw new Error("Replay evidence unavailable");
+    const { recommendReplay } = await import("@/lib/improve/recommend");
+    const rec = recommendReplay({ experimentStatus: ex.status, sourceTaskIds: ex.source_task_ids, runs: runs.data as any, claims: claims.data as any, outcomes: outcomes.data as any });
+    if (ex.sample_scope !== "EXACT_BASELINE_VERSION") { rec.verdict = "INSUFFICIENT_EVIDENCE"; rec.limitations.unshift("This replay sampled recent agent runs, not runs of the exact baseline version."); }
+    return { ...rec, exposure: { spent: Number(ex.spent_usd), reserved: Number(ex.reserved_usd), unknown: Number(ex.unknown_exposure_usd) } };
+  });
