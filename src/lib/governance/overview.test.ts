@@ -41,3 +41,18 @@ describe("rule changes", () => {
     expect(r[0]).toMatchObject({ kind: "Execution rule", fromVersion: 1, toVersion: 2, status: "ON" });
   });
 });
+
+import { impactScope } from "./overview";
+describe("rule change impact preview", () => {
+  it("ACCEPT and ASSURE changes check waiting approvals only", () => {
+    expect(impactScope("accept_policy", null)).toMatchObject({ pending: true, failedRuns: false });
+    expect(impactScope("assure_policy", "x")).toMatchObject({ pending: true, failedRuns: false });
+  });
+  it("editing an execution rule checks failed runs under it; a new one checks nothing", () => {
+    expect(impactScope("execution_policy", "x")).toMatchObject({ pending: false, failedRuns: true });
+    expect(impactScope("execution_policy", null)).toMatchObject({ pending: false, failedRuns: false });
+  });
+  it("context rules never guess an impact", () => {
+    expect(impactScope("context_policy", "x")).toMatchObject({ pending: false, failedRuns: false });
+  });
+});

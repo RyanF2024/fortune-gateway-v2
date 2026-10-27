@@ -48,3 +48,12 @@ export function permittedRuns(i: { attempts: PermitAttempt[]; permits: PermitRow
     };
   }).sort((x, y) => y.at.localeCompare(x.at));
 }
+
+export type RuleKind = "accept_policy" | "assure_policy" | "execution_policy" | "context_policy";
+/** Which open work a proposed rule change can touch — mirrors the flag_rule_change_impact trigger so the preview and the alert agree. */
+export function impactScope(kind: RuleKind, ruleId: string | null): { pending: boolean; failedRuns: boolean; note: string | null } {
+  if (kind === "accept_policy" || kind === "assure_policy") return { pending: true, failedRuns: false, note: null };
+  if (kind === "execution_policy") return ruleId ? { pending: false, failedRuns: true, note: null }
+    : { pending: false, failedRuns: false, note: "A new rule has no runs routed under it yet, so no past runs can be affected." };
+  return { pending: false, failedRuns: false, note: "Records don't show which work context rules touched, so no impact is shown rather than guessed." };
+}

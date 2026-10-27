@@ -89,3 +89,30 @@ export const getPermittedRuns = createServerFn({ method: "GET" }).middleware([re
     const { permittedRuns } = await import("./overview");
     return { state: "OK" as const, generatedAt: new Date().toISOString(), rows: permittedRuns({ attempts: (att.data ?? []) as any, permits: (permits.data ?? []) as any, decisions: (decisions.data ?? []) as any, execPolicies: (execPolicies.data ?? []) as any, acceptPolicies: (acceptPolicies.data ?? []) as any }) };
   });
+
+/** Read-only preview of open work a proposed rule change would touch. ADMIN only; never saves, blocks or grants anything. */
+export const previewRuleChangeImpact = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator((i) => z.object({ orgId: z.string().uuid(), kind: z.enum(["accept_policy", "assure_policy", "execution_policy", "context_policy"]), ruleId: z.string().uuid().nullable() }).strict().parse(i))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase; await member(db, data.orgId);
+    const { data: admin } = await db.rpc("has_org_role", { _org: data.orgId, _min: "ADMIN" });
+    if (!admin) throw new Error("Only admins can preview rule changes");
+    const { PENDING_ACCEPT, impactScope } = await import("./overview");
+    const scope = impactScope(data.kind, data.ruleId);
+    const week = new Date(Date.now() - 7 * 864e5).toISOString();
+    const [pending, failed] = await Promise.all([
+      scope.pending ? db.from("accept_requests").select("id, status, risk_class, change_class, created_at").eq("organization_id", data.orgId).in("status", [...PENDING_ACCEPT]).order("created_at", { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
+      scope.failedRuns && data.ruleId ? Promise.all([
+        db.from("ai_tasks").select("id, status, error_code, created_at").eq("organization_id", data.orgId).in("status", ["FAILED", "TIMEOUT"]).gte("created_at", week).eq("fabric_policy_id", data.ruleId).limit(100),
+        db.from("routing_decisions").select("task_id").eq("execution_policy_id", data.ruleId).gte("created_at", week).limit(500),
+      ]).then(async ([direct, routed]) => {
+        if (direct.error || routed.error) return { data: null, error: direct.error ?? routed.error };
+        const ids = [...new Set((routed.data ?? []).map((r: any) => r.task_id))].filter((id) => !(direct.data ?? []).some((t: any) => t.id === id)).slice(0, 200);
+        const more = ids.length ? await db.from("ai_tasks").select("id, status, error_code, created_at").in("id", ids).in("status", ["FAILED", "TIMEOUT"]) : { data: [], error: null };
+        if (more.error) return { data: null, error: more.error };
+        return { data: [...(direct.data ?? []), ...(more.data ?? [])].sort((a: any, b: any) => b.created_at.localeCompare(a.created_at)).slice(0, 100), error: null };
+      }) : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (pending.error || failed.error) return { state: "UNAVAILABLE" as const, note: "Open work couldn't be read, so the impact is unknown — not zero.", pending: [], failed: [] };
+    return { state: "OK" as const, note: scope.note, pending: (pending.data ?? []) as { id: string; status: string; risk_class: string; change_class: string; created_at: string }[], failed: (failed.data ?? []) as { id: string; status: string; error_code: string | null; created_at: string }[] };
+  });
