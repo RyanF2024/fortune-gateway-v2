@@ -543,6 +543,7 @@ export type Database = {
       acceptance_policies: {
         Row: {
           agent_id: string
+          eli_outcome_criteria: Json
           max_cost_increase_pct: number
           max_extra_failures: number
           max_latency_increase_pct: number
@@ -558,6 +559,7 @@ export type Database = {
         }
         Insert: {
           agent_id: string
+          eli_outcome_criteria?: Json
           max_cost_increase_pct?: number
           max_extra_failures?: number
           max_latency_increase_pct?: number
@@ -573,6 +575,7 @@ export type Database = {
         }
         Update: {
           agent_id?: string
+          eli_outcome_criteria?: Json
           max_cost_increase_pct?: number
           max_extra_failures?: number
           max_latency_increase_pct?: number
