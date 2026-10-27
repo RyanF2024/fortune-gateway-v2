@@ -57,6 +57,6 @@
 - [ ] Build 05 independent operational verification/production readiness: HOLD — live runtime/governance regressions, real multi-tenant/race tests and timed retention verification outstanding; live V3 prerequisite approval/readiness absent
 - [x] Trace Phase 1 prerequisite findings recorded in docs/trace-phase1-prerequisites.md: independent Build 03/04/05 verification is incomplete; return findings before any trace-layer database authorization
 - [ ] Trace-layer database authorization: HOLD pending independent prerequisite evidence and owner review; accurate secure reconstruction, not event counts; no trace implementation started
-- [~] Build 06 Phase 1 (2026-10-27): inspect uploaded Universal Execution Trace specification and existing producers/read paths; return prerequisites and smallest gated plan before dependent implementation
+- [x] Build 06 Phase 1 (2026-10-27): supplied Universal Execution Trace specification reviewed, live canonical schema/security catalog inspected, existing 130 tests rerun; prerequisite findings in docs/build06-phase1.md; gated plan prepared
 - [ ] Build 06 foundation/verification: BLOCKED by canonical ordering/persistence assumptions and unverified Build 03–05 operational prerequisites; no database changes authorized
 - [ ] Builds 7-9 of the V3 blueprint (not started)
