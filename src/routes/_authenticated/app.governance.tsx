@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/gateway/AppShell";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
@@ -40,6 +40,10 @@ function Governance() {
 
   return (
     <AppShell live title="Governance" subtitle="Tenancy, autonomy, protected surfaces and audit integrity.">
+      <div className="mb-6 flex flex-wrap gap-4 text-sm">
+        <Link to="/app/governance/overview" className="underline underline-offset-4">Governance overview →</Link>
+        <Link to="/app/governance/permitted-runs" className="underline underline-offset-4">Runs under an ACCEPT permit →</Link>
+      </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel title="Organization">
           <dl className="space-y-2">

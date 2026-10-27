@@ -102,4 +102,5 @@
 - [x] F7 accessibility: matrix\/metric cells announce row+column+status; automated pass done (manual NVDA\/VoiceOver session still recommended)
 - [x] Build 11 slice: ELI-derived candidates, exact-version replay with reservation/single-send, replay outcomes, advisory recommendation (target replay & fulfilment evaluator BLOCKED)
 - [x] Build 12 slice 1: run decision evidence reconstruction
-- [ ] Build 12: governance overview, drift observations, policy change impact
+- [x] Build 12: governance overview + permitted-runs view
+- [ ] Build 12: drift observations, policy change impact
