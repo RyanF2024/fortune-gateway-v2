@@ -351,7 +351,7 @@ export async function runRequest(
       try { emit("CUTOVER_SHADOW", await observeCutover(db, scope, required, Math.ceil(JSON.stringify(modelInput).length / 4))); }
       catch { emit("CUTOVER_SHADOW", { test_only: true, reason: "EVALUATION_UNAVAILABLE" }); }
     }
-    if (cutover.arm !== "V3") await guardEstablishedPath(db, scope);
+    if (cutover.arm !== "V3") await guardEstablishedPath(db, scope, { modelId: primary.id, providerId: primary.provider_id, version: ver ? { id: ver.id, model_identifier: ver.model_identifier } : null, required, tokens: Math.ceil(JSON.stringify(modelInput).length / 4), env: process.env, fallbacks: fallbacks.length, tools: toolDefs.length > 0 || usesToolMessages });
     else fabricPlan = await planFabric({
       db, env: process.env, scope: { org, app: app.id, agent: agent?.id ?? null },
       taskId, traceId, decisionId: decision?.id ?? null,

@@ -1,6 +1,6 @@
 import { admitCutover, cohortBucket, type Rollout } from "./cutover";
 import { FabricBlocked, type DispatchScope } from "./dispatch-policy";
-import { readPolicy } from "./dispatch.server";
+import { readPolicy, dispatchCandidates, revalidateDispatch } from "./dispatch.server";
 import { loadCandidateTargets } from "./shadow.server";
 import { selectDispatchTargets } from "./dispatch-policy";
 import { sha256, type Db } from "../runtime/common.server";
@@ -26,11 +26,18 @@ export async function recordCutover(db: Db, task: string, decision: string | nul
   ]);
   if (!decision || writes.some(x => x.error)) throw new FabricBlocked("CUTOVER_EVIDENCE_UNAVAILABLE", 503);
 }
-export async function guardEstablishedPath(db: Db, scope: DispatchScope) {
+export async function guardEstablishedPath(db: Db, scope: DispatchScope, proof?: { modelId: string; providerId: string; version: { id: string; model_identifier: string | null } | null; required: string[]; tokens: number; env: Record<string, string | undefined>; fallbacks: number; tools: boolean }) {
   const policy = await readPolicy(db, scope);
-  // The legacy provider loop cannot enforce target-specific residency/privacy constraints.
-  // No implicit cloud escape for ANY policy-bound request, not just LOCAL_ONLY.
-  if (policy) throw new FabricBlocked(policy.mode === "LOCAL_ONLY" ? "LOCAL_ONLY_CUTOVER_REQUIRED" : "POLICY_BOUND_CUTOVER_REQUIRED");
+  if (!policy) return;
+  if (policy.mode === "LOCAL_ONLY") throw new FabricBlocked("LOCAL_ONLY_CUTOVER_REQUIRED");
+  // Legacy retries/fallbacks must not escape the approved target set. Tools/unknown versions
+  // cannot establish the Build 03 text-only contract. No inference is sent by this check.
+  if (!proof?.version || proof.fallbacks || proof.tools) throw new FabricBlocked("POLICY_BOUND_CUTOVER_REQUIRED");
+  const eligible = await dispatchCandidates(db, policy, proof.required, proof.tokens, proof.env);
+  const managed = eligible.find(t => t.kind === "MANAGED" && t.modelId === proof.modelId);
+  if (!managed) throw new FabricBlocked("V2_POLICY_TARGET_UNAVAILABLE");
+  const verified = await revalidateDispatch(db, { scope, policy, targets: [managed], required: proof.required, tokens: proof.tokens, version: proof.version }, managed.id, proof.env);
+  if (verified.model.provider_id !== proof.providerId) throw new FabricBlocked("V2_POLICY_PROVIDER_MISMATCH");
 }
 export async function observeCutover(db: Db, scope: DispatchScope, required: string[], tokens: number) {
   const policy = await readPolicy(db, scope);
