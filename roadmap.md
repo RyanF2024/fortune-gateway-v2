@@ -50,7 +50,8 @@
 - [x] Build 04 owner implementation acceptance (2026-10-27): Ryan Fortune signed off with the report's testing gaps accepted, not passed; proceeding to Build 05 is authorized
 - [ ] Build 04 supervised isolated live canary and matching baseline (owner authorized 2026-10-27): BLOCKED — signed-in preflight found no agent/version, policy or FULL ACCEPT permit; managed health/availability unknown; safety settings off. Normal governance and approved ready target required; no inference sent
 - [ ] Build 04 production acceptance: HOLD — real approved-target canary and broader live regressions/concurrency evidence remain outstanding; implementation sign-off does not enable production (see docs/build04-report.md)
-- [ ] Build 05: required repository/security audit and foundation design
-- [ ] Build 05: governed context contracts, source permissions, deterministic assembly/budgets/integrity and canonical evidence; production integration disabled
-- [ ] Build 05: minimal Fabric inspection, adversarial tests, regression checks and complete A–J report; stop before Build 06
+- [x] Build 05: repository/security audit and foundation boundary documented in docs/build05-preflight.md
+- [x] Build 05 foundation: typed governed context, ACL/scopes, deterministic assembly/redaction/budgets/integrity, metadata-only records and retention; no production integration
+- [x] Build 05 inspection/testing/report: Context tab signed-in include/block/revoke read-back, 130 automated tests pass, clean harness build, complete A–J report in docs/build05-report.md; Build 06 not started
+- [ ] Build 05 full acceptance: HOLD — owner review, live runtime/governance regressions, real multi-tenant/race tests and timed retention verification outstanding; live V3 prerequisite approval/readiness absent
 - [ ] Builds 6-9 of the V3 blueprint (not started)

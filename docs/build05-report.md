@@ -27,7 +27,7 @@ Date: 2026-10-27. Recommendation: **HOLD for full acceptance/production integrat
 - UI revoked test source and read back; forged nonmember ACL denied. Policy update returned no error but affected no authorized row; fresh read confirmed immutable name unchanged. Fake foreign tenant scope returns zero; not a complete two-tenant security test.
 - Created only explicitly labelled synthetic inspection target metadata, never provider-tested; disabled it afterward. Both sanitised sources revoked; fixture policies and two assembly metadata records remain as evidence. No inference API called, no test API key created and no billable execution.
 - Inspected desktop screenshots and phone form at 390×844; no horizontal page overflow. Existing app navigation remains scrollable.
-- Latest observed harness build OK at 2026-10-27 08:25:21 UTC before final documentation; no manual build/typecheck. No runtime error log entries found.
+- Latest observed harness build OK at 2026-10-27 08:26:41 UTC; no manual build/typecheck. Context tests re-run after final changes: 31 pass. No runtime error log entries found.
 
 ## Complete acceptance checklist
 
