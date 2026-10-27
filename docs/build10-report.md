@@ -29,7 +29,7 @@ Lifecycle: canonical `ai_tasks` / `ai_executions` / `outcome_evaluations` read a
   - Undeclared row fields, `javascript:` links and oversized specs are rejected.
   - Nothing is evaluated as code.
 - **C1–C5 PASS**
-- **C6 PARTIAL**
+- **C6 PASS (display)** — run reports carry generation time, 15-minute expiry and per-dependency fingerprints (run, attempts, outcomes, ASSURE, ACCEPT); a live recheck every minute and on focus shows an out-of-date banner naming what changed. Unreadable evidence is never shown as current. Freshness never authorises actions; governed actions re-check server-side.
   - Unavailable results are handled.
   - Revocation and staleness are not modelled.
 - **C7 PASS**
