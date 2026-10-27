@@ -30,6 +30,8 @@ export async function guardEstablishedPath(db: Db, scope: DispatchScope, proof?:
   const policy = await readPolicy(db, scope);
   if (!policy) return;
   if (policy.mode === "LOCAL_ONLY") throw new FabricBlocked("LOCAL_ONLY_CUTOVER_REQUIRED");
+  // Legacy provider calls cannot enforce the new per-attempt exposure/data contract.
+  if (policy.hybrid_safety) throw new FabricBlocked("POLICY_BOUND_CUTOVER_REQUIRED");
   // Legacy retries/fallbacks must not escape the approved target set. Tools/unknown versions
   // cannot establish the Build 03 text-only contract. No inference is sent by this check.
   if (!proof?.version || proof.fallbacks || proof.tools) throw new FabricBlocked("POLICY_BOUND_CUTOVER_REQUIRED");
