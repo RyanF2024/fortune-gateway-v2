@@ -1,0 +1,2 @@
+DROP TRIGGER replay_claims_audit ON public.replay_send_claims;
+CREATE TRIGGER replay_claims_audit AFTER INSERT OR UPDATE ON public.replay_send_claims FOR EACH ROW EXECUTE FUNCTION public.audit_row('replay_send_claim');

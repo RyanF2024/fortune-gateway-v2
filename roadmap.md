@@ -100,3 +100,4 @@
 - [x] Model/Target evaluation grid on /app/models (recorded executions only; managed-target cost shown unknown, never zero)
 - [x] C6 spec lifecycle: expiry + dependency fingerprints + out-of-date banner on run reports (other experience views recompute on load)
 - [x] F7 accessibility: matrix\/metric cells announce row+column+status; automated pass done (manual NVDA\/VoiceOver session still recommended)
+- [x] Build 11 slice: ELI-derived candidates, exact-version replay with reservation/single-send, replay outcomes, advisory recommendation (target replay & fulfilment evaluator BLOCKED)
