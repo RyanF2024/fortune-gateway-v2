@@ -17,3 +17,4 @@
 - Fabric cutover is additive, disabled by default, ADMIN-controlled, and reserves worst-case exposure under a database row lock before every attempt.
 - Build 03 safety gates remain independent; policy-bound workloads need independently verified managed-target proof before V2 can run, with no implicit fallback escape.
 - Database evidence gates expansion and automatic pauses; browser state and AI output never authorise traffic.
+- Context Fabric is an isolated metadata-only assembly service with no inference-runtime integration, because inspection must not alter production prompts or grant execution authority.

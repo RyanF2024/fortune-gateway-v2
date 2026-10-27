@@ -2706,6 +2706,279 @@ export type Database = {
           },
         ]
       }
+      context_assemblies: {
+        Row: {
+          actor_id: string
+          agent_id: string | null
+          application_id: string
+          created_at: string
+          duration_ms: number
+          evidence: Json
+          id: string
+          implementation_version: string
+          integrity_digest: string | null
+          organization_id: string
+          policy_id: string
+          policy_version: number
+          status: string
+          target_id: string
+          task_id: string | null
+        }
+        Insert: {
+          actor_id: string
+          agent_id?: string | null
+          application_id: string
+          created_at?: string
+          duration_ms: number
+          evidence: Json
+          id?: string
+          implementation_version: string
+          integrity_digest?: string | null
+          organization_id: string
+          policy_id: string
+          policy_version: number
+          status: string
+          target_id: string
+          task_id?: string | null
+        }
+        Update: {
+          actor_id?: string
+          agent_id?: string | null
+          application_id?: string
+          created_at?: string
+          duration_ms?: number
+          evidence?: Json
+          id?: string
+          implementation_version?: string
+          integrity_digest?: string | null
+          organization_id?: string
+          policy_id?: string
+          policy_version?: number
+          status?: string
+          target_id?: string
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "context_assemblies_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_assemblies_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_assemblies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_assemblies_policy_id_fkey"
+            columns: ["policy_id"]
+            isOneToOne: false
+            referencedRelation: "context_policies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_assemblies_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "execution_targets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_assemblies_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      context_policies: {
+        Row: {
+          agent_id: string | null
+          allow_partial: boolean
+          allowed_source_ids: string[]
+          application_id: string
+          created_at: string
+          created_by: string
+          id: string
+          local_only: boolean
+          max_bytes: number
+          name: string
+          organization_id: string
+          output_tokens: number
+          overflow: string
+          privacy_classes: string[]
+          redact_email: boolean
+          required_source_ids: string[]
+          reserved_tokens: number
+          residency_region: string
+          token_budget: number
+          trust_levels: string[]
+          version: number
+        }
+        Insert: {
+          agent_id?: string | null
+          allow_partial?: boolean
+          allowed_source_ids: string[]
+          application_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          local_only?: boolean
+          max_bytes: number
+          name: string
+          organization_id: string
+          output_tokens: number
+          overflow: string
+          privacy_classes: string[]
+          redact_email?: boolean
+          required_source_ids?: string[]
+          reserved_tokens: number
+          residency_region: string
+          token_budget: number
+          trust_levels: string[]
+          version?: number
+        }
+        Update: {
+          agent_id?: string | null
+          allow_partial?: boolean
+          allowed_source_ids?: string[]
+          application_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          local_only?: boolean
+          max_bytes?: number
+          name?: string
+          organization_id?: string
+          output_tokens?: number
+          overflow?: string
+          privacy_classes?: string[]
+          redact_email?: boolean
+          required_source_ids?: string[]
+          reserved_tokens?: number
+          residency_region?: string
+          token_budget?: number
+          trust_levels?: string[]
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "context_policies_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_policies_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_policies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      context_sources: {
+        Row: {
+          agent_id: string | null
+          allowed_user_ids: string[]
+          application_id: string | null
+          category: string
+          content_digest: string
+          content_version: number
+          created_at: string
+          expires_at: string
+          id: string
+          local_only: boolean
+          name: string
+          organization_id: string
+          owner_id: string
+          privacy_class: string
+          residency_region: string
+          revoked_at: string | null
+          trust_level: string
+        }
+        Insert: {
+          agent_id?: string | null
+          allowed_user_ids: string[]
+          application_id?: string | null
+          category?: string
+          content_digest: string
+          content_version?: number
+          created_at?: string
+          expires_at: string
+          id?: string
+          local_only?: boolean
+          name: string
+          organization_id: string
+          owner_id: string
+          privacy_class: string
+          residency_region: string
+          revoked_at?: string | null
+          trust_level: string
+        }
+        Update: {
+          agent_id?: string | null
+          allowed_user_ids?: string[]
+          application_id?: string | null
+          category?: string
+          content_digest?: string
+          content_version?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          local_only?: boolean
+          name?: string
+          organization_id?: string
+          owner_id?: string
+          privacy_class?: string
+          residency_region?: string
+          revoked_at?: string | null
+          trust_level?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "context_sources_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_sources_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "context_sources_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cron_tokens: {
         Row: {
           created_at: string
@@ -5557,6 +5830,7 @@ export type Database = {
           reset_at: string
         }[]
       }
+      context_purge_expired_metadata: { Args: never; Returns: undefined }
       create_agent_version: {
         Args: {
           _activate: boolean

@@ -61,3 +61,7 @@
 - Fabric cutover reuses the runtime seam and canonical task/routing snapshots; row-locked per-attempt worst-case reservations are never refunded, so concurrent dispatch cannot understate exposure.
 - Cutover is member-read and ADMIN-mutated; database-computed evidence gates expansion and pauses, with pure test mirrors, because browser state must never grant traffic.
 - Policy-bound requests outside cutover require an independently eligible managed target and existing approval/permit checks; tools, legacy fallback chains and missing proofs fail closed because the legacy loop cannot prove those constraints.
+- Context contracts and deterministic assembly live in `lib/context`; authenticated inspection uses RLS-resolved sources and transient explicit text, because raw context must never enter metadata storage or normal logs.
+- Context source ACLs are explicit tenant-member lists administered by ADMIN; scope/digest/expiry are checked anew, because membership or a source ID alone must not grant source access.
+- Context policies are immutable creator-private records and assembly metadata is actor-private; task-linked lifecycle events carry only aggregate metadata, because source references must not leak through general execution traces.
+- Context has no production generation/stream adapter seam and always reports supplied=false; readiness/delivery integration requires a separate approved change, because assembly is not execution evidence.

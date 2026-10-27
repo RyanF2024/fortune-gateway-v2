@@ -1,0 +1,4 @@
+DO $$ DECLARE definition text; BEGIN SELECT pg_get_functiondef('public.context_scope_guard()'::regprocedure) INTO definition; definition:=replace(definition, 'status=''ACTIVE''', 'status=''active'''); definition:=replace(definition,'IF NEW.expires_at<=now() OR NEW.expires_at>now()+interval ''30 days'' THEN','IF (TG_OP=''INSERT'' OR NEW.expires_at IS DISTINCT FROM OLD.expires_at) AND (NEW.expires_at<=now() OR NEW.expires_at>now()+interval ''30 days'') THEN'); EXECUTE definition; END $$;
+CREATE OR REPLACE FUNCTION public.context_source_expiry_guard() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN RETURN NEW; END $$;
+DROP POLICY context_sources_read ON public.context_sources;
+CREATE POLICY context_sources_read ON public.context_sources FOR SELECT TO authenticated USING(public.is_org_member(organization_id) AND auth.uid()=ANY(allowed_user_ids));
