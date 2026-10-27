@@ -32,7 +32,13 @@ export function recommendReplay(input: { experimentStatus: string; sourceTaskIds
   const complete = input.experimentStatus === "COMPLETED" && paired;
   if (!complete) limitations.push("The replay has not finished with every input run on both sides.");
 
-  const outcome = (run: ReplayRun | null, key: string) => input.outcomes.find((o) => o.replay_run_id === run?.id && o.definition_key === key);
+  const outcome = (run: ReplayRun | null, key: string): ReplayOutcome | undefined => {
+    const rows = input.outcomes.filter((o) => o.replay_run_id === run?.id && o.definition_key === key);
+    const done = rows.find((o) => o.status === "COMPLETED");
+    // A send with no usable answer cannot have fulfilled the task; it needs no human review.
+    if (!done && key === "fulfilment" && outcome(run, "technical")?.conclusion === "FAIL") return { replay_run_id: run!.id, definition_key: key, status: "COMPLETED", conclusion: "FAIL" };
+    return done ?? rows[0];
+  };
   const rate = (runs: (ReplayRun | null)[], key: string) => {
     const os = runs.map((r) => outcome(r, key));
     if (!runs.length || os.some((o) => !o || o.status !== "COMPLETED")) return null;
