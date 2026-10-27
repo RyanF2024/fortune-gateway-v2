@@ -5,17 +5,25 @@ import { Search, FilePlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Panel, StatusCapsule } from "./primitives";
-import { analyseEli, recordEliCandidate } from "@/lib/eli/eli.functions";
+import { analyseEli, recordEliCandidate, feedEliRecommendation } from "@/lib/eli/eli.functions";
 import { fmtUsd } from "@/lib/runtime-queries";
+import { EliCriteria } from "./EliCriteria";
 
 export function EliPanel({ orgId, role }: { orgId: string; role: string | null }) {
   const [requested, setRequested] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const analyse = useServerFn(analyseEli), record = useServerFn(recordEliCandidate);
+  const analyse = useServerFn(analyseEli), record = useServerFn(recordEliCandidate), feed = useServerFn(feedEliRecommendation);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["eli", orgId], enabled: requested, retry: false, queryFn: () => analyse({ data: { org: orgId } }) });
   const d = q.data;
   const canCreate = ["DEVELOPER", "ADMIN", "ORG_OWNER", "PLATFORM_OWNER"].includes(role ?? "");
+  const canAdmin = ["ADMIN", "ORG_OWNER", "PLATFORM_OWNER"].includes(role ?? "");
+  const feedRecommendation = async (key: string) => {
+    setBusy(key);
+    try { const result = await feed({ data: { org: orgId, key } }); toast.success(result.created ? "Recommendation added to Improve" : "Recommendation already in Improve"); await qc.invalidateQueries({ queryKey: ["eli", orgId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Recommendation could not be recorded"); }
+    finally { setBusy(null); }
+  };
   const save = async (key: string) => {
     setBusy(key);
     try { const result = await record({ data: { org: orgId, key } }); toast.success(result.created ? "Advisory candidate recorded" : "Candidate already recorded"); await qc.invalidateQueries({ queryKey: ["eli", orgId] }); }
@@ -33,6 +41,15 @@ export function EliPanel({ orgId, role }: { orgId: string; role: string | null }
         {[ ["30-day population", `${d.taskCount} runs`], ["attempts / evaluations", `${d.attemptCount} / ${d.evaluationCount}`], ["net realised savings", "Unknown"], ["incremental overhead", "Unmeasured"] ].map(([label, value]) => <div key={label}><dt className="mono-label">{label}</dt><dd className="mt-1 font-mono text-sm">{value}</dd></div>)}
       </dl>
       {d.truncated ? <p className="mt-4 text-sm text-blocked">Evidence exceeds the analysis limits. Candidate recording is blocked.</p> : null}
+      <EliCriteria orgId={orgId} agents={d.agents} criteria={d.criteria} canAdmin={canAdmin} onSaved={() => { void q.refetch(); }} />
+      <h3 className="mono-label mt-6">Outcome-constrained recommendations</h3>
+      {!d.recommendations.length ? <p className="mt-2 text-sm text-muted-foreground">No recommendations available; saved outcome criteria and recorded agent-version runs are required.</p> : <ul className="mt-2 divide-y divide-border">{d.recommendations.map(r => <li key={r.key} className="space-y-2 py-4">
+        <div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-medium">{r.title}</h4><StatusCapsule tone="attention">{r.type.replaceAll("_", " ")} · proposed</StatusCapsule></div>
+        <p className="text-xs text-muted-foreground">Criteria v{r.criteriaVersion} · {r.criteria.objective} · baseline {r.baselineState.toLowerCase()} · {r.taskIds.length} runs</p>
+        <p className="text-xs text-muted-foreground">{r.estimatedSaving === null ? "Savings unmeasured" : `Configured-rate gross saving estimate: ${fmtUsd(r.estimatedSaving)}`} · net savings unknown</p>
+        <ul className="list-inside list-disc text-xs text-muted-foreground">{r.blockers.map(b => <li key={b}>{b}</li>)}</ul>
+        {canCreate ? <Button size="sm" variant="outline" disabled={busy !== null || d.truncated} onClick={() => void feedRecommendation(r.key)}><FilePlus />Add to Improve</Button> : null}
+      </li>)}</ul>}
       <h3 className="mono-label mt-6">repeated recorded inputs</h3>
       {!d.opportunities.length ? <p className="mt-2 text-sm text-muted-foreground">No exact repeats found in this bounded population.</p> : <ul className="mt-2 divide-y divide-border">{d.opportunities.map(o => <li key={o.key} className="space-y-3 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><h4 className="text-sm font-medium">{o.taskIds.length} runs · identical recorded inputs</h4><StatusCapsule tone="attention">insufficient evidence</StatusCapsule></div>
