@@ -15,6 +15,7 @@ import { changeDispatchAdmin, getDispatchAdmin } from "@/lib/fabric/admin.functi
 import { CutoverTab } from "@/components/gateway/CutoverTab";
 import { ContextTab } from "@/components/gateway/ContextTab";
 import { Button } from "@/components/ui/button";
+import { RuleChangePreview } from "@/components/gateway/RuleChangePreview";
 
 const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies", "dispatch", "cutover", "context"] as const;
 type Tab = (typeof TABS)[number];
@@ -300,8 +301,7 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
     ["approved machine addresses", d.controls.origins.length > 0, `${d.controls.origins.length} origin${d.controls.origins.length === 1 ? "" : "s"}`],
     ["go-live list", checkApp ? scopeCheck.data?.controls.scoped ?? null : null, !checkApp ? "Choose an application" : scopeCheck.isError ? "Scope check unavailable" : !scopeCheck.data ? "Checking selected scope…" : "EXECUTION_FABRIC_ALLOWLIST · selected application + agent"],
   ] : [];
-  const saveRule = async (e: FormEvent) => {
-    e.preventDefault();
+  const saveRule = async () => {
     const policy = {
       id: rule.id || crypto.randomUUID(), organization_id: orgId,
       application_id: rule.scope === "org" ? null : rule.app || null, agent_id: rule.scope === "agent" ? rule.agent || null : null,
@@ -358,9 +358,9 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
           p.agent_id ? `agent ${d.agents.find((a: any) => a.id === p.agent_id)?.name ?? ""}` : p.application_id ? `app ${d.apps.find((a: any) => a.id === p.application_id)?.name ?? ""}` : "whole organisation",
           p.mode.replace(/_/g, " ").toLowerCase(), p.version, p.hybrid_safety ? `${p.hybrid_safety.data_target_ids?.length ?? 0} destinations · 1 attempt · no fallback` : "BLOCKED · safety contract missing", p.max_task_cost_usd == null ? "missing" : `$${p.max_task_cost_usd}`,
           <StatusCapsule key="s" tone={!p.active ? "blocked" : p.hybrid_safety ? "attention" : "blocked"}>{!p.active ? "off" : p.hybrid_safety ? "conditional" : "blocked"}</StatusCapsule>,
-          <span key="x" className="flex gap-2"><Button variant="ghost" onClick={() => setRule({ id: p.id, version: p.version, scope: p.agent_id ? "agent" : p.application_id ? "app" : "org", app: p.application_id ?? "", agent: p.agent_id ?? "", mode: p.mode, targetIds: p.allowed_target_ids, dataIds: p.hybrid_safety?.data_target_ids ?? [], explicit: p.explicit_target_id ?? "", external: p.hybrid_safety?.allow_external_transfer ?? false, deadline: p.hybrid_safety?.deadline_ms ?? 90000, maxOut: p.max_output_tokens, maxCost: p.max_task_cost_usd == null ? "" : String(p.max_task_cost_usd), privacy: p.constraints.privacyClass, region: p.constraints.residencyRegion, active: p.active })}>Edit</Button>{p.active && <Button variant="ghost" onClick={() => act({ action: "disable_rule", id: p.id })}>Switch off</Button>}</span>,
+          <span key="x" className="flex gap-2"><Button variant="ghost" onClick={() => setRule({ id: p.id, version: p.version, scope: p.agent_id ? "agent" : p.application_id ? "app" : "org", app: p.application_id ?? "", agent: p.agent_id ?? "", mode: p.mode, targetIds: p.allowed_target_ids, dataIds: p.hybrid_safety?.data_target_ids ?? [], explicit: p.explicit_target_id ?? "", external: p.hybrid_safety?.allow_external_transfer ?? false, deadline: p.hybrid_safety?.deadline_ms ?? 90000, maxOut: p.max_output_tokens, maxCost: p.max_task_cost_usd == null ? "" : String(p.max_task_cost_usd), privacy: p.constraints.privacyClass, region: p.constraints.residencyRegion, active: p.active })}>Edit</Button>{p.active && <RuleChangePreview orgId={orgId!} kind="execution_policy" ruleId={p.id} label="Switch off" className={btnGhost} onConfirm={() => { void act({ action: "disable_rule", id: p.id }); }} />}</span>,
         ])} /> : <p className="p-4 text-sm text-muted-foreground">No rules yet. Without a rule, requests run on the normal route and nothing is dispatched.</p>}
-        <form onSubmit={saveRule} className="space-y-2 border-t border-border p-4">
+        <form onSubmit={(e: FormEvent) => e.preventDefault()} className="space-y-2 border-t border-border p-4">
           <div className="mono-label">{rule.id ? `edit rule · version ${rule.version}` : "new rule"}</div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <select className={inputCls} aria-label="Scope" value={rule.scope} onChange={(e) => setRule({ ...rule, scope: e.target.value })}>
@@ -383,7 +383,7 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
             ))}
           </div>
           <fieldset className="space-y-2 border-t border-border pt-3"><legend className="mono-label">supplied-message destination authority</legend><div className="flex flex-wrap gap-3">{targets.filter(t => rule.targetIds.includes(t.id)).map(t => <label key={t.id} className="flex items-center gap-1 text-xs"><input type="checkbox" aria-label={`Allow messages to ${t.name}`} checked={rule.dataIds.includes(t.id)} onChange={e => setRule({ ...rule, dataIds: e.target.checked ? [...rule.dataIds, t.id] : rule.dataIds.filter(id => id !== t.id) })} />{t.name}</label>)}</div><label className="flex items-center gap-1 text-xs"><input type="checkbox" disabled={rule.mode === "LOCAL_ONLY"} aria-label="Allow external message transfer" checked={rule.external} onChange={e => setRule({ ...rule, external: e.target.checked })} />Permit supplied messages to selected managed destinations</label><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.active} onChange={e => setRule({ ...rule, active: e.target.checked })} />Rule active</label></fieldset>
-          <div className="flex gap-2"><Button className={btnPrimary} disabled={!rule.targetIds.length || !rule.dataIds.length || rule.maxCost === ""}>Save rule</Button>{rule.id && <Button type="button" variant="ghost" onClick={() => setRule(blank)}>Cancel edit</Button>}</div>
+          <div className="flex gap-2"><RuleChangePreview orgId={orgId!} kind="execution_policy" ruleId={rule.id || null} label="Save rule" className={btnPrimary} disabled={!rule.targetIds.length || !rule.dataIds.length || rule.maxCost === ""} onConfirm={saveRule} />{rule.id && <Button type="button" variant="ghost" onClick={() => setRule(blank)}>Cancel edit</Button>}</div>
         </form>
       </Panel>
       <Panel title="Machine approvals" bodyClassName="p-0 sm:p-0">

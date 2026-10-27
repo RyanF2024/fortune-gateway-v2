@@ -10,6 +10,7 @@ import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentOrg, inputCls, btnGhost, btnPrimary } from "@/lib/registry";
 import { atLeast } from "@/lib/org-queries";
+import { RuleChangePreview } from "@/components/gateway/RuleChangePreview";
 import { runAssurance, reviewAssurance } from "@/lib/assure.functions";
 import type { AssureCheck, AuthorityDiff } from "@/lib/assure/checks";
 import { RunTestsButton, RunsPanel, SuitesPanel, useAssureTests } from "@/components/gateway/AssureTests";
@@ -215,7 +216,7 @@ function PoliciesPanel({ d, admin, orgId }: { d: any; admin: boolean; orgId: str
             p.name, p.category.toLowerCase(), `${RULES[p.rule_type]?.label ?? p.rule_type}${Object.keys(p.params ?? {}).length ? `: ${Object.values(p.params).flat().join(", ")}` : ""}`,
             p.mode.toLowerCase(), `v${p.version}`,
             <StatusCapsule tone={p.status === "ACTIVE" ? "verified" : "attention"}>{p.status.toLowerCase()}</StatusCapsule>,
-            admin && p.status === "ACTIVE" ? <button className={btnGhost} onClick={() => retire(p.id)}>Retire</button> : "",
+            admin && p.status === "ACTIVE" ? <RuleChangePreview orgId={orgId} kind="assure_policy" ruleId={p.id} label="Retire" className={btnGhost} onConfirm={() => retire(p.id)} /> : "",
           ])} />
       )}
       {admin && (
@@ -225,7 +226,7 @@ function PoliciesPanel({ d, admin, orgId }: { d: any; admin: boolean; orgId: str
           <select className={inputCls} value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>{["BLOCK", "WARN", "OBSERVE"].map((c) => <option key={c}>{c}</option>)}</select>
           <select className={`${inputCls} md:col-span-2`} value={f.rule_type} onChange={(e) => setF({ ...f, rule_type: e.target.value })}>{Object.entries(RULES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
           {rule.param && <input className={`${inputCls} md:col-span-4`} placeholder={rule.param === "level" ? "low | medium | high | xhigh | max" : rule.label} value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} />}
-          <button className={`${btnPrimary} md:col-span-2`} disabled={!f.name.trim() || (!!rule.param && !f.value.trim())} onClick={add}>Add policy</button>
+          <RuleChangePreview orgId={orgId} kind="assure_policy" ruleId={null} label="Add policy" className={`${btnPrimary} md:col-span-2`} disabled={!f.name.trim() || (!!rule.param && !f.value.trim())} onConfirm={add} />
         </div>
       )}
     </Panel>
