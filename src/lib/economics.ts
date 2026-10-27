@@ -2,6 +2,7 @@
 // Economics measures and diagnoses — it never changes production execution.
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { selectInChunks } from "./chunked-in";
 import { outcomeEconomics, type TaskEvaluation } from "./outcome/economics";
 
 export type EcoTask = {
@@ -35,7 +36,7 @@ export function useEconomicsData(orgId: string, days: number) {
       ]);
       if (t.error) throw t.error;
       const ids = (t.data ?? []).map(x => x.id);
-      const evaluations = ids.length ? await supabase.from("outcome_evaluations").select("task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", orgId).in("task_id", ids).limit(10000) : { data: [], error: null };
+      const evaluations = await selectInChunks(ids, (c) => supabase.from("outcome_evaluations").select("task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", orgId).in("task_id", c).limit(10000));
       if (e.error || evaluations.error) throw new Error("Outcome cost evidence unavailable.");
       return {
         tasks: (t.data ?? []) as unknown as EcoTask[],

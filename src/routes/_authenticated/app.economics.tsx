@@ -66,7 +66,7 @@ function Economics() {
 
   return (
     <AppShell live title="Economics" subtitle="What AI cost, where the money went, why, what is wasted — and what could be saved.">
-      {!orgId ? <NoOrg loading={loading} /> : !calc ? <p className="text-sm text-muted-foreground">Loading economics…</p> : (
+      {!orgId ? <NoOrg loading={loading} /> : q.isError && !calc ? <p className="text-sm text-destructive">Economics could not load. <button className="underline" onClick={() => q.refetch()}>Try again</button></p> : !calc ? <p className="text-sm text-muted-foreground">Loading economics…</p> : (
         <>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-1">
