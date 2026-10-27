@@ -1,3 +1,4 @@
+import { selectInChunks } from "@/lib/chunked-in";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DataTable, Metric, Panel } from "@/components/gateway/primitives";
@@ -14,8 +15,8 @@ export function OutcomeEvidencePanel({ orgId, days, mode, className }: { orgId: 
       const t = await supabase.from("ai_tasks").select("id, cost_amount, fabric_policy_id, agent_id, agents(name)").eq("organization_id", orgId).gte("created_at", from).limit(2000);
       const ids = (t.data ?? []).map(t => t.id);
       const [e, attempts] = ids.length ? await Promise.all([
-        supabase.from("outcome_evaluations").select("task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", orgId).in("task_id", ids).limit(10000),
-        supabase.from("ai_executions").select("task_id, execution_target_id, dispatch_evidence").eq("organization_id", orgId).in("task_id", ids).limit(5000),
+        selectInChunks(ids, (c) => supabase.from("outcome_evaluations").select("task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", orgId).in("task_id", c).limit(10000)),
+        selectInChunks(ids, (c) => supabase.from("ai_executions").select("task_id, execution_target_id, dispatch_evidence").eq("organization_id", orgId).in("task_id", c).limit(5000)),
       ]) : [{ data: [], error: null }, { data: [], error: null }];
       if (t.error || e.error) throw new Error("Could not load outcome evidence.");
       if (attempts.error) throw new Error("Attempt cost evidence unavailable.");
