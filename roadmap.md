@@ -84,3 +84,6 @@
 - [x] Build 08 available verification/report: 169 tests pass, clean harness build, signed-in analysis of 4 real runs and private Context summaries, complete A–J report in docs/build08-report.md
 - [ ] Build 08 real candidate/audit creation and read-back: BLOCKED — no exact repeated agent-version workload and no agent versions; no fake task/evaluation/savings data seeded
 - [ ] Build 08 full outcome-preserving comparison/realised benefit acceptance: BLOCKED — explicit paired task criteria, independent quality/safety/reliability evidence and measured incremental overhead unavailable; no paid experiments or production optimisation authorised
+
+- [x] Build 10 Experience Fabric foundation (run evidence report; no actions/publication) — see docs/build10-report.md
+- [ ] Build 10 follow-ups: governed actions, charts, publication (need contracts)
