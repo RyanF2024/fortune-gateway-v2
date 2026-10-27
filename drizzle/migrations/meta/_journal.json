@@ -533,6 +533,13 @@
       "when": 1793094758329,
       "tag": "0075_fabric_hybrid_safety_exposure",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1793095225872,
+      "tag": "0076_fabric_single_attempt_claim",
+      "breakpoints": true
     }
   ]
 }
