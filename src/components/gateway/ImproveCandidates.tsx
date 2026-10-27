@@ -9,6 +9,8 @@ import { btnGhost, btnPrimary, inputCls } from "@/lib/registry";
 import { createCandidate, draftPromptWithAi, startExperiment } from "@/lib/improve.functions";
 import { templatesFor, type Check, type Proposal } from "@/lib/improve/screen";
 import type { Diagnosis, ImpModel, ImpVersion } from "@/lib/improve/diagnose";
+import { CandidateExperience } from "./CandidateExperience";
+import { Button } from "@/components/ui/button";
 
 const RANK: Record<string, number> = { VIEWER: 0, OPERATOR: 1, DEVELOPER: 2, ADMIN: 3, ORG_OWNER: 4, PLATFORM_OWNER: 5 };
 const tone = (s: string) => (s === "SCREEN_FAILED" ? "blocked" : s === "TESTED" || s === "SAVED_AS_VERSION" ? "verified" : "runtime") as any;
@@ -101,13 +103,14 @@ export function CandidatesPanel({ orgId, role, base, label, diagnoses, models }:
             const exps = list.data!.exps.filter((e: any) => e.candidate_id === c.id);
             return (
               <li key={c.id} className="py-3">
-                <button className="flex w-full flex-wrap items-center gap-2 text-left" onClick={() => setOpen(open === c.id ? null : c.id)}>
+                <Button variant="ghost" aria-expanded={open === c.id} aria-controls={`candidate-${c.id}`} className="flex h-auto w-full flex-wrap justify-start gap-2 whitespace-normal text-left" onClick={() => setOpen(open === c.id ? null : c.id)}>
                   <StatusCapsule tone={tone(c.status)}>{c.status.replace(/_/g, " ")}</StatusCapsule>
                   <span className="mono-label">{c.origin}{c.origin === "AI" ? " · proposed by AI" : ""} · {label(c.base_version_id)}</span>
                   <span className="text-sm">{c.title}</span>
-                </button>
+                </Button>
                 {open === c.id && (
-                  <div className="mt-2 space-y-2 pl-2">
+                  <div id={`candidate-${c.id}`} className="mt-2 min-w-0 space-y-2 pl-2">
+                    <CandidateExperience orgId={orgId} candidateId={c.id} />
                     {c.rationale && <p className="text-xs text-muted-foreground">{c.rationale}</p>}
                     <ul className="space-y-0.5">{((c.screening?.checks ?? []) as Check[]).map((k) => <li key={k.check} className="font-mono text-[11px]"><span className={k.pass ? "text-verified" : "text-blocked"}>{k.pass ? "✓" : "✗"}</span> {k.check} — <span className="text-muted-foreground">{k.detail}</span></li>)}</ul>
                     {exps.map((e: any) => <Link key={e.id} to="/app/improve/experiments/$id" params={{ id: e.id }} className="block font-mono text-[11px] text-runtime hover:underline">replay test {new Date(e.created_at).toLocaleString()} · {e.status} · {e.cursor}/{e.source_task_ids.length} runs · ${Number(e.spent_usd).toFixed(4)}</Link>)}
