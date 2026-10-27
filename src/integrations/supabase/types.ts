@@ -965,6 +965,7 @@ export type Database = {
           fabric_policy_id: string | null
           fabric_reservation_closed: boolean
           fabric_reserved_usd: number
+          fabric_rollout_snapshot: Json | null
           failed_at: string | null
           id: string
           idempotency_key: string | null
@@ -1000,6 +1001,7 @@ export type Database = {
           fabric_policy_id?: string | null
           fabric_reservation_closed?: boolean
           fabric_reserved_usd?: number
+          fabric_rollout_snapshot?: Json | null
           failed_at?: string | null
           id?: string
           idempotency_key?: string | null
@@ -1035,6 +1037,7 @@ export type Database = {
           fabric_policy_id?: string | null
           fabric_reservation_closed?: boolean
           fabric_reserved_usd?: number
+          fabric_rollout_snapshot?: Json | null
           failed_at?: string | null
           id?: string
           idempotency_key?: string | null
@@ -3276,6 +3279,7 @@ export type Database = {
           max_spend_usd: number
           min_samples: number
           name: string
+          observation_started_at: string | null
           organization_id: string
           requests_used: number
           spend_used_usd: number
@@ -3304,6 +3308,7 @@ export type Database = {
           max_spend_usd?: number
           min_samples?: number
           name?: string
+          observation_started_at?: string | null
           organization_id: string
           requests_used?: number
           spend_used_usd?: number
@@ -3332,6 +3337,7 @@ export type Database = {
           max_spend_usd?: number
           min_samples?: number
           name?: string
+          observation_started_at?: string | null
           organization_id?: string
           requests_used?: number
           spend_used_usd?: number
@@ -5592,6 +5598,35 @@ export type Database = {
       evaluate_budget_alerts: { Args: { _org: string }; Returns: undefined }
       evaluate_rollout: { Args: { _agent: string }; Returns: string }
       evaluate_runtime_alerts: { Args: { _org: string }; Returns: undefined }
+      fabric_cutover_breaches: {
+        Args: {
+          _m: Json
+          _r: Database["public"]["Tables"]["fabric_rollouts"]["Row"]
+        }
+        Returns: string[]
+      }
+      fabric_cutover_metrics: { Args: { _id: string }; Returns: Json }
+      fabric_cutover_reserve: {
+        Args: {
+          _estimate: number
+          _id: string
+          _target: string
+          _task: string
+          _version: number
+        }
+        Returns: boolean
+      }
+      fabric_cutover_transition: {
+        Args: {
+          _actor: string
+          _expected_version: number
+          _id: string
+          _reason: string
+          _to: string
+          _traffic?: number
+        }
+        Returns: number
+      }
       fabric_node_heartbeat:
         | {
             Args: { _hash: string; _node: string; _status: string }
@@ -5628,6 +5663,7 @@ export type Database = {
         Args: { _config: Json; _expected_version: number; _id: string }
         Returns: number
       }
+      fabric_rollout_evaluate: { Args: { _id: string }; Returns: Json }
       fabric_rollout_settle: {
         Args: { _cost: number; _id: string }
         Returns: undefined
