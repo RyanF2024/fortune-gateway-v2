@@ -470,6 +470,13 @@
       "when": 1793089109035,
       "tag": "0066_context_metadata_access_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1793089356570,
+      "tag": "0067_context_scope_and_expiry_corrections",
+      "breakpoints": true
     }
   ]
 }

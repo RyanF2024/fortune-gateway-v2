@@ -7,12 +7,13 @@ export async function digest(s: string): Promise<string> {
 }
 const secretPattern = /(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-[A-Za-z0-9_-]{12,}|sb_secret_[A-Za-z0-9_-]+|fn_node_[A-Za-z0-9]+)|\bBearer\s+[A-Za-z0-9._-]{8,}|\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|(?:api[_ -]?key|password|secret|access[_ -]?token)\s*[:=]\s*\S+)/i;
 export const containsRecognizableSecret = (text: string) => secretPattern.test(text);
-const canonical = (p: AssemblyInput["policy"], target: AssemblyInput["target"], budget: ContextBudget, segments: ContextSegment[]) => JSON.stringify({
-  implementation: IMPLEMENTATION, policy: { id: p.id, version: p.version, org: p.organization_id, app: p.application_id, agent: p.agent_id },
-  target: target.id, budget, segments,
+const canonical = (input: AssemblyInput, budget: ContextBudget, segments: ContextSegment[]) => JSON.stringify({
+  implementation: IMPLEMENTATION, policy: input.policy,
+  target: input.target.id, budget, segments,
+  sources: segments.map(segment => { const s = input.sources.find(s => s.id === segment.source_id); return s ? { id: s.id, version: s.content_version, digest: s.content_digest, privacy: s.privacy_class, trust: s.trust_level, region: s.residency_region, local_only: s.local_only, expires: s.expires_at } : null; }),
 });
 export async function verifyIntegrity(input: AssemblyInput, result: ContextResult): Promise<boolean> {
-  return result.integrity !== null && result.integrity === await digest(canonical(input.policy, input.target, result.budget, result.segments));
+  return result.integrity !== null && result.integrity === await digest(canonical(input, result.budget, result.segments));
 }
 
 /** No I/O, retrieval, routing, tools, inference or authority changes. Payload is transient untrusted data. */
@@ -81,7 +82,7 @@ export async function assembleContext(input: AssemblyInput): Promise<ContextResu
   if (bytes(JSON.stringify(segments)) > Math.min(p.max_bytes, usable)) reasons.push("FINAL_BUDGET_EXCEEDED");
   if (reasons.length) segments.splice(0);
   budget.estimated_tokens = segments.length ? bytes(JSON.stringify(segments)) : 0;
-  const result: ContextResult = { id: crypto.randomUUID(), status: reasons.length ? "FAILED" : partial ? "PARTIAL" : "ASSEMBLED", evidence_state: reasons.length ? "BLOCKED" : "CONDITIONAL", policy_version: p.version, implementation_version: IMPLEMENTATION, decisions, reasons: [...new Set(reasons)], segments, integrity: reasons.length ? null : await digest(canonical(p, target, budget, segments)), integrity_verified: false, budget, supplied: false, execution_id: null, reconstruction: "UNAVAILABLE_RAW_CONTENT_NOT_RETAINED" };
+  const result: ContextResult = { id: crypto.randomUUID(), status: reasons.length ? "FAILED" : partial ? "PARTIAL" : "ASSEMBLED", evidence_state: reasons.length ? "BLOCKED" : "CONDITIONAL", policy_version: p.version, implementation_version: IMPLEMENTATION, decisions, reasons: [...new Set(reasons)], segments, integrity: reasons.length ? null : await digest(canonical(input, budget, segments)), integrity_verified: false, budget, supplied: false, execution_id: null, reconstruction: "UNAVAILABLE_RAW_CONTENT_NOT_RETAINED" };
   result.integrity_verified = await verifyIntegrity(input, result);
   return result;
 }
