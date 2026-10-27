@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { AppShell } from "@/components/gateway/AppShell";
+import { ModelEvaluationPanel } from "@/components/gateway/ModelEvaluationPanel";
 import { NoOrg, OrgPicker, ReadOnlyNote } from "@/components/gateway/OrgPicker";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { supabase } from "@/integrations/supabase/client";
@@ -159,6 +160,7 @@ function ModelsPage() {
               </form>
             )}
           </Panel>
+          <div className="lg:col-span-2"><ModelEvaluationPanel orgId={orgId} models={models.data ?? []} /></div>
         </div>
       )}
     </AppShell>
