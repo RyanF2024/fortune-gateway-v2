@@ -36,6 +36,7 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
+- [ ] Build 09: inspect actual Builds 01–08, canonical runtime/recovery/security evidence; document minimum governed hybrid contracts and stop at critical prerequisite gaps before code or migrations
 - [x] ELI follow-up: explicit append-only per-agent outcome criteria; advisory token/model/agent-version recommendations feed existing IMPROVE candidates; 180 tests pass, production paths remain disabled (docs/eli-outcome-criteria.md)
 - [ ] ELI criteria save/recommendation feed operational verification: BLOCKED — no agents or real agent-version workloads available; no fabricated evaluations or billable inference authorised
 - [x] Playbook suggestions + version trials wired in; phone-safe tabs
