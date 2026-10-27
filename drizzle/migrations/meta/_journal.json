@@ -505,6 +505,20 @@
       "when": 1793092120880,
       "tag": "0071_outcome_evaluations",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1793093739430,
+      "tag": "0072_eli_advisory_candidate_contract",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1793093848446,
+      "tag": "0073_eli_candidate_audit",
+      "breakpoints": true
     }
   ]
 }

@@ -3757,6 +3757,7 @@ export type Database = {
           created_at: string
           created_by: string
           diagnosis_rule: string | null
+          eli_metadata: Json | null
           id: string
           organization_id: string
           origin: string
@@ -3774,6 +3775,7 @@ export type Database = {
           created_at?: string
           created_by: string
           diagnosis_rule?: string | null
+          eli_metadata?: Json | null
           id?: string
           organization_id: string
           origin: string
@@ -3791,6 +3793,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           diagnosis_rule?: string | null
+          eli_metadata?: Json | null
           id?: string
           organization_id?: string
           origin?: string
