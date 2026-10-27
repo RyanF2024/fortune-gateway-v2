@@ -33,3 +33,54 @@ export const getDecisionEvidence = createServerFn({ method: "GET" }).middleware(
     return reconstructDecision({ task: task as any, decisions: (dec.data ?? []) as any, attempts: (att.data ?? []) as any, version: version.data as any, activeVersionId: (agent.data as any)?.active_version_id ?? null,
       permits: (permits.data ?? []) as any, policies: (policies.data ?? []) as any, assure: (assure.data ?? []) as any, evals: (evals.data ?? []) as any, eventCount: events.count ?? 0, now: new Date().toISOString() });
   });
+
+const orgInput = (i: unknown) => z.object({ orgId: z.string().uuid() }).strict().parse(i);
+async function member(db: any, orgId: string) {
+  const { data } = await db.rpc("is_org_member", { _org: orgId });
+  if (!data) throw new Error("You're not a member of this organisation");
+}
+
+/** Governance overview: counts and lists derived only from canonical records readable by the caller. */
+export const getGovernanceOverview = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator(orgInput)
+  .handler(async ({ data, context }) => {
+    const db = context.supabase; await member(db, data.orgId);
+    const { PENDING_ACCEPT, RULE_ENTITIES, ruleChanges } = await import("./overview");
+    const week = new Date(Date.now() - 7 * 864e5).toISOString(), month = new Date(Date.now() - 30 * 864e5).toISOString();
+    const [pending, failed, assure, audit, admin] = await Promise.all([
+      db.from("accept_requests").select("id, status, change_class, risk_class, requested_traffic_percent, created_at", { count: "exact" }).eq("organization_id", data.orgId).in("status", [...PENDING_ACCEPT]).order("created_at", { ascending: false }).limit(20),
+      db.from("ai_tasks").select("id, status, error_code, created_at", { count: "exact" }).eq("organization_id", data.orgId).in("status", ["FAILED", "TIMEOUT"]).gte("created_at", week).order("created_at", { ascending: false }).limit(20),
+      db.from("assure_decisions").select("id, verdict, agent_id, version_id, reason, created_at", { count: "exact" }).eq("organization_id", data.orgId).in("verdict", ["REJECT", "BLOCK"]).gte("created_at", week).order("created_at", { ascending: false }).limit(20),
+      db.from("audit_events").select("id, created_at, entity_type, entity_id, action, previous_state, new_state").eq("organization_id", data.orgId).in("entity_type", [...RULE_ENTITIES]).gte("created_at", month).order("created_at", { ascending: false }).limit(30),
+      db.rpc("has_org_role", { _org: data.orgId, _min: "ADMIN" }),
+    ]);
+    const part = <T,>(r: { data: T[] | null; error: unknown; count?: number | null }) => r.error ? { state: "UNAVAILABLE" as const, count: null, rows: [] as T[] } : { state: "OK" as const, count: r.count ?? (r.data ?? []).length, rows: r.data ?? [] };
+    return {
+      generatedAt: new Date().toISOString(),
+      pending: part(pending as any), failedRuns: part(failed as any), assureFailures: part(assure as any),
+      ruleChanges: admin.data ? (audit.error ? { state: "UNAVAILABLE" as const, rows: [] } : { state: "OK" as const, rows: ruleChanges((audit.data ?? []) as any) }) : { state: "ADMIN_ONLY" as const, rows: [] },
+    };
+  });
+
+/** Runs whose attempts recorded an ACCEPT permit, with the rule versions recorded when they ran. */
+export const getPermittedRuns = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator(orgInput)
+  .handler(async ({ data, context }) => {
+    const db = context.supabase; await member(db, data.orgId);
+    const att = await db.from("ai_executions").select("task_id, attempt_number, status, created_at, dispatch_evidence").eq("organization_id", data.orgId).not("dispatch_evidence->>permit_id", "is", null).order("created_at", { ascending: false }).limit(300);
+    if (att.error) return { state: "UNAVAILABLE" as const, rows: [], generatedAt: new Date().toISOString() };
+    const ev = (x: unknown) => (x && typeof x === "object" ? x as Record<string, unknown> : {});
+    const permitIds = [...new Set((att.data ?? []).map((a) => ev(a.dispatch_evidence)["permit_id"]).filter((x): x is string => typeof x === "string"))];
+    const execIds = [...new Set((att.data ?? []).map((a) => ev(a.dispatch_evidence)["policy_id"]).filter((x): x is string => typeof x === "string"))];
+    const permits = permitIds.length ? await db.from("accept_permits").select("id, version_id, agent_id, issued_at, expires_at, revoked_at, deployment_mode, decision_id").in("id", permitIds) : { data: [], error: null };
+    const decIds = [...new Set((permits.data ?? []).map((p: any) => p.decision_id).filter(Boolean))] as string[];
+    const [decisions, execPolicies] = await Promise.all([
+      decIds.length ? db.from("accept_decisions").select("id, policy_id, policy_version").in("id", decIds) : Promise.resolve({ data: [], error: null }),
+      execIds.length ? db.from("execution_policies").select("id, version, active").in("id", execIds) : Promise.resolve({ data: [], error: null }),
+    ]);
+    const apIds = [...new Set((decisions.data ?? []).map((d: any) => d.policy_id).filter(Boolean))] as string[];
+    const acceptPolicies = apIds.length ? await db.from("accept_policies").select("id, version, status").in("id", apIds) : { data: [], error: null };
+    if (permits.error || decisions.error || execPolicies.error || acceptPolicies.error) return { state: "UNAVAILABLE" as const, rows: [], generatedAt: new Date().toISOString() };
+    const { permittedRuns } = await import("./overview");
+    return { state: "OK" as const, generatedAt: new Date().toISOString(), rows: permittedRuns({ attempts: (att.data ?? []) as any, permits: (permits.data ?? []) as any, decisions: (decisions.data ?? []) as any, execPolicies: (execPolicies.data ?? []) as any, acceptPolicies: (acceptPolicies.data ?? []) as any }) };
+  });
