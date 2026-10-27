@@ -13,15 +13,16 @@ import { diagnose, experiences, explainChange, versionStats, type ImpFeedback, t
 import { ChangePanel, DiagnosesPanel, ExperiencesPanel } from "@/components/gateway/ImproveInsights";
 import { CandidatesPanel } from "@/components/gateway/ImproveCandidates";
 import { OutcomeEvidencePanel } from "@/components/gateway/OutcomeEvidencePanel";
+import { EliPanel } from "@/components/gateway/EliPanel";
 
 export const Route = createFileRoute("/_authenticated/app/improve")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Why did it change? — FORTUNE//GATEWAY" },
-      { name: "description", content: "Full improvement lineage: observation, diagnosis, candidate, experiment, evaluation, acceptance and deployment." },
+      { name: "description", content: "Improvement lineage and ELI advisory efficiency evidence: outcomes, costs, candidates and independent release gates." },
       { property: "og:title", content: "Why did it change? — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Every production version traced back to the evidence that justified it." },
+      { property: "og:description", content: "Trace production changes and inspect ELI efficiency opportunities without automatic activation." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -85,6 +86,7 @@ function Improve() {
             <Metric label="rollbacks" value={String(rollbacks || d.versions.filter((v) => v.source === "ROLLBACK").length)} note="recorded" tone="verified" />
           </div>
 
+          <EliPanel key={orgId} orgId={orgId} role={role ?? null} />
           {d.versions.length === 0 ? (
             <Panel title="Get started" className="mt-6">
               <p className="text-sm text-muted-foreground">No agent versions yet. Open an agent on the <Link to="/app/agents" className="text-runtime hover:underline">Agents</Link> page and create its first version (instruction prompt, model, thinking level). Requests naming that agent then run the live version, and every change shows up here.</p>
