@@ -554,6 +554,13 @@
       "when": 1793115033105,
       "tag": "0078_experience_accept_review_action",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1793115165131,
+      "tag": "0079_experience_review_scoped_variables",
+      "breakpoints": true
     }
   ]
 }
