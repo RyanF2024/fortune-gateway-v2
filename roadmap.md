@@ -36,6 +36,7 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
+- [ ] Build 09 follow-up: connect canonical hybrid readiness, retry counts and privacy evidence to Improve/ELI advisory options without execution authority
 - [ ] Build 09 requested safety repair: explicit destination data authority, conservative spend exposure, strict completion/uncertainty, bounded recovery/deadline and checked persistence; automated verification with production switches unchanged
 - [x] Build 09 Stage A/B: inspect Builds 01–08 source, live canonical catalog/reservation functions and prerequisite counts; 180 existing tests pass; minimum contracts and all A–J findings in docs/build09-prerequisites.md
 - [ ] Build 09 implementation/operational acceptance: BLOCKED — effective destination data authority, uncertain recovery, managed output/exposure limits, total deadline and persistence reconciliation unresolved; no legitimate agent/version/policy/approved target canary evidence. No runtime/schema/production changes; Build 10 not started
