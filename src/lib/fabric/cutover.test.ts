@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { admitCutover, cohortBucket, canTransition, breachedThresholds, expansionGate, compareBaseline, type Rollout, type CutoverMetrics } from "./cutover";
+const org = "00000000-0000-4000-8000-000000000001", app = "00000000-0000-4000-8000-000000000002", agent = "00000000-0000-4000-8000-000000000003";
+const scope = { org, app, agent };
+const now = Date.parse("2026-10-27T12:00:00Z");
+const r: Rollout = { id: org, organization_id: org, application_id: app, agent_id: agent, name: "Canary", allowed_target_ids: [org], traffic_percent: 5, max_requests: 50, max_spend_usd: 1, window_hours: 24, min_samples: 20, max_failure_rate: .05, max_fallback_rate: .2, max_p95_latency_ms: 20000, max_avg_cost_usd: .01, state: "CANARY", version: 1, requests_used: 0, spend_used_usd: 0, observation_started_at: "2026-10-26T11:00:00Z" };
+const m: CutoverMetrics = { attempted: 20, samples: 20, succeeded: 20, failed: 0, timed_out: 0, pending: 0, rejected: 0, failure_rate: 0, fallback_rate: 0, p95_latency_ms: 1000, avg_cost_usd: .001, actual_cost_usd: .02, estimated_cost_usd: .04, unknown_cost: 0, baseline_samples: 20, comparable_samples: 20, last_sample_at: "2026-10-27T11:59:00Z" };
+describe("cutover cohort and defaults", () => {
+  it("stays off unless explicitly enabled", () => expect(admitCutover(false, r, scope, 0)).toBe(false));
+  it("missing rollout never admits", () => expect(admitCutover(true, null, scope, 0)).toBe(false));
+  it.each(["organization_id", "application_id", "agent_id"] as const)("rejects another %s", field => expect(admitCutover(true, { ...r, [field]: "different" }, scope, 0)).toBe(false));
+  it("application rollout includes its agents", () => expect(admitCutover(true, { ...r, agent_id: null }, scope, 0)).toBe(true));
+  it("uses exact 5 percent boundary", () => { expect(admitCutover(true, r, scope, 499)).toBe(true); expect(admitCutover(true, r, scope, 500)).toBe(false); });
+  it.each(["DISABLED", "SHADOW", "PAUSED", "ROLLED_BACK"] as const)("%s never sends", state => expect(admitCutover(true, { ...r, state }, scope, 0)).toBe(false));
+  it("malformed traffic cannot admit", () => expect(admitCutover(true, { ...r, traffic_percent: 101 }, scope, 0)).toBe(false));
+  it("exhausted attempt cap cannot admit", () => expect(admitCutover(true, { ...r, requests_used: 50 }, scope, 0)).toBe(false));
+  it("exhausted spend cap cannot admit", () => expect(admitCutover(true, { ...r, spend_used_usd: 1 }, scope, 0)).toBe(false));
+  it("stable subjects stay in their bucket", async () => expect(await cohortBucket(org, r.id, agent, "request-1")).toBe(await cohortBucket(org, r.id, agent, "request-1")));
+  it("tenant and rollout affect assignment", async () => { const a = await cohortBucket(org, r.id, agent, "one"); expect(await cohortBucket(app, r.id, agent, "one")).not.toBe(a); expect(await cohortBucket(org, app, agent, "one")).not.toBe(a); });
+});
+describe("transitions, evidence and safety", () => {
+  it("allows pause and rollback", () => { expect(canTransition("CANARY", "PAUSED")).toBe(true); expect(canTransition("EXPANDED", "ROLLED_BACK")).toBe(true); });
+  it("cannot jump disabled to expanded", () => expect(canTransition("DISABLED", "EXPANDED")).toBe(false));
+  it("rollback requires disabled before re-enable", () => expect(canTransition("ROLLED_BACK", "CANARY")).toBe(false));
+  it("adequate fresh evidence permits explicit expansion", () => expect(expansionGate(r, m, new Date(now).toISOString(), now)).toEqual([]));
+  it("missing samples block expansion", () => expect(expansionGate(r, { ...m, samples: 19 }, new Date(now).toISOString(), now)).toContain("INSUFFICIENT_EVIDENCE"));
+  it("stale evidence blocks expansion", () => expect(expansionGate(r, m, new Date(now - 300001).toISOString(), now)).toContain("STALE_EVIDENCE"));
+  it("short observation blocks expansion", () => expect(expansionGate({ ...r, observation_started_at: new Date(now - 1000).toISOString() }, m, new Date(now).toISOString(), now)).toContain("OBSERVATION_WINDOW"));
+  it("mismatched baseline never implies improvement", () => expect(compareBaseline({ ...m, comparable_samples: 0 }, 20)).toBe("INSUFFICIENT EVIDENCE"));
+  it.each([["failure_rate", .051, "FAILURE_RATE"], ["fallback_rate", .201, "FALLBACK_RATE"], ["p95_latency_ms", 20001, "LATENCY"], ["avg_cost_usd", .011, "COST"]] as const)("%s breach pauses", (key, value, code) => expect(breachedThresholds(r, { ...m, [key]: value })).toContain(code));
+  it("unknown costs fail safely before minimum samples", () => expect(breachedThresholds(r, { ...m, samples: 1, unknown_cost: 1 })).toContain("UNKNOWN_COST"));
+  it("policy rejection blocks expansion", () => expect(breachedThresholds(r, { ...m, rejected: 1 })).toContain("POLICY_OR_ADMISSION_REJECTION"));
+  it("in-flight evidence blocks expansion", () => expect(expansionGate(r, { ...m, pending: 1 }, new Date(now).toISOString(), now)).toContain("INCOMPLETE_EVIDENCE"));
+});
