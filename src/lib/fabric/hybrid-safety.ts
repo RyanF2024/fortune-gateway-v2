@@ -11,6 +11,18 @@ export const hybridSafetySchema = z.object({
 }).strict();
 export type HybridSafety = z.infer<typeof hybridSafetySchema>;
 
+export const suppliedMessagesSchema = z.array(z.object({
+  role: z.enum(["system", "user", "assistant"]), content: z.string().min(1).max(100000),
+}).strict()).min(1).max(100);
+export function suppliedMessagesAllowed(messages: unknown): boolean {
+  const parsed = suppliedMessagesSchema.safeParse(messages);
+  return parsed.success && new TextEncoder().encode(JSON.stringify(parsed.data)).length <= 262144;
+}
+export function completionEvidence(code: string): "NOT_STARTED" | "UNKNOWN" {
+  // Local HTTP status codes and retry hints do not prove remote non-execution.
+  return ["MANAGED_REQUEST_NOT_STARTED", "MANAGED_SAFE_CONTRACT_UNSUPPORTED", "ENDPOINT_NOT_APPROVED", "LOCAL_OPERATION_UNSUPPORTED", "LOCAL_REQUEST_INVALID", "LOCAL_REQUEST_TOO_LARGE", "DEADLINE_EXCEEDED", "CANCELLED_BEFORE_DISPATCH"].includes(code) ? "NOT_STARTED" : "UNKNOWN";
+}
+
 export function destinationAllowed(safety: HybridSafety, mode: string, target: { id: string; kind: string }): boolean {
   return safety.data_target_ids.includes(target.id) &&
     (target.kind === "NODE" || (target.kind === "MANAGED" && mode !== "LOCAL_ONLY" && safety.allow_external_transfer));

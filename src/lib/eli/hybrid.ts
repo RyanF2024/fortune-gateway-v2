@@ -9,7 +9,10 @@ export function hybridEvidence(targets: HybridTargetEvidence[], attempts: Hybrid
       const safety = hybridSafetySchema.safeParse(p.hybrid_safety);
       return safety.success && destinationAllowed(safety.data, p.mode, { id: target.id, kind: target.target_kind }) ? [{ policyId: p.id, agentId: p.agent_id }] : [];
     });
-    const privacyPass = relevant.filter(a => a.dispatch_evidence && typeof a.dispatch_evidence === "object" && "privacy_check" in a.dispatch_evidence && a.dispatch_evidence.privacy_check === "PASS").length;
+    const privacyPass = relevant.filter(a => {
+      const e = a.dispatch_evidence;
+      return e && typeof e === "object" && "privacy_check" in e && e.privacy_check === "PASS" && "data_contract" in e && e.data_contract === "SUPPLIED_MESSAGES_ONLY" && "policy_id" in e && typeof e.policy_id === "string" && "policy_version" in e && typeof e.policy_version === "number" && Number.isSafeInteger(e.policy_version) && e.policy_version > 0;
+    }).length;
     return { targetId: target.id, name: target.name, modelId: target.model_id, kind: target.target_kind, readiness: fresh && target.status === "ACTIVE" && target.readiness_status === "READY" ? "CONDITIONAL" : "INSUFFICIENT EVIDENCE", recordedReadiness: target.readiness_status, fresh, attempts: relevant.length, retries: relevant.filter(a => a.attempt_number > 1).length, privacy: relevant.length && privacyPass === relevant.length ? "RECORDED CHECKS PASS" : "INSUFFICIENT EVIDENCE", privacyPass, policies: scoped, taskIds: relevant.map(a => a.task_id), executionIds: relevant.map(a => a.id) };
   });
 }

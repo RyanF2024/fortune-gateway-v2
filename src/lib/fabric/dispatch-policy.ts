@@ -12,7 +12,8 @@ export const policySchema = z.object({
   max_output_tokens: z.number().int().min(1).max(4096), max_task_cost_usd: z.coerce.number().nonnegative().nullable(),
   hybrid_safety: hybridSafetySchema.nullable().optional(),
   constraints: z.object({ privacyClass: z.string().min(1), residencyRegion: z.string().min(1), sovereigntyClass: z.string().optional(), maxLatencyMs: z.number().positive().optional(), maxCostPer1MInputUsd: z.number().nonnegative().optional(), maxHealthAgeSeconds: z.number().int().min(10).max(300).default(60) }).strict(),
-}).refine(p => (p.mode === "EXPLICIT_TARGET") === !!p.explicit_target_id && (!p.explicit_target_id || p.allowed_target_ids.includes(p.explicit_target_id)) && !(p.mode === "LOCAL_ONLY" && p.allow_managed_fallback), "Contradictory execution policy");
+}).refine(p => (p.mode === "EXPLICIT_TARGET") === !!p.explicit_target_id && (!p.explicit_target_id || p.allowed_target_ids.includes(p.explicit_target_id)) && !(p.mode === "LOCAL_ONLY" && p.allow_managed_fallback), "Contradictory execution policy")
+  .refine(p => !p.hybrid_safety || (p.max_task_cost_usd !== null && !p.allow_managed_fallback && p.hybrid_safety.data_target_ids.every(id => p.allowed_target_ids.includes(id)) && !(p.mode === "LOCAL_ONLY" && p.hybrid_safety.allow_external_transfer)), "Invalid hybrid destination or spending authority");
 export type ExecutionPolicy = z.infer<typeof policySchema>;
 export type DispatchScope = { org: string; app: string; agent: string | null };
 export class FabricBlocked extends Error {

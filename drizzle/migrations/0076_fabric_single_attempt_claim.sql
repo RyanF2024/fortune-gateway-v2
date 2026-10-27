@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX ai_executions_fabric_single_attempt ON public.ai_executions(task_id) WHERE execution_target_id IS NOT NULL;
+COMMENT ON INDEX public.ai_executions_fabric_single_attempt IS 'Strict Fabric supplied-message contract: inserting the canonical attempt is the durable single-send claim. A concurrent worker must fail before network dispatch; unknown attempts are never replayed.';
