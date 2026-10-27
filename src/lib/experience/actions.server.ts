@@ -21,7 +21,7 @@ export async function inspectRunAssure(caller: any, task: Parameters<typeof runV
     caller.from("assure_decisions").select("id, verdict, assurance_level, created_at").eq("version_id", binding.versionId).eq("agent_id", binding.agentId).eq("organization_id", binding.organizationId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (version.error || !version.data || role.error || decision.error) return { binding: null, available: false, reason: "Agent version or assurance evidence is unavailable.", versionNumber: null, decision: null };
-  return { binding, available: role.data === true, reason: role.data === true ? "" : "Developer rights are required.", versionNumber: version.data.version_number, decision: decision.data ? { id: decision.data.id, verdict: decision.data.verdict, level: decision.data.assurance_level, createdAt: decision.data.created_at } : null };
+  return { binding, available: role.data === true, reason: role.data === true ? "" : "Developer rights are required.", versionNumber: version.data.version_number, decision: decision.data ? { id: decision.data.id, verdict: decision.data.verdict, level: decision.data.assurance_level, createdAt: new Date(decision.data.created_at).toISOString() } : null };
 }
 
 export async function executeRunAssure(caller: any, userId: string, taskId: string) {

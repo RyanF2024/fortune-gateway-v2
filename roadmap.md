@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Build 10 next governed action: accept.submit_review_request@1 uses a run-bound, duplicate-safe RLS transaction; explicit ASSURE/current policy gates, zero-traffic shadow review, confirmation and canonical request link; 52 focused tests pass and genuine missing-version rejection verified.
-- [ ] Build 10 successful ACCEPT submission live read-back: BLOCKED — no version-linked genuine runs or active ACCEPT policies; do not fabricate evidence or approval rules.
+- [ ] Build 10 successful ACCEPT submission live read-back: UNBLOCKED — 25 version-linked runs and active ACCEPT rule `baseline-full-v1` exist (2026-10-27 seeding); read-back of a run-bound SHADOW review submission still to be exercised.
 - [x] Build 10 Improve Candidate Decision Matrix: bounded recorded-baseline/proposed matrix with exact ASSURE/replay evaluation evidence and paired metrics in candidate expansion; tests pass and signed-in empty state verified.
 - [ ] Build 10 real candidate comparison read-back: BLOCKED — no executable candidates exist; do not fabricate candidates, paired runs or evaluation evidence to claim end-to-end verification.
 
