@@ -442,6 +442,13 @@
       "when": 1793087154407,
       "tag": "0062_fabric_cutover_enforcement",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1793087194745,
+      "tag": "0063_fabric_cutover_actor_check",
+      "breakpoints": true
     }
   ]
 }
