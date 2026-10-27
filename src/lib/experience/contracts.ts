@@ -125,6 +125,7 @@ export function validateDisplayBlock(kind: "decisionMatrix" | "metricGrid", inpu
   } catch { return null; }
 }
 
+const hexFp = z.string().regex(/^[0-9a-f]{16}$/);
 export const experienceSpecSchema = z.object({
   specVersion: z.literal(EXPERIENCE_SPEC_VERSION),
   capability: z.literal("run_evidence_report"),
@@ -132,6 +133,7 @@ export const experienceSpecSchema = z.object({
   resultState: z.enum(RESULT_STATES),
   outcomeState: z.enum(OUTCOME_STATES),
   generatedBy: z.literal("DETERMINISTIC"),
+  lifecycle: z.object({ generatedAt: z.string().datetime(), expiresAt: z.string().datetime(), fingerprints: z.object({ run: hexFp, attempts: hexFp, outcomes: hexFp, assure: hexFp, accept: hexFp }).strict() }).strict().optional(),
   blocks: z.array(z.union([z.discriminatedUnion("kind", [reportBlock, tableBlock, evidenceBlock, actionBlock, acceptActionBlock]), decisionMatrixBlockSchema, metricGridBlockSchema])).min(1).max(LIMITS.blocks),
 }).strict();
 export type ExperienceSpec = z.infer<typeof experienceSpecSchema>;

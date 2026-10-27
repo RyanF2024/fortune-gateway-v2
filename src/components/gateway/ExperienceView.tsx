@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
-import { checkRunAgentVersion, getRunExperience } from "@/lib/experience/experience.functions";
+import { checkRunAgentVersion, checkRunExperienceFreshness, getRunExperience } from "@/lib/experience/experience.functions";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck } from "lucide-react";
 import { AcceptReviewAction } from "./AcceptReviewAction";
+import { GROUP_LABEL } from "@/lib/experience/lifecycle";
 import { resolveInteraction, validateSpec, validateDisplayBlock, type DecisionMatrixBlock, type MetricGridBlock, type ExperienceSpec } from "@/lib/experience/contracts";
 
 type Block = ExperienceSpec["blocks"][number];
@@ -175,7 +176,27 @@ export function RunExperiencePanel({ taskId }: { taskId: string }) {
       {q.isLoading ? <p className="text-sm text-muted-foreground">Loading report…</p>
         : q.isError ? <Blocked reason="LOAD_FAILED" />
         : !q.data?.ok ? <Blocked reason={q.data?.reason ?? "UNAVAILABLE"} />
-        : <ExperienceRenderer spec={q.data.spec} />}
+        : <><FreshnessBanner taskId={taskId} spec={q.data.spec} onRefresh={() => q.refetch()} /><ExperienceRenderer spec={q.data.spec} /></>}
     </Panel>
+  );
+}
+
+/** Display-only freshness. Actions re-check every gate on the server whatever this shows. */
+function FreshnessBanner({ taskId, spec, onRefresh }: { taskId: string; spec: ExperienceSpec; onRefresh: () => void }) {
+  const fn = useServerFn(checkRunExperienceFreshness);
+  const lc = spec.lifecycle;
+  const f = useQuery({ queryKey: ["experience-freshness", taskId, lc?.generatedAt], enabled: !!lc, refetchInterval: 60_000, refetchOnWindowFocus: true,
+    queryFn: () => fn({ data: { taskId, lifecycle: lc! } }) });
+  if (!lc) return null;
+  const state = f.data?.state ?? (f.isError ? "UNVERIFIED" : null);
+  if (!state || state === "CURRENT") return <p className="mb-3 font-mono text-[11px] text-muted-foreground">Generated {new Date(lc.generatedAt).toLocaleTimeString()} · checked against live records</p>;
+  const msg = state === "STALE" ? `Out of date: ${f.data!.changed.map((g) => GROUP_LABEL[g]).join(", ")} changed since this report was generated.`
+    : state === "EXPIRED" ? "This report is over 15 minutes old. Refresh to see current evidence."
+    : "Couldn't confirm this report is current. Treat it as possibly out of date.";
+  return (
+    <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-attention/40 bg-attention/10 px-3 py-2 text-sm">
+      <span>{msg}</span>
+      <Button size="sm" variant="outline" onClick={onRefresh}>Refresh report</Button>
+    </div>
   );
 }
