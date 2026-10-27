@@ -24,7 +24,7 @@ export async function cohortBucket(org: string, rollout: string, agent: string |
 }
 export function admitCutover(enabled: boolean, rollout: Rollout | null, scope: { org: string; app: string; agent: string | null }, bucket: number): boolean {
   return enabled && !!rollout && rollout.organization_id === scope.org && rollout.application_id === scope.app &&
-    (rollout.agent_id === null || rollout.agent_id === scope.agent) && rolloutConfigSchema.safeParse(rollout).success === false &&
+    (rollout.agent_id === null || rollout.agent_id === scope.agent) &&
     // Parse just configuration (the stored record has additional identity/telemetry fields).
     validConfig(rollout) && ["CANARY", "EXPANDED"].includes(rollout.state) && bucket >= 0 && bucket < rollout.traffic_percent * 100 &&
     rollout.requests_used < rollout.max_requests && rollout.spend_used_usd < rollout.max_spend_usd;

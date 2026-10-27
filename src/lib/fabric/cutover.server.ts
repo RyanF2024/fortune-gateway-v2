@@ -1,0 +1,47 @@
+import { admitCutover, cohortBucket, type Rollout } from "./cutover";
+import { FabricBlocked, type DispatchScope } from "./dispatch-policy";
+import { readPolicy } from "./dispatch.server";
+import { loadCandidateTargets } from "./shadow.server";
+import { selectDispatchTargets } from "./dispatch-policy";
+import { sha256, type Db } from "../runtime/common.server";
+
+export type CutoverContext = { rollout: Rollout | null; arm: "V2" | "V3" | "SHADOW" | "REFUSED"; bucket: number | null; comparisonKey: string };
+export async function resolveCutover(db: Db, scope: DispatchScope, subject: string, env: Record<string, string | undefined>, comparison: unknown): Promise<CutoverContext> {
+  const { data, error } = await db.from("fabric_rollouts").select("*").eq("organization_id", scope.org).eq("application_id", scope.app);
+  if (error) throw new FabricBlocked("CUTOVER_UNAVAILABLE", 503);
+  const matching = (data ?? []).filter(r => r.agent_id === null || r.agent_id === scope.agent);
+  const specific = matching.filter(r => r.agent_id !== null);
+  const selected = specific.length ? specific : matching;
+  if (selected.length > 1) throw new FabricBlocked("CUTOVER_AMBIGUOUS");
+  const rollout = (selected[0] ?? null) as Rollout | null;
+  const bucket = rollout ? await cohortBucket(scope.org, rollout.id, scope.agent, subject) : null;
+  const arm = rollout?.state === "SHADOW" ? "SHADOW" : admitCutover(env["EXECUTION_FABRIC_CUTOVER"] === "true", rollout, scope, bucket ?? -1) ? "V3" : "V2";
+  return { rollout, arm, bucket, comparisonKey: await sha256(JSON.stringify(comparison)) };
+}
+export async function recordCutover(db: Db, task: string, decision: string | null, c: CutoverContext) {
+  const snapshot = { id: c.rollout?.id ?? null, version: c.rollout?.version ?? null, arm: c.arm, bucket: c.bucket, comparison_key: c.comparisonKey, configuration: c.rollout };
+  const writes = await Promise.all([
+    db.from("ai_tasks").update({ fabric_rollout_snapshot: snapshot as never }).eq("id", task),
+    decision ? db.from("routing_decisions").update({ rollout_id: c.rollout?.id ?? null, rollout_version: c.rollout?.version ?? null, cutover_arm: c.arm }).eq("id", decision) : Promise.resolve({ error: null }),
+  ]);
+  if (!decision || writes.some(x => x.error)) throw new FabricBlocked("CUTOVER_EVIDENCE_UNAVAILABLE", 503);
+}
+export async function guardEstablishedPath(db: Db, scope: DispatchScope) {
+  const policy = await readPolicy(db, scope);
+  // The legacy provider loop cannot enforce target-specific residency/privacy constraints.
+  // No implicit cloud escape for ANY policy-bound request, not just LOCAL_ONLY.
+  if (policy) throw new FabricBlocked(policy.mode === "LOCAL_ONLY" ? "LOCAL_ONLY_CUTOVER_REQUIRED" : "POLICY_BOUND_CUTOVER_REQUIRED");
+}
+export async function observeCutover(db: Db, scope: DispatchScope, required: string[], tokens: number) {
+  const policy = await readPolicy(db, scope);
+  if (!policy) return { eligible: false, reason: "NO_EXECUTION_POLICY" };
+  // Evaluation only: never prepare, probe, reserve, consume a permit or call an adapter.
+  const targets = selectDispatchTargets(policy, await loadCandidateTargets(db, scope.org), required, tokens);
+  return { eligible: targets.length > 0, target_ids: targets.map(t => t.id), policy_id: policy.id, policy_version: policy.version, test_only: true };
+}
+export async function evaluateCutover(db: Db, c: CutoverContext | null) {
+  if (!c?.rollout || c.arm !== "V3") return;
+  const { error } = await db.rpc("fabric_rollout_evaluate", { _id: c.rollout.id });
+  if (error) console.error("[cutover] safety evaluation unavailable", c.rollout.id);
+  // Each new reservation also evaluates the same rules under the rollout row lock.
+}
