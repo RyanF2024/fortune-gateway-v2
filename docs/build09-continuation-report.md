@@ -1,6 +1,6 @@
 # Build 09 continuation report
 
-Date: 2026-10-27. **Full acceptance: HOLD. Production activation: OFF / not authorised. Build 10: not started.**
+Date: 2026-10-27. **Full acceptance: HOLD. Preview dispatch controls: OFF. Published activation not independently verified or authorised. Build 10: not started.**
 
 ## Delivered
 
