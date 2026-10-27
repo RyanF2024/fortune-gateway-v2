@@ -435,6 +435,27 @@
       "when": 1792994055904,
       "tag": "0061_fabric_cutover",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1793087154407,
+      "tag": "0062_fabric_cutover_enforcement",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1793087194745,
+      "tag": "0063_fabric_cutover_actor_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1793087437970,
+      "tag": "0064_fabric_cutover_configure_audit",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { FabricCtx } from "./run.server";
+import type { FabricPlan } from "./dispatch.server";
+import type { Rollout } from "./cutover";
+const mock = vi.hoisted(() => ({ policy: null as any, local: vi.fn(), managed: vi.fn(), revalidate: vi.fn(), targets: [] as any[] }));
+vi.mock("./dispatch.server", () => ({ readPolicy: async () => mock.policy, dispatchCandidates: async () => mock.targets, prepareFabric: vi.fn(), revalidateDispatch: mock.revalidate }));
+vi.mock("./shadow.server", () => ({ loadCandidateTargets: async () => mock.targets }));
+vi.mock("./openai-adapter.server", () => ({ runLocalAdapter: mock.local }));
+vi.mock("../runtime/gateway-adapter.server", () => ({ runManagedAdapter: mock.managed }));
+import { runFabric } from "./run.server";
+import { guardEstablishedPath, observeCutover, resolveCutover, recordCutover, evaluateCutover } from "./cutover.server";
+const org = "00000000-0000-4000-8000-000000000001", app = "00000000-0000-4000-8000-000000000002", agent = "00000000-0000-4000-8000-000000000003";
+const scope = { org, app, agent };
+const rollout: Rollout = { id: org, organization_id: org, application_id: app, agent_id: agent, name: "Test", allowed_target_ids: ["local"], traffic_percent: 100, max_requests: 2, max_spend_usd: 1, window_hours: 24, min_samples: 20, max_failure_rate: .05, max_fallback_rate: .2, max_p95_latency_ms: 20000, max_avg_cost_usd: null, state: "CANARY", version: 1, requests_used: 0, spend_used_usd: 0, observation_started_at: null };
+function dbFake({ admit = true, insertError = false, rows = [rollout] as Rollout[], readError = false } = {}) {
+  const writes: any[] = []; const rpc = vi.fn(async (name: string, data: any) => ({ data: name === "fabric_valid_permit" ? "permit" : name === "fabric_cutover_reserve" ? admit : true, error: null }));
+  const db: any = { rpc, from(table: string) {
+    let op = "select";
+    const q: any = { select: () => q, eq: () => q, single: () => q, update: (data: any) => { op = "update"; writes.push({ table, op, data }); return q; }, insert: (data: any) => { op = "insert"; writes.push({ table, op, data }); return q; }, then: (res: any) => res({ data: table === "fabric_rollouts" ? rows : op === "insert" ? { id: "execution" } : null, error: readError || (insertError && op === "insert") ? new Error("unavailable") : null }) };
+    return q;
+  } };
+  return { db, writes, rpc };
+}
+const target: any = { id: "local", kind: "NODE" };
+const plan: FabricPlan = { scope, targets: [target], required: ["text"], tokens: 3, version: { id: "version", model_identifier: "local-model" }, policy: { id: "policy", version: 1, max_output_tokens: 8, max_task_cost_usd: 1 } as any };
+function ctx(db: any): FabricCtx {
+  return { db, env: { EXECUTION_FABRIC_CUTOVER: "true", EXECUTION_FABRIC_DISPATCH: "true", EXECUTION_FABRIC_ALLOWLIST: JSON.stringify([scope]), EXECUTION_FABRIC_EGRESS_VERIFIED: "true", EXECUTION_FABRIC_APPROVED_ORIGINS: '["https://node.example.com"]' }, scope, taskId: "task", traceId: "trace", decisionId: "decision", version: plan.version, required: ["text"], mode: "sync", tools: false, input: [{ role: "user", content: "OK" }], maxRetries: 0, timeoutMs: 5000, effort: "low", signal: new AbortController().signal, emit: vi.fn(), isCancelled: async () => false, cutover: rollout };
+}
+beforeEach(() => {
+  vi.clearAllMocks(); mock.policy = null; mock.targets = [];
+  mock.revalidate.mockResolvedValue({ target, model: { id: "model", provider_id: "provider", name: "Local", model_identifier: "local-model" }, transport: { endpoint: "https://node.example.com/v1", endpoint_secret: "mock-only", input_rate_usd: 1, output_rate_usd: 2 }, permitId: "permit" });
+  mock.local.mockResolvedValue({ ok: true, text: "OK", inputTokens: 2, outputTokens: 1, usageKnown: true, finishReason: "stop" });
+});
+describe("runtime cutover orchestration with mocked targets", () => {
+  it("server flag off wins over caller-supplied properties", async () => { const { db } = dbFake(); expect((await resolveCutover(db, scope, "id", { ...({ cutover: "true" } as any) }, {})).arm).toBe("V2"); });
+  it("another scope stays V2", async () => { const { db } = dbFake({ rows: [{ ...rollout, agent_id: app }] }); expect((await resolveCutover(db, scope, "id", { EXECUTION_FABRIC_CUTOVER: "true" }, {})).arm).toBe("V2"); });
+  it("read failures cannot authorise traffic", async () => { const { db } = dbFake({ readError: true }); await expect(resolveCutover(db, scope, "id", {}, {})).rejects.toThrow("cutover unavailable"); });
+  it("local-only requests cannot escape to V2", async () => { mock.policy = { mode: "LOCAL_ONLY" }; await expect(guardEstablishedPath(dbFake().db, scope)).rejects.toThrow("local only cutover required"); });
+  it("other policy-bound requests cannot bypass target constraints", async () => { mock.policy = { mode: "LOCAL_PREFERRED" }; await expect(guardEstablishedPath(dbFake().db, scope)).rejects.toThrow("policy bound cutover required"); });
+  it("unconfigured V2 remains available", async () => await expect(guardEstablishedPath(dbFake().db, scope)).resolves.toBeUndefined());
+  it("V2 needs an independently verified managed target", async () => {
+    mock.policy = { mode: "MANAGED_ONLY" }; mock.targets = [{ id: "managed", kind: "MANAGED", modelId: "model" }];
+    mock.revalidate.mockResolvedValue({ model: { provider_id: "provider" } });
+    await expect(guardEstablishedPath(dbFake().db, scope, { modelId: "model", providerId: "provider", version: plan.version, required: ["text"], tokens: 1, env: {}, fallbacks: 0, tools: false })).resolves.toBeUndefined();
+  });
+  it("legacy fallbacks cannot bypass independent policy proof", async () => {
+    mock.policy = { mode: "LOCAL_PREFERRED" };
+    await expect(guardEstablishedPath(dbFake().db, scope, { modelId: "model", providerId: "provider", version: plan.version, required: ["text"], tokens: 1, env: {}, fallbacks: 1, tools: false })).rejects.toThrow("policy bound cutover required");
+  });
+  it("shadow does not call adapters or consume permits", async () => { const { db, rpc, writes } = dbFake(); await observeCutover(db, scope, ["text"], 3); expect(mock.local).not.toHaveBeenCalled(); expect(mock.managed).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled(); expect(writes).toEqual([]); });
+  it("admitted request records one canonical attempt and actual cost", async () => { const { db, rpc, writes } = dbFake(); const result = await runFabric(ctx(db), plan); expect(result.ok).toBe(true); expect(mock.local).toHaveBeenCalledTimes(1); expect(rpc.mock.calls.map(c => c[0])).toContain("fabric_cutover_reserve"); expect(writes.filter(w => w.table === "ai_executions" && w.op === "insert")).toHaveLength(1); expect(writes.find(w => w.table === "ai_executions" && w.op === "update").data.actual_cost).toBe(.000004); });
+  it("pause, cap or concurrent version change blocks before any adapter", async () => { const { db } = dbFake({ admit: false }); const out = await runFabric(ctx(db), plan); expect(out).toMatchObject({ ok: false, code: "CUTOVER_ADMISSION_REFUSED" }); expect(mock.local).not.toHaveBeenCalled(); });
+  it("missing canonical execution record blocks sending", async () => { const { db } = dbFake({ insertError: true }); expect(await runFabric(ctx(db), plan)).toMatchObject({ ok: false, code: "EXECUTION_EVIDENCE_UNAVAILABLE" }); expect(mock.local).not.toHaveBeenCalled(); });
+  it("turning off cutover blocks each new attempt", async () => { const { db } = dbFake(); const c = ctx(db); c.env["EXECUTION_FABRIC_CUTOVER"] = "false"; expect(await runFabric(c, plan)).toMatchObject({ ok: false, code: "CUTOVER_DISABLED" }); expect(mock.local).not.toHaveBeenCalled(); });
+  it("uncertain failure never replays or falls back", async () => { mock.local.mockResolvedValue({ ok: false, code: "DISPATCH_OUTCOME_UNCERTAIN", status: 502, message: "unknown", retryable: false }); const { db } = dbFake(); expect(await runFabric(ctx(db), { ...plan, targets: [target, { ...target, id: "other" }] })).toMatchObject({ ok: false, code: "DISPATCH_OUTCOME_UNCERTAIN", attempts: 1 }); expect(mock.local).toHaveBeenCalledTimes(1); });
+  it("unknown cost is preserved as unknown rather than verified zero", async () => { mock.local.mockResolvedValue({ ok: true, text: "OK", inputTokens: 0, outputTokens: 0, usageKnown: false, finishReason: "stop" }); const { db, writes } = dbFake(); expect(await runFabric(ctx(db), plan)).toMatchObject({ ok: true, costKnown: false }); expect(writes.find(w => w.table === "ai_executions" && w.op === "update").data.dispatch_evidence.cost_known).toBe(false); });
+  it("decision snapshots retain rollout version and shadow arm", async () => { const { db, writes } = dbFake(); await recordCutover(db, "task", "decision", { rollout, arm: "SHADOW", bucket: 3, comparisonKey: "fingerprint" }); expect(writes[0].data.fabric_rollout_snapshot.version).toBe(1); expect(writes[1].data.cutover_arm).toBe("SHADOW"); });
+  it("safety checks use database evaluation after refusal", async () => { const { db, rpc } = dbFake(); await evaluateCutover(db, { rollout, arm: "REFUSED", bucket: 0, comparisonKey: "x" }); expect(rpc).toHaveBeenCalledWith("fabric_rollout_evaluate", { _id: rollout.id }); });
+});

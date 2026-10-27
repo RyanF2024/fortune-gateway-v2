@@ -28,7 +28,7 @@ export async function readPolicy(db:Db,scope:DispatchScope) {
   if(error) throw new FabricBlocked("POLICY_UNAVAILABLE",503);
   return resolveExecutionPolicy(data??[],scope);
 }
-async function dispatchCandidates(db:Db,policy:ExecutionPolicy,required:string[],tokens:number,env:Record<string,string|undefined>) {
+export async function dispatchCandidates(db:Db,policy:ExecutionPolicy,required:string[],tokens:number,env:Record<string,string|undefined>) {
   const targets=await loadCandidateTargets(db,policy.organization_id);
   const result:CandidateTarget[]=[];
   for(const t of targets.filter(t=>policy.allowed_target_ids.includes(t.id))) {

@@ -12,8 +12,9 @@ import { atLeast } from "@/lib/org-queries";
 import { btnGhost, btnPrimary, inputCls, slugify, useCurrentOrg } from "@/lib/registry";
 import { pageMeta } from "@/lib/seo";
 import { changeDispatchAdmin, getDispatchAdmin } from "@/lib/fabric/admin.functions";
+import { CutoverTab } from "@/components/gateway/CutoverTab";
 
-const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies", "dispatch"] as const;
+const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies", "dispatch", "cutover"] as const;
 type Tab = (typeof TABS)[number];
 const NODE_TYPES = [
   ["LOCAL_WORKSTATION", "Local workstation (e.g. Mac Studio)"], ["ON_PREM_SERVER", "On-premises server (e.g. Ghost Core)"],
@@ -133,6 +134,7 @@ function Fabric() {
                 </Panel>
               )}
               {tab === "dispatch" && <DispatchTab orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} nodes={d.nodes} />}
+              {tab === "cutover" && <CutoverTab key={orgId} orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} />}
             </>
           )}
           <div className="mt-8"><GatewayFabric height={320} /></div>

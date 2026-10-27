@@ -13,6 +13,7 @@ import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./
 import { planFabric, runFabric } from "@/lib/fabric/run.server";
 import { FabricBlocked } from "@/lib/fabric/dispatch-policy";
 import type { FabricPlan } from "@/lib/fabric/dispatch.server";
+import { resolveCutover, recordCutover, guardEstablishedPath, observeCutover, evaluateCutover, type CutoverContext } from "@/lib/fabric/cutover.server";
 
 export { authenticate, errorBody, errorResponse, newTraceId, taskToResponse } from "./common.server";
 export type { AuthedKey } from "./common.server";
@@ -304,6 +305,7 @@ export async function runRequest(
   emit("APPLICATION_RESOLVED", { application: app.slug });
   if (agent) emit("AGENT_RESOLVED", { agent: agent.slug, version: ver?.version_number ?? null, rollout: rollout ? `${rollout.arm} (${rollout.share}%)` : null });
 
+  let cutover: CutoverContext | null = null;
   const finishFailed = async (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Promise<RunOutcome> => {
     emit(code === "CANCELLED" ? "TASK_CANCELLED" : "EXECUTION_FAILED", { code, message, ...extra });
     await flush();
@@ -311,6 +313,7 @@ export async function runRequest(
       status: code === "TIMEOUT" ? "TIMEOUT" : code === "CANCELLED" ? "CANCELLED" : "FAILED", error_code: code, error_message: message,
       failed_at: new Date().toISOString(), latency_ms: Date.now() - started,
     }).eq("id", taskId).not("status", "in", "(COMPLETED)");
+    await evaluateCutover(db, cutover);
     await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: 0, costUsd: 0 });
     return { kind: "done", status, body: errorBody(code, message, traceId, taskId), traceId };
   };
@@ -336,7 +339,20 @@ export async function runRequest(
   // request that cannot be dispatched is refused, never silently rerouted.
   let fabricPlan: FabricPlan | null = null;
   try {
-    fabricPlan = await planFabric({
+    const scope = { org, app: app.id, agent: agent?.id ?? null };
+    cutover = await resolveCutover(db, scope, parsed.idempotency_key ?? traceId, process.env, {
+      app: app.id, agent: agent?.id ?? null, version: ver?.id ?? null, model: primary.id, provider: primary.provider_id,
+      mode, required: [...required].sort(), tools: toolDefs.map(t => t.name).sort(), toolMessages: usesToolMessages,
+      inputSize: Math.floor(JSON.stringify(modelInput).length / 1024), maxRetries, timeoutMs, effort: reasoningEffort,
+    });
+    await recordCutover(db, taskId, decision?.id ?? null, cutover);
+    emit("CUTOVER_DECISION", { rollout_id: cutover.rollout?.id ?? null, version: cutover.rollout?.version ?? null, arm: cutover.arm, bucket: cutover.bucket });
+    if (cutover.arm === "SHADOW") {
+      try { emit("CUTOVER_SHADOW", await observeCutover(db, scope, required, Math.ceil(JSON.stringify(modelInput).length / 4))); }
+      catch { emit("CUTOVER_SHADOW", { test_only: true, reason: "EVALUATION_UNAVAILABLE" }); }
+    }
+    if (cutover.arm !== "V3") await guardEstablishedPath(db, scope, { modelId: primary.id, providerId: primary.provider_id, version: ver ? { id: ver.id, model_identifier: ver.model_identifier } : null, required, tokens: Math.ceil(JSON.stringify(modelInput).length / 4), env: process.env, fallbacks: fallbacks.length, tools: toolDefs.length > 0 || usesToolMessages });
+    else fabricPlan = await planFabric({
       db, env: process.env, scope: { org, app: app.id, agent: agent?.id ?? null },
       taskId, traceId, decisionId: decision?.id ?? null,
       version: ver ? { id: ver.id, model_identifier: ver.model_identifier } : null,
@@ -344,8 +360,16 @@ export async function runRequest(
       input: modelInput, maxRetries, timeoutMs, effort: reasoningEffort, signal: request.signal,
       emit, isCancelled: async () => false,
     });
+    if (cutover.arm === "V3") {
+      if (!fabricPlan || !cutover.rollout) throw new FabricBlocked("CUTOVER_POLICY_REQUIRED");
+      fabricPlan.targets = fabricPlan.targets.filter(t => cutover?.rollout?.allowed_target_ids.includes(t.id));
+      if (!fabricPlan.targets.length) throw new FabricBlocked("CUTOVER_TARGET_REQUIRED");
+    }
   } catch (e) {
-    if (e instanceof FabricBlocked) return finishFailed(e.status, e.code, `Dispatch refused: ${e.message}.`);
+    if (e instanceof FabricBlocked) {
+      if (cutover) { cutover.arm = "REFUSED"; await recordCutover(db, taskId, decision?.id ?? null, cutover); }
+      return finishFailed(e.status, e.code, `Dispatch refused: ${e.message}.`);
+    }
     throw e;
   }
   if (fabricPlan) cacheCfg = null; // fabric runs are never served from cache
@@ -399,6 +423,7 @@ export async function runRequest(
       version: fabricPlan.version, required, mode, tools: toolDefs.length > 0 || usesToolMessages, requestedModel: parsed.model,
       input: modelInput, maxRetries, timeoutMs, effort: reasoningEffort, signal: request.signal,
       emit, isCancelled,
+      cutover: cutover?.rollout ?? null,
     }, fabricPlan);
     if (!out.ok) return finishFailed(out.status, out.code, out.message, { attempts: out.attempts });
     const targetKind = fabricPlan.targets.find((t) => t.id === out.targetId)?.kind ?? "NODE";
@@ -412,6 +437,7 @@ export async function runRequest(
       }).eq("id", taskId),
       flush(),
     ]);
+    await evaluateCutover(db, cutover);
     await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: total, costUsd: out.costUsd, byok: targetKind !== "MANAGED" });
     return {
       kind: "done", status: 200, traceId,
