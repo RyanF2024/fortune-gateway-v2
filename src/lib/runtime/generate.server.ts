@@ -317,21 +317,22 @@ export async function runRequest(
   const finishFailed = async (status: number, code: string, message: string, extra: Record<string, unknown> = {}): Promise<RunOutcome> => {
     emit(code === "CANCELLED" ? "TASK_CANCELLED" : "EXECUTION_FAILED", { code, message, ...extra });
     await flush();
-    await db.from("ai_tasks").update({
+    const failedWrite = await db.from("ai_tasks").update({
       status: code === "TIMEOUT" ? "TIMEOUT" : code === "CANCELLED" ? "CANCELLED" : "FAILED", error_code: code, error_message: message,
       failed_at: new Date().toISOString(), latency_ms: Date.now() - started,
     }).eq("id", taskId).not("status", "in", "(COMPLETED)");
     await evaluateCutover(db, cutover);
     await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: 0, costUsd: 0 });
-    return { kind: "done", status, body: errorBody(code, message, traceId, taskId), traceId };
+    return { kind: "done", status: failedWrite.error ? 503 : status, body: failedWrite.error ? errorBody("RECONCILIATION_REQUIRED", "The terminal state could not be saved; do not resend automatically.", traceId, taskId) : errorBody(code, message, traceId, taskId), traceId };
   };
 
   const candidates = (models ?? []).map((m) => ({ model_id: m.id, model: m.model_identifier, provider: provById.get(m.provider_id)?.name ?? null, adapter: hasAdapter(m.provider_id) }));
   emit("ROUTING_STARTED", { requested_model: parsed.model ?? "auto" });
-  const { data: decision } = await db.from("routing_decisions").insert({
+  const { data: decision, error: decisionError } = await db.from("routing_decisions").insert({
     task_id: taskId, organization_id: org, rule, candidates: candidates as any, selected_model_id: primary.id,
     selected_provider_id: primary.provider_id, reason: fallbacks.length ? `${reason} Fallback order: ${fallbacks.map((f) => f.model_identifier).join(" -> ")}.` : reason,
   }).select("id").single();
+  if (decisionError || !decision) return finishFailed(503, "EXECUTION_EVIDENCE_UNAVAILABLE", "The routing decision could not be recorded; nothing was sent.");
   emit("ROUTING_COMPLETED", { rule, reason, fallback_models: fallbacks.map((f) => f.model_identifier), max_retries: maxRetries, timeout_ms: timeoutMs });
   // V3 shadow observation: records what the fabric would choose. Off unless the server flag is set;
   // fail-open (errors swallowed), so V2 routing stays authoritative.
@@ -431,6 +432,7 @@ export async function runRequest(
       version: fabricPlan.version, required, mode, tools: toolDefs.length > 0 || usesToolMessages, requestedModel: parsed.model,
       input: modelInput, maxRetries, timeoutMs, effort: reasoningEffort, signal: request.signal,
       emit, isCancelled,
+      deadlineAt: started + Math.min(timeoutMs, fabricPlan.policy.hybrid_safety?.deadline_ms ?? timeoutMs),
       cutover: cutover?.rollout ?? null,
     }, fabricPlan);
     if (!out.ok) return finishFailed(out.status, out.code, out.message, { attempts: out.attempts });
