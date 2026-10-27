@@ -276,7 +276,7 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
   const [rawKey, setRawKey] = useState<string | null>(null);
   const [checkApp, setCheckApp] = useState("");
   const [checkAgent, setCheckAgent] = useState("");
-  const blank = { scope: "org", app: "", agent: "", mode: "LOCAL_PREFERRED", targetIds: [] as string[], explicit: "", fallback: true, maxOut: 1024, maxCost: "", privacy: "INTERNAL", region: "any" };
+  const blank = { id: "", version: 1, scope: "org", app: "", agent: "", mode: "LOCAL_PREFERRED", targetIds: [] as string[], dataIds: [] as string[], explicit: "", external: false, deadline: 90000, maxOut: 1024, maxCost: "", privacy: "INTERNAL", region: "any", active: true };
   const [rule, setRule] = useState(blank);
   const [appr, setAppr] = useState<Record<string, { endpoint: string; secret: string; inRate: string; outRate: string }>>({});
   const q = useQuery({ queryKey: ["dispatch-admin", orgId], enabled: isAdmin, refetchInterval: 15_000, queryFn: () => getDispatchAdmin({ data: { org: orgId } }) });
@@ -303,14 +303,15 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
   const saveRule = async (e: FormEvent) => {
     e.preventDefault();
     const policy = {
-      id: crypto.randomUUID(), organization_id: orgId,
+      id: rule.id || crypto.randomUUID(), organization_id: orgId,
       application_id: rule.scope === "org" ? null : rule.app || null, agent_id: rule.scope === "agent" ? rule.agent || null : null,
       mode: rule.mode, allowed_target_ids: rule.targetIds, explicit_target_id: rule.mode === "EXPLICIT_TARGET" ? rule.explicit || null : null,
-      allow_managed_fallback: rule.fallback, version: 1, active: true,
+      allow_managed_fallback: false, version: rule.version, active: rule.active,
       max_output_tokens: rule.maxOut, max_task_cost_usd: rule.maxCost === "" ? null : Number(rule.maxCost),
+      hybrid_safety: { version: 1, input_contract: "SUPPLIED_MESSAGES_ONLY", data_target_ids: rule.dataIds, allow_external_transfer: rule.external, max_attempts: 1, max_fallbacks: 0, deadline_ms: rule.deadline },
       constraints: { privacyClass: rule.privacy, residencyRegion: rule.region.trim() || "any", maxHealthAgeSeconds: 60 },
     };
-    if (await act({ action: "save_rule", policy })) setRule(blank);
+    if (await act({ action: "save_rule", ...(rule.id ? { id: rule.id } : {}), policy })) setRule(blank);
   };
   return (
     <div className="space-y-4">
@@ -353,35 +354,36 @@ function DispatchTab({ orgId, isAdmin, targets, nodes }: { orgId: string; isAdmi
         </Panel>
       )}
       <Panel title="Execution rules" bodyClassName="p-0 sm:p-0">
-        {d?.policies.length ? <DataTable columns={["scope", "mode", "targets", "max cost", "status", ""]} rows={d.policies.map((p: any) => [
+        {d?.policies.length ? <DataTable columns={["scope", "mode", "version", "data authority", "max cost", "status", ""]} rows={d.policies.map((p: any) => [
           p.agent_id ? `agent ${d.agents.find((a: any) => a.id === p.agent_id)?.name ?? ""}` : p.application_id ? `app ${d.apps.find((a: any) => a.id === p.application_id)?.name ?? ""}` : "whole organisation",
-          p.mode.replace(/_/g, " ").toLowerCase(), `${p.allowed_target_ids.length}`, p.max_task_cost_usd == null ? "—" : `$${p.max_task_cost_usd}`,
-          <StatusCapsule key="s" tone={p.active ? "verified" : "blocked"}>{p.active ? "active" : "off"}</StatusCapsule>,
-          p.active ? <button key="x" className="mono-label hover:text-blocked" onClick={() => act({ action: "disable_rule", id: p.id })}>switch off</button> : "",
+          p.mode.replace(/_/g, " ").toLowerCase(), p.version, p.hybrid_safety ? `${p.hybrid_safety.data_target_ids?.length ?? 0} destinations · 1 attempt · no fallback` : "BLOCKED · safety contract missing", p.max_task_cost_usd == null ? "missing" : `$${p.max_task_cost_usd}`,
+          <StatusCapsule key="s" tone={!p.active ? "blocked" : p.hybrid_safety ? "attention" : "blocked"}>{!p.active ? "off" : p.hybrid_safety ? "conditional" : "blocked"}</StatusCapsule>,
+          <span key="x" className="flex gap-2"><Button variant="ghost" onClick={() => setRule({ id: p.id, version: p.version, scope: p.agent_id ? "agent" : p.application_id ? "app" : "org", app: p.application_id ?? "", agent: p.agent_id ?? "", mode: p.mode, targetIds: p.allowed_target_ids, dataIds: p.hybrid_safety?.data_target_ids ?? [], explicit: p.explicit_target_id ?? "", external: p.hybrid_safety?.allow_external_transfer ?? false, deadline: p.hybrid_safety?.deadline_ms ?? 90000, maxOut: p.max_output_tokens, maxCost: p.max_task_cost_usd == null ? "" : String(p.max_task_cost_usd), privacy: p.constraints.privacyClass, region: p.constraints.residencyRegion, active: p.active })}>Edit</Button>{p.active && <Button variant="ghost" onClick={() => act({ action: "disable_rule", id: p.id })}>Switch off</Button>}</span>,
         ])} /> : <p className="p-4 text-sm text-muted-foreground">No rules yet. Without a rule, requests run on the normal route and nothing is dispatched.</p>}
         <form onSubmit={saveRule} className="space-y-2 border-t border-border p-4">
-          <div className="mono-label">new rule</div>
+          <div className="mono-label">{rule.id ? `edit rule · version ${rule.version}` : "new rule"}</div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <select className={inputCls} aria-label="Scope" value={rule.scope} onChange={(e) => setRule({ ...rule, scope: e.target.value })}>
               <option value="org">Whole organisation</option><option value="app">One application</option><option value="agent">One agent</option>
             </select>
             {rule.scope !== "org" && <select required className={inputCls} aria-label="Application" value={rule.app} onChange={(e) => setRule({ ...rule, app: e.target.value, agent: "" })}><option value="">Application…</option>{d?.apps.map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
             {rule.scope === "agent" && <select required className={inputCls} aria-label="Agent" value={rule.agent} onChange={(e) => setRule({ ...rule, agent: e.target.value })}><option value="">Agent…</option>{d?.agents.filter((a: any) => a.application_id === rule.app).map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
-            <select className={inputCls} aria-label="Mode" value={rule.mode} onChange={(e) => setRule({ ...rule, mode: e.target.value })}>{MODES.map((m) => <option key={m} value={m}>{m.replace(/_/g, " ").toLowerCase()}</option>)}</select>
+            <select className={inputCls} aria-label="Mode" value={rule.mode} onChange={(e) => setRule({ ...rule, mode: e.target.value, external: e.target.value === "LOCAL_ONLY" ? false : rule.external })}>{MODES.map((m) => <option key={m} value={m}>{m.replace(/_/g, " ").toLowerCase()}</option>)}</select>
             {rule.mode === "EXPLICIT_TARGET" && <select required className={inputCls} aria-label="Explicit target" value={rule.explicit} onChange={(e) => setRule({ ...rule, explicit: e.target.value })}><option value="">Target…</option>{targets.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
             <input type="number" min={1} max={4096} className={inputCls} aria-label="Max output tokens" value={rule.maxOut} onChange={(e) => setRule({ ...rule, maxOut: Number(e.target.value) })} placeholder="Max output tokens" />
-            <input type="number" min={0} step="0.01" className={inputCls} aria-label="Max cost per task" value={rule.maxCost} onChange={(e) => setRule({ ...rule, maxCost: e.target.value })} placeholder="Max $ per task (optional)" />
+            <input required type="number" min={0} step="0.000001" className={inputCls} aria-label="Max cost per task" value={rule.maxCost} onChange={(e) => setRule({ ...rule, maxCost: e.target.value })} placeholder="Max $ per task (required)" />
+            <label className="text-xs text-muted-foreground">Total deadline (ms)<input required type="number" min={1000} max={120000} className={inputCls + " mt-1 w-full"} aria-label="Total deadline" value={rule.deadline} onChange={(e) => setRule({ ...rule, deadline: Number(e.target.value) })} /></label>
             <select className={inputCls} aria-label="Privacy" value={rule.privacy} onChange={(e) => setRule({ ...rule, privacy: e.target.value })}>{PRIVACY.map((p) => <option key={p}>{p}</option>)}</select>
             <input className={inputCls} aria-label="Residency region" value={rule.region} onChange={(e) => setRule({ ...rule, region: e.target.value })} placeholder="Residency region" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="mono-label">allowed targets</span>
             {targets.map((t: any) => (
-              <label key={t.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.targetIds.includes(t.id)} onChange={(e) => setRule({ ...rule, targetIds: e.target.checked ? [...rule.targetIds, t.id] : rule.targetIds.filter((x) => x !== t.id) })} />{t.name}</label>
+              <label key={t.id} className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.targetIds.includes(t.id)} onChange={(e) => setRule({ ...rule, targetIds: e.target.checked ? [...rule.targetIds, t.id] : rule.targetIds.filter((x) => x !== t.id), dataIds: e.target.checked ? rule.dataIds : rule.dataIds.filter(x => x !== t.id) })} />{t.name}</label>
             ))}
-            <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.fallback} onChange={(e) => setRule({ ...rule, fallback: e.target.checked })} />allow managed fallback</label>
           </div>
-          <button className={btnPrimary} disabled={!rule.targetIds.length}>Save rule</button>
+          <fieldset className="space-y-2 border-t border-border pt-3"><legend className="mono-label">supplied-message destination authority</legend><div className="flex flex-wrap gap-3">{targets.filter(t => rule.targetIds.includes(t.id)).map(t => <label key={t.id} className="flex items-center gap-1 text-xs"><input type="checkbox" aria-label={`Allow messages to ${t.name}`} checked={rule.dataIds.includes(t.id)} onChange={e => setRule({ ...rule, dataIds: e.target.checked ? [...rule.dataIds, t.id] : rule.dataIds.filter(id => id !== t.id) })} />{t.name}</label>)}</div><label className="flex items-center gap-1 text-xs"><input type="checkbox" disabled={rule.mode === "LOCAL_ONLY"} aria-label="Allow external message transfer" checked={rule.external} onChange={e => setRule({ ...rule, external: e.target.checked })} />Permit supplied messages to selected managed destinations</label><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.active} onChange={e => setRule({ ...rule, active: e.target.checked })} />Rule active</label></fieldset>
+          <div className="flex gap-2"><Button className={btnPrimary} disabled={!rule.targetIds.length || !rule.dataIds.length || rule.maxCost === ""}>Save rule</Button>{rule.id && <Button type="button" variant="ghost" onClick={() => setRule(blank)}>Cancel edit</Button>}</div>
         </form>
       </Panel>
       <Panel title="Machine approvals" bodyClassName="p-0 sm:p-0">

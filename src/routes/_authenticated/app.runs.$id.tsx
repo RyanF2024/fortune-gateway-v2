@@ -7,15 +7,13 @@ import { fmtMs, fmtUsd, runTone } from "@/lib/runtime-queries";
 import { RunFeedback } from "@/components/gateway/RunFeedback";
 import { OutcomePanel } from "@/components/gateway/OutcomePanel";
 import { assessTrace, safePayload, TRACE_EVENT_LIMIT } from "@/lib/trace/assess";
+import { FabricAttemptEvidence } from "@/components/gateway/FabricAttemptEvidence";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/app/runs/$id")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Run detail — FORTUNE//GATEWAY" },
-      { name: "description", content: "Full trace of one Gateway run: input, output, routing, attempts and events." },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Run detail — FORTUNE//GATEWAY", description: "Canonical run trace, attempt certainty, spending exposure and outcome evidence.", noindex: true }),
   }),
   component: RunDetail,
 });
