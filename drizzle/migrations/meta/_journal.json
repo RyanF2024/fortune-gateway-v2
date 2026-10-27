@@ -484,6 +484,13 @@
       "when": 1793089500816,
       "tag": "0068_context_metadata_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1793089558475,
+      "tag": "0069_context_recording_revalidation",
+      "breakpoints": true
     }
   ]
 }
