@@ -27,7 +27,7 @@ export function CandidatesPanel({ orgId, role, base, label, diagnoses, models }:
     queryKey: ["candidates", orgId],
     queryFn: async () => {
       const [c, e] = await Promise.all([
-        supabase.from("improvement_candidates").select("*").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
+        supabase.from("improvement_candidates").select("*").eq("organization_id", orgId).is("eli_metadata", null).order("created_at", { ascending: false }).limit(50),
         supabase.from("replay_experiments").select("id, candidate_id, status, cursor, source_task_ids, spent_usd, created_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(100),
       ]);
       return { cands: c.data ?? [], exps: e.data ?? [] };

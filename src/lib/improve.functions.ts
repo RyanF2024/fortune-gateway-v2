@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { screenCandidate } from "@/lib/improve/screen";
+import { assertEliAdvisoryBoundary } from "@/lib/eli/evidence";
 
 const ProposalSchema = z.object({
   system_prompt: z.string().max(20000),
@@ -68,8 +69,9 @@ export const startExperiment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ candidateId: z.string().uuid(), sampleSize: z.number().int().min(1).max(20), costCapUsd: z.number().positive().max(25) }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, status").eq("id", data.candidateId).maybeSingle();
+    const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, status, eli_metadata").eq("id", data.candidateId).maybeSingle();
     if (!c) throw new Error("Candidate not found");
+    assertEliAdvisoryBoundary(c.eli_metadata);
     await requireRole(context.supabase, c.organization_id, "ADMIN");
     if (c.status === "SCREEN_FAILED") throw new Error("This candidate failed screening and can't be tested");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -94,6 +96,11 @@ export const runExperimentStep = createServerFn({ method: "POST" })
     const { data: exv } = await context.supabase.from("replay_experiments").select("organization_id").eq("id", data.experimentId).maybeSingle();
     if (!exv) throw new Error("Experiment not found");
     await requireRole(context.supabase, exv.organization_id, "ADMIN");
+    const { data: linked, error: linkedError } = await context.supabase.from("replay_experiments").select("candidate_id").eq("id", data.experimentId).single();
+    if (linkedError || !linked) throw new Error("Experiment candidate unavailable");
+    const { data: guarded, error: guardedError } = await context.supabase.from("improvement_candidates").select("eli_metadata").eq("id", linked.candidate_id).single();
+    if (guardedError || !guarded) throw new Error("Experiment candidate unavailable");
+    assertEliAdvisoryBoundary(guarded.eli_metadata);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { runManagedAdapter } = await import("@/lib/runtime/gateway-adapter.server");
     const { data: ex } = await db.from("replay_experiments").select("*").eq("id", data.experimentId).single();
@@ -142,8 +149,9 @@ export const saveCandidateAsVersion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ candidateId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, title, origin, proposal, status").eq("id", data.candidateId).maybeSingle();
+    const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, title, origin, proposal, status, eli_metadata").eq("id", data.candidateId).maybeSingle();
     if (!c) throw new Error("Candidate not found");
+    assertEliAdvisoryBoundary(c.eli_metadata);
     if (c.status !== "TESTED" && c.status !== "ACCEPTED") throw new Error("Only candidates with a finished replay test can be saved as a version");
     const { data: last } = await context.supabase.from("acceptance_decisions").select("kind, verdict").eq("candidate_id", c.id).order("created_at", { ascending: false }).limit(5);
     const ev = (last ?? []).find((x) => x.kind === "EVALUATION");
@@ -174,6 +182,9 @@ export const evaluateExperiment = createServerFn({ method: "POST" })
     const { data: ex } = await context.supabase.from("replay_experiments").select("id, organization_id, candidate_id, agent_id, status").eq("id", data.experimentId).maybeSingle();
     if (!ex) throw new Error("Experiment not found");
     await requireRole(context.supabase, ex.organization_id, "DEVELOPER");
+    const { data: candidate, error: candidateError } = await context.supabase.from("improvement_candidates").select("eli_metadata").eq("id", ex.candidate_id).single();
+    if (candidateError || !candidate) throw new Error("Candidate unavailable");
+    assertEliAdvisoryBoundary(candidate.eli_metadata);
     if (ex.status === "RUNNING") throw new Error("Finish the replay test before scoring it");
     const { evaluateReplay, DEFAULT_POLICY } = await import("@/lib/improve/evaluate");
     const [{ data: runs }, { data: pol }] = await Promise.all([
@@ -201,7 +212,9 @@ export const decideCandidate = createServerFn({ method: "POST" })
     const { data: ex } = await context.supabase.from("replay_experiments").select("id, organization_id, candidate_id").eq("id", data.experimentId).maybeSingle();
     if (!ex) throw new Error("Experiment not found");
     await requireRole(context.supabase, ex.organization_id, "ADMIN");
-    const { data: c } = await context.supabase.from("improvement_candidates").select("created_by, origin").eq("id", ex.candidate_id).single();
+    const { data: c, error: candidateError } = await context.supabase.from("improvement_candidates").select("created_by, origin, eli_metadata").eq("id", ex.candidate_id).single();
+    if (candidateError || !c) throw new Error("Candidate unavailable");
+    assertEliAdvisoryBoundary(c.eli_metadata);
     if (data.approve && c?.created_by === context.userId && c?.origin !== "TEMPLATE") throw new Error("You proposed this change, so another admin has to approve it");
     const { data: ev } = await context.supabase.from("acceptance_decisions").select("verdict").eq("candidate_id", ex.candidate_id).eq("kind", "EVALUATION").order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (data.approve && ev?.verdict !== "ACCEPT") throw new Error("Only candidates whose latest evaluation is ACCEPT can be approved");

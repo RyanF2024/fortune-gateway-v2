@@ -512,6 +512,13 @@
       "when": 1793093739430,
       "tag": "0072_eli_advisory_candidate_contract",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1793093848446,
+      "tag": "0073_eli_candidate_audit",
+      "breakpoints": true
     }
   ]
 }
