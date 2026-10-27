@@ -1,0 +1,10 @@
+import { expect, it } from "vitest";
+import { outcomeEconomics, type TaskEvaluation } from "./economics";
+import { evaluateBinaryFeedback, evaluateTechnical } from "./evaluate";
+const tech = { task_id: "a", definition_key: "technical", definition_version: 1, method: "DETERMINISTIC", ...evaluateTechnical({ status: "COMPLETED", output: [{ content: "OK" }] }) } as TaskEvaluation;
+const good = { task_id: "a", definition_key: "human_feedback", definition_version: 2, method: "HUMAN", status: "COMPLETED", ...evaluateBinaryFeedback(1) } as TaskEvaluation;
+it("thumbs up maps to success rather than a one-star failure", () => expect(evaluateBinaryFeedback(1).conclusion).toBe("PASS"));
+it("thumbs down maps to failure", () => expect(evaluateBinaryFeedback(-1).conclusion).toBe("FAIL"));
+it("rating changes reporting but never mutates the cost or charge", () => { const tasks = [{ id: "a", cost_amount: 2 }]; expect(outcomeEconomics(tasks, [tech]).summary.value).toBeNull(); const result = outcomeEconomics(tasks, [tech, good]); expect(result.summary.value).toBe(2); expect(result.billingImpact).toBe("REPORTING_ONLY"); expect(tasks[0]?.cost_amount).toBe(2); });
+it("human pass without technical proof is not success", () => expect(outcomeEconomics([{ id: "a", cost_amount: 2 }], [good]).summary.successes).toBe(0));
+it("Fabric unknown remote cost is not free even after a good rating", () => expect(outcomeEconomics([{ id: "a", cost_amount: 0, fabric_policy_id: "p" }], [tech, good], [{ task_id: "a", execution_target_id: "t", dispatch_evidence: { cost_known: false } }]).summary).toMatchObject({ value: null, unknown_cost: 1 }));

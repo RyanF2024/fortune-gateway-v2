@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DataTable, Metric, Panel } from "@/components/gateway/primitives";
 import { fmtPct, fmtUsd } from "@/lib/runtime-queries";
-import { classifyOutcome, costPerSuccess, outcomeByGroup, type EvalRow } from "@/lib/outcome/evaluate";
+import { costPerSuccess, outcomeByGroup } from "@/lib/outcome/evaluate";
+import { outcomeEconomics, type TaskEvaluation } from "@/lib/outcome/economics";
 
 /** Outcome evidence over a window. Read-only and advisory: it informs Economics and IMPROVE but never authorises a change. */
 export function OutcomeEvidencePanel({ orgId, days, mode, className }: { orgId: string; days: number; mode: "economics" | "improve"; className?: string }) {
@@ -10,17 +11,19 @@ export function OutcomeEvidencePanel({ orgId, days, mode, className }: { orgId: 
     queryKey: ["outcome-evidence", orgId, days],
     queryFn: async () => {
       const from = new Date(Date.now() - days * 864e5).toISOString();
-      const [t, e] = await Promise.all([
-        supabase.from("ai_tasks").select("id, cost_amount, agent_id, agents(name)").eq("organization_id", orgId).gte("created_at", from).limit(5000),
-        supabase.from("outcome_evaluations").select("task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", orgId).gte("created_at", from).limit(10000),
-      ]);
+      const t = await supabase.from("ai_tasks").select("id, cost_amount, fabric_policy_id, agent_id, agents(name)").eq("organization_id", orgId).gte("created_at", from).limit(2000);
+      const ids = (t.data ?? []).map(t => t.id);
+      const [e, attempts] = ids.length ? await Promise.all([
+        supabase.from("outcome_evaluations").select("task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", orgId).in("task_id", ids).limit(10000),
+        supabase.from("ai_executions").select("task_id, execution_target_id, dispatch_evidence").eq("organization_id", orgId).in("task_id", ids).limit(5000),
+      ]) : [{ data: [], error: null }, { data: [], error: null }];
       if (t.error || e.error) throw new Error("Could not load outcome evidence.");
-      const byTask = new Map<string, EvalRow[]>();
-      for (const r of e.data ?? []) { const l = byTask.get(r.task_id) ?? []; l.push(r as unknown as EvalRow); byTask.set(r.task_id, l); }
+      if (attempts.error) throw new Error("Attempt cost evidence unavailable.");
+      const costs = outcomeEconomics(t.data ?? [], (e.data ?? []) as unknown as TaskEvaluation[], attempts.data ?? []).rows;
       return (t.data ?? []).map((x: any) => ({
         key: x.agent_id ?? "none", label: x.agents?.name ?? "No agent",
-        state: classifyOutcome(byTask.get(x.id) ?? []).state,
-        cost: x.cost_amount == null ? null : Number(x.cost_amount),
+        state: costs.find(c => c.taskId === x.id)?.state ?? "NOT_EVALUATED",
+        cost: costs.find(c => c.taskId === x.id)?.cost ?? null,
       }));
     },
   });

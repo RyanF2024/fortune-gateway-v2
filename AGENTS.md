@@ -28,3 +28,5 @@
 - A partial unique index on canonical Fabric attempts is the durable single-send claim; duplicate workers return without closing or failing the owner's task, because request correlation alone cannot prevent double dispatch.
 - Fabric rechecks cancellation, absolute deadline and unchanged model/transport/permit at the final send boundary; ADMIN rule edits use version comparisons because admission latency and concurrent edits must not reuse stale authority.
 - Fabric attempt inspection projects metadata-only completion certainty and held exposure into run detail; unknown cost is never displayed as a confirmed zero charge.
+- Binary feedback is atomically projected by an application-owned trigger into append-only canonical outcome evidence; technical and fulfilment passes are both required, because thumbs up is not a one-star rating and human opinion alone is not execution proof.
+- Economics UI/API and ELI share canonical outcome cost aggregation, including unknown Fabric exposure; ratings affect reporting only and never mutate usage invoices or reservations.

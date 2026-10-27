@@ -48,7 +48,7 @@ function Economics() {
 
   const calc = useMemo(() => {
     if (!d) return null;
-    const k = kpis(d.tasks, d.execs);
+    const k = kpis(d.tasks, d.execs, d.evaluations);
     const waste = detectWaste(d.tasks, d.execs);
     const by = {
       application: groupCost(d.tasks, (t) => [t.application_id, t.applications?.name ?? "—"]),
@@ -80,9 +80,10 @@ function Economics() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <Metric label="total ai spend" value={fmtUsd(calc.k.total)} note={`${calc.k.runs} runs · ${days}d`} tone="attention" />
             <Metric label="cost / completed run" value={calc.k.costPerSuccess == null ? "—" : fmtUsd(calc.k.costPerSuccess)} note={`${calc.k.success} completed · not proof of usefulness`} tone="inference" />
+            <Metric label="cost / successful outcome" value={calc.k.costPerSuccessfulOutcome.value == null ? "—" : fmtUsd(calc.k.costPerSuccessfulOutcome.value)} note={`${calc.k.costPerSuccessfulOutcome.successes} proven · ${fmtPct(calc.k.costPerSuccessfulOutcome.coverage)} coverage · reporting only`} tone="verified" />
             <Metric label="waste (est.)" value={fmtUsd(calc.waste.reduce((a, w) => a + w.cost, 0))} note={calc.k.total ? fmtPct(calc.waste.reduce((a, w) => a + w.cost, 0) / calc.k.total) + " of spend" : "no spend yet"} tone="blocked" />
             <Metric label="saved by cache" value={fmtUsd(calc.k.cacheSaved)} note={`${calc.k.cacheHits} hits`} tone="verified" />
             <Metric label="platform fee" value={internal ? "$0" : fmtUsd(calc.k.managed * fee + calc.k.byok * fee)} note={internal ? "INTERNAL tenant · 0%" : `${(fee * 100).toFixed(1)}% of AI cost`} tone="runtime" />
@@ -114,7 +115,7 @@ function Economics() {
                       <button className="w-full text-left" onClick={() => show(`${DIMS[dim]}: ${g.label}`, g.taskIds)}>
                         <div className="flex items-baseline justify-between gap-3 font-mono text-xs">
                           <span><span className="text-primary">{fmtPct(g.share)}</span> {g.label}</span>
-                          <span className="text-muted-foreground">{fmtUsd(g.cost)} · {g.runs} runs · {g.success ? fmtUsd(g.cost / g.success) : "—"}/success</span>
+                          <span className="text-muted-foreground">{fmtUsd(g.cost)} · {g.runs} runs · {g.success ? fmtUsd(g.cost / g.success) : "—"}/completed</span>
                         </div>
                         <div className="mt-1 h-1 bg-border"><div className="h-1 bg-primary" style={{ width: `${g.share * 100}%` }} /></div>
                       </button>
@@ -173,7 +174,7 @@ function Economics() {
               </dl>
             </Panel>
             <Panel title="Expensive workflows" bodyClassName="p-0">
-              <DataTable columns={["application", "spend", "runs", "success", "cost / success"]}
+              <DataTable columns={["application", "spend", "runs", "completion rate", "cost / completed"]}
                 rows={calc.by.application.slice(0, 6).map((g) => [g.label, fmtUsd(g.cost), g.runs, fmtPct(g.runs ? g.success / g.runs : null), g.success ? fmtUsd(g.cost / g.success) : "—"])} />
             </Panel>
           </div>

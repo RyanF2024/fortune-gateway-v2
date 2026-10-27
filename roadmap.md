@@ -36,6 +36,11 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
+- [x] Canary preparation: real Hybrid Canary agent, ASSURE A1-approved v1, inactive scoped public-text policy saved/read back and ACCEPT request submitted via signed-in UI (docs/build09-canary-outcome-report.md)
+- [ ] Canary execution authorisation: BLOCKED — no active ACCEPT policy/permit, agent not live, target readiness UNKNOWN and sending/cutover controls remain off; do not invent rules or evidence to clear them
+- [x] Reporting-only outcome economics: binary feedback projection into canonical outcome evaluations; shared Economics/UI/API/ELI cost-per-success and execution-outcome links; genuine technical evaluation read-back in Economics/Improve, 231 tests pass; invoices/charges unchanged
+- [ ] Outcome live feedback/API verification: UNTESTED — no genuine user rating supplied; no fabricated rating or temporary billing traffic created
+- [x] Build 09 continuation (10:11 request): canary preparation and canonical execution/outcome reporting implemented at the existing approval boundary; full recovery/operational acceptance remains HOLD
 - [x] Build 09 continuation: ADMIN safety-contract create/edit, canonical attempt inspection, durable single-send claim and final-send deadline/cancellation/authority rechecks; 226 tests pass, signed-in controls verified and A–J report in docs/build09-continuation-report.md; production unchanged
 - [ ] Build 09 rule save/edit and actual attempt UI read-back: UNTESTED — legitimate governed agent/version/policy/permit/ready-target prerequisites absent; no substitute evidence or production-enabling configuration created
 - [x] Build 09 follow-up: canonical bounded hybrid target readiness, additional attempts and recorded privacy checks in Improve/ELI; hybrid review metadata on existing advisory model/version recommendations; no execution authority

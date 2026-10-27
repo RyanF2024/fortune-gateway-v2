@@ -2,9 +2,10 @@
 // Economics measures and diagnoses — it never changes production execution.
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { outcomeEconomics, type TaskEvaluation } from "./outcome/economics";
 
 export type EcoTask = {
-  id: string; trace_id: string; status: string; created_at: string; cost_amount: number;
+  id: string; trace_id: string; status: string; created_at: string; cost_amount: number; fabric_policy_id?: string | null;
   input_tokens: number; output_tokens: number; total_tokens: number; latency_ms: number | null;
   input_snapshot: unknown; metadata: Record<string, any> | null;
   application_id: string; agent_id: string | null; selected_model_id: string | null; selected_provider_id: string | null;
@@ -12,7 +13,7 @@ export type EcoTask = {
   models: { model_identifier: string; input_cost_per_unit: number; output_cost_per_unit: number } | null;
   providers: { name: string | null; connection_mode: string } | null;
 };
-export type EcoExec = { task_id: string; attempt_number: number; status: string; actual_cost: number; model_id: string | null };
+export type EcoExec = { task_id: string; attempt_number: number; status: string; actual_cost: number; model_id: string | null; execution_target_id?: string | null; dispatch_evidence?: unknown };
 export type EcoModel = { id: string; model_identifier: string; input_cost_per_unit: number; output_cost_per_unit: number; status: string; capabilities: string[] };
 
 export function useEconomicsData(orgId: string, days: number) {
@@ -24,21 +25,25 @@ export function useEconomicsData(orgId: string, days: number) {
       const from = new Date(Date.now() - days * 86400_000).toISOString();
       const [t, e, m, tl, org] = await Promise.all([
         supabase.from("ai_tasks")
-          .select("id, trace_id, status, created_at, cost_amount, input_tokens, output_tokens, total_tokens, latency_ms, input_snapshot, metadata, application_id, agent_id, selected_model_id, selected_provider_id, applications(name), agents(name), models:selected_model_id(model_identifier, input_cost_per_unit, output_cost_per_unit), providers:selected_provider_id(name, connection_mode)")
+          .select("id, trace_id, status, created_at, cost_amount, fabric_policy_id, input_tokens, output_tokens, total_tokens, latency_ms, input_snapshot, metadata, application_id, agent_id, selected_model_id, selected_provider_id, applications(name), agents(name), models:selected_model_id(model_identifier, input_cost_per_unit, output_cost_per_unit), providers:selected_provider_id(name, connection_mode)")
           .eq("organization_id", orgId).gte("created_at", from).order("created_at", { ascending: false }).limit(2000),
-        supabase.from("ai_executions").select("task_id, attempt_number, status, actual_cost, model_id")
+        supabase.from("ai_executions").select("task_id, attempt_number, status, actual_cost, model_id, execution_target_id, dispatch_evidence")
           .eq("organization_id", orgId).gte("created_at", from).limit(5000),
         supabase.from("models").select("id, model_identifier, input_cost_per_unit, output_cost_per_unit, status, capabilities").eq("organization_id", orgId),
         supabase.from("tool_executions").select("id, decision").eq("organization_id", orgId).gte("created_at", from).limit(5000),
         supabase.from("organisations").select("name, organization_type, platform_fee_rate, plan").eq("id", orgId).maybeSingle(),
       ]);
       if (t.error) throw t.error;
+      const ids = (t.data ?? []).map(x => x.id);
+      const evaluations = ids.length ? await supabase.from("outcome_evaluations").select("task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", orgId).in("task_id", ids).limit(10000) : { data: [], error: null };
+      if (e.error || evaluations.error) throw new Error("Outcome cost evidence unavailable.");
       return {
         tasks: (t.data ?? []) as unknown as EcoTask[],
         execs: (e.data ?? []) as EcoExec[],
         models: (m.data ?? []) as EcoModel[],
         toolCalls: tl.data?.length ?? 0,
         org: org.data,
+        evaluations: (evaluations.data ?? []) as unknown as TaskEvaluation[],
       };
     },
   });
@@ -69,7 +74,7 @@ export function dailySpend(tasks: EcoTask[], days: number) {
   return out;
 }
 
-export function kpis(tasks: EcoTask[], execs: EcoExec[]) {
+export function kpis(tasks: EcoTask[], execs: EcoExec[], evaluations: TaskEvaluation[] = []) {
   const total = tasks.reduce((a, t) => a + n(t.cost_amount), 0);
   const ok = tasks.filter((t) => t.status === "COMPLETED");
   const failed = tasks.filter((t) => t.status === "FAILED" || t.status === "TIMEOUT");
@@ -79,6 +84,8 @@ export function kpis(tasks: EcoTask[], execs: EcoExec[]) {
   return {
     total, runs: tasks.length, success: ok.length, failed: failed.length,
     costPerSuccess: ok.length ? total / ok.length : null,
+    costPerSuccessfulOutcome: outcomeEconomics(tasks, evaluations, execs).summary,
+    billingImpact: "REPORTING_ONLY",
     costPer1kTokens: tasks.reduce((a, t) => a + t.total_tokens, 0) ? (total / tasks.reduce((a, t) => a + t.total_tokens, 0)) * 1000 : null,
     managed: total - byok, byok,
     cacheHits: cacheHits.length,
