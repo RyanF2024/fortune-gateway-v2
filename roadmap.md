@@ -36,6 +36,7 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
+- [ ] ELI follow-up: explicit per-agent outcome criteria; advisory token/model/agent-version recommendations fed into existing IMPROVE candidates; preserve disabled execution paths and verify available flows
 - [x] Playbook suggestions + version trials wired in; phone-safe tabs
 - [~] Priority 0 hardening: app-key isolation fixed; paid-tier routing waits on real payments
 - [x] Build 01: Intelligence Fabric registry, node API, Fabric page
