@@ -13,8 +13,10 @@ import { btnGhost, btnPrimary, inputCls, slugify, useCurrentOrg } from "@/lib/re
 import { pageMeta } from "@/lib/seo";
 import { changeDispatchAdmin, getDispatchAdmin } from "@/lib/fabric/admin.functions";
 import { CutoverTab } from "@/components/gateway/CutoverTab";
+import { ContextTab } from "@/components/gateway/ContextTab";
+import { Button } from "@/components/ui/button";
 
-const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies", "dispatch", "cutover"] as const;
+const TABS = ["nodes", "runtimes", "models", "providers", "capabilities", "health", "targets", "strategies", "dispatch", "cutover", "context"] as const;
 type Tab = (typeof TABS)[number];
 const NODE_TYPES = [
   ["LOCAL_WORKSTATION", "Local workstation (e.g. Mac Studio)"], ["ON_PREM_SERVER", "On-premises server (e.g. Ghost Core)"],
@@ -30,7 +32,7 @@ const ago = (t: string | null) => (t ? new Date(t).toLocaleString() : "never");
 export const Route = createFileRoute("/_authenticated/app/fabric")({
   staticData: { sitemap: false },
   validateSearch: (s) => z.object({ tab: z.enum(TABS).optional() }).parse(s),
-  head: () => ({ meta: pageMeta({ title: "Intelligence Fabric — FORTUNE//GATEWAY", description: "Compute nodes, runtimes, models and providers: where your AI runs and how.", ogDescription: "Where your AI runs, and how.", noindex: true }) }),
+  head: () => ({ meta: pageMeta({ title: "Intelligence Fabric — FORTUNE//GATEWAY", description: "Compute targets, governed context and controlled execution in FORTUNE//GATEWAY.", ogDescription: "Inspect compute targets, context evidence and controlled execution.", noindex: true }) }),
   component: Fabric,
 });
 
@@ -88,7 +90,7 @@ function Fabric() {
           </div>
           <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
             {TABS.map((t) => (
-              <button key={t} onClick={() => nav({ to: "/app/fabric", search: { tab: t } })} className={`shrink-0 whitespace-nowrap px-3 py-2 font-mono text-[11px] uppercase tracking-[0.14em] ${tab === t ? "border-b-2 border-runtime text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{t}</button>
+              <Button variant="ghost" key={t} onClick={() => nav({ to: "/app/fabric", search: { tab: t } })} className={`shrink-0 rounded-none whitespace-nowrap px-3 py-2 font-mono text-[11px] uppercase ${tab === t ? "border-b-2 border-runtime text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{t}</Button>
             ))}
           </div>
           {err && <p className="mb-3 text-sm text-blocked">{err}</p>}
@@ -135,6 +137,7 @@ function Fabric() {
               )}
               {tab === "dispatch" && <DispatchTab key={orgId} orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} nodes={d.nodes} />}
               {tab === "cutover" && <CutoverTab key={orgId} orgId={orgId} isAdmin={atLeast(role, "ADMIN")} targets={d.targets} />}
+              {tab === "context" && <ContextTab key={orgId} orgId={orgId} isAdmin={atLeast(role, "ADMIN")} canOperate={canOps} targets={d.targets} />}
             </>
           )}
           <div className="mt-8"><GatewayFabric height={320} /></div>
