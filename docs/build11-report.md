@@ -30,7 +30,7 @@ Full suite 307/307 pass; preview build OK. Not run: live replay (billable, ADMIN
 | Automatic rollback from replay | Not built (out of scope) |
 
 ## Known limits
-- The gateway adapter has no hard output-token cap; reservation assumes 8000 output tokens, so it is a bounded estimate.
+- Replay sends carry a hard provider-side `max_output_tokens` cap (8000, reasoning included) and the reservation prices exactly that cap; cut-off answers are recorded as failed sends (OUTPUT_CAP_REACHED) with real cost. Input tokens remain a character-based estimate.
 - Legacy experiments (recent-runs sample) are always shown as Insufficient evidence.
 - Existing fixed-rule evaluation/sign-off path is unchanged and is not ACCEPT authority.
 

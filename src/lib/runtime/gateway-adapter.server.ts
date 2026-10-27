@@ -43,6 +43,8 @@ export async function runManagedAdapter(
   onDelta?: (text: string) => void,
   tools?: { defs: GatewayToolDef[]; choice: "auto" | "none" | "required" },
   reasoningEffort: ReasoningEffort = "low",
+  /** Hard provider-side output cap (includes reasoning tokens). Omitted = unchanged default behaviour. */
+  maxOutputTokens?: number,
 ): Promise<AdapterResult> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) return { ok: false, status: 500, code: "PROVIDER_NOT_CONFIGURED", message: "Managed AI is not configured.", retryable: false };
@@ -60,6 +62,7 @@ export async function runManagedAdapter(
           tools: tools.defs.map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.parameters })),
           tool_choice: tools.choice,
         } : {}),
+        ...(maxOutputTokens ? { max_output_tokens: maxOutputTokens } : {}),
         stream: true,
         store: false,
         reasoning: { effort: reasoningEffort, summary: "auto" },

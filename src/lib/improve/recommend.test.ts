@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recommendReplay, replayWorstCaseUsd, type ReplayOutcome, type ReplayRun } from "./recommend";
+import { recommendReplay, replayWorstCaseUsd, replayTruncated, REPLAY_MAX_OUTPUT_TOKENS, type ReplayOutcome, type ReplayRun } from "./recommend";
 
 const ids = ["t1", "t2"];
 const runs: ReplayRun[] = ids.flatMap((t) => (["BASELINE", "CANDIDATE"] as const).map((arm) => ({ id: `${t}-${arm}`, source_task_id: t, arm, status: "COMPLETED", latency_ms: arm === "BASELINE" ? 200 : 100, cost_usd: 0.01 })));
@@ -50,5 +50,15 @@ describe("replay recommendation", () => {
     const r = recommendReplay({ ...base, outcomes: rows });
     expect(r.dimensions.fulfilment.candidate).toBe(50);
     expect(r.verdict).toBe("KEEP_BASELINE");
+  });
+  it("the reservation prices the exact hard output cap sent to the provider", () => {
+    expect(REPLAY_MAX_OUTPUT_TOKENS).toBe(8000);
+    const r = replayWorstCaseUsd([], { input_cost_per_unit: 0, output_cost_per_unit: 10 });
+    expect(r).toBeCloseTo((REPLAY_MAX_OUTPUT_TOKENS * 10) / 1e6, 9);
+  });
+  it("an answer cut off by the cap or refused is not a complete answer", () => {
+    expect(replayTruncated("max_output_tokens")).toBe(true);
+    expect(replayTruncated("refusal")).toBe(true);
+    expect(replayTruncated("stop")).toBe(false);
   });
 });

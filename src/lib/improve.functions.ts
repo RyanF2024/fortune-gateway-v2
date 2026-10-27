@@ -132,7 +132,7 @@ export const runExperimentStep = createServerFn({ method: "POST" })
         await db.from("replay_runs").upsert({ organization_id: ex.organization_id, experiment_id: ex.id, source_task_id: s.id, arm, model_identifier: a.model, reasoning_effort: a.effort, status: "FAILED", output: null, input_tokens: 0, output_tokens: 0, cost_usd: 0, latency_ms: null, error_code: "MODEL_NOT_MANAGED" }, { onConflict: "experiment_id,source_task_id,arm", ignoreDuplicates: true });
         continue;
       }
-      const { replayWorstCaseUsd } = await import("@/lib/improve/recommend");
+      const { replayWorstCaseUsd, REPLAY_MAX_OUTPUT_TOKENS, replayTruncated } = await import("@/lib/improve/recommend");
       const estimate = replayWorstCaseUsd(msgs, price);
       const { data: claimed, error: claimError } = await db.rpc("replay_claim_send", { _experiment: ex.id, _task: s.id, _arm: arm, _estimate: estimate });
       if (claimError) throw new Error("Replay spend could not be reserved");
@@ -142,16 +142,19 @@ export const runExperimentStep = createServerFn({ method: "POST" })
         continue;
       }
       const started = Date.now();
-      const r = await runManagedAdapter(a.model, msgs, AbortSignal.timeout(90000), undefined, undefined, a.effort as any);
+      const r = await runManagedAdapter(a.model, msgs, AbortSignal.timeout(90000), undefined, undefined, a.effort as any, REPLAY_MAX_OUTPUT_TOKENS);
+      // Cut-off or refused answers keep their real usage/cost but are recorded as failed sends, never as complete answers.
+      const cut = r.ok && replayTruncated(r.finishReason);
+      const good = r.ok && !cut;
       const cost = r.ok ? (r.inputTokens * Number(price.input_cost_per_unit) + r.outputTokens * Number(price.output_cost_per_unit)) / 1e6 : null;
       await db.rpc("replay_settle_send", { _experiment: ex.id, _task: s.id, _arm: arm, _cost: cost as any });
       const { data: run } = await db.from("replay_runs").upsert({
         organization_id: ex.organization_id, experiment_id: ex.id, source_task_id: s.id, arm, model_identifier: a.model, reasoning_effort: a.effort,
-        status: r.ok ? "COMPLETED" : "FAILED", output: r.ok ? r.text.slice(0, 20000) : null, input_tokens: r.ok ? r.inputTokens : 0, output_tokens: r.ok ? r.outputTokens : 0,
-        cost_usd: cost ?? 0, latency_ms: r.ok ? Date.now() - started : null, error_code: r.ok ? null : r.code,
+        status: good ? "COMPLETED" : "FAILED", output: r.ok ? r.text.slice(0, 20000) : null, input_tokens: r.ok ? r.inputTokens : 0, output_tokens: r.ok ? r.outputTokens : 0,
+        cost_usd: cost ?? 0, latency_ms: good ? Date.now() - started : null, error_code: good ? null : cut ? "OUTPUT_CAP_REACHED" : (r as any).code,
       }, { onConflict: "experiment_id,source_task_id,arm", ignoreDuplicates: true }).select("id").maybeSingle();
       if (run) await db.from("replay_outcome_evaluations").insert([
-        { organization_id: ex.organization_id, experiment_id: ex.id, replay_run_id: run.id, definition_key: "technical", method: "DETERMINISTIC", status: "COMPLETED", conclusion: r.ok && r.text.trim() ? "PASS" : "FAIL", criteria_version: null },
+        { organization_id: ex.organization_id, experiment_id: ex.id, replay_run_id: run.id, definition_key: "technical", method: "DETERMINISTIC", status: "COMPLETED", conclusion: good && r.text.trim() ? "PASS" : "FAIL", criteria_version: null },
         { organization_id: ex.organization_id, experiment_id: ex.id, replay_run_id: run.id, definition_key: "fulfilment", method: "DETERMINISTIC", status: "NOT_EVALUATED", conclusion: null, criteria_version: null },
       ]);
     }
