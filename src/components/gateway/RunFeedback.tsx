@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Panel } from "@/components/gateway/primitives";
+import { Button } from "@/components/ui/button";
 
 export function RunFeedback({ task }: { task: { id: string; organization_id: string; agent_id: string | null; metadata: any } }) {
   const qc = useQueryClient();
@@ -28,18 +29,19 @@ export function RunFeedback({ task }: { task: { id: string; organization_id: str
     toast.success("Feedback recorded");
     setRating(null); setCorrection(""); setComment("");
     qc.invalidateQueries({ queryKey: ["feedback", task.id] });
+    for (const key of ["outcome", "outcome-evidence", "economics", "eli", "improve", "run"]) void qc.invalidateQueries({ queryKey: [key] });
   };
   return (
     <Panel className="mt-6" title="Feedback">
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => setRating(1)} className={`rounded border px-3 py-1 font-mono text-xs ${rating === 1 ? "border-verified text-verified" : "border-border text-muted-foreground"}`}>▲ good answer</button>
-        <button onClick={() => setRating(-1)} className={`rounded border px-3 py-1 font-mono text-xs ${rating === -1 ? "border-blocked text-blocked" : "border-border text-muted-foreground"}`}>▼ bad answer</button>
+        <Button variant="outline" onClick={() => setRating(1)} className={rating === 1 ? "border-verified text-verified" : "text-muted-foreground"}>▲ good answer</Button>
+        <Button variant="outline" onClick={() => setRating(-1)} className={rating === -1 ? "border-blocked text-blocked" : "text-muted-foreground"}>▼ bad answer</Button>
       </div>
       {rating && (
         <div className="mt-3 space-y-2">
           {rating === -1 && <textarea value={correction} onChange={(e) => setCorrection(e.target.value)} maxLength={20000} placeholder="Corrected answer (optional) — what it should have said" className="h-24 w-full rounded border border-border bg-background p-2 font-mono text-xs" />}
           <input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} placeholder="Comment (optional)" className="w-full rounded border border-border bg-background p-2 text-xs" />
-          <button disabled={busy} onClick={submit} className="rounded bg-primary px-3 py-1 font-mono text-xs text-primary-foreground disabled:opacity-50">{busy ? "Saving…" : "Submit feedback"}</button>
+          <Button disabled={busy} onClick={submit}>{busy ? "Saving…" : "Submit feedback"}</Button>
         </div>
       )}
       <ul className="mt-4 space-y-1">

@@ -29,6 +29,11 @@ export function evaluateHumanRating(rating: number): { conclusion: Conclusion; d
   const r: Conclusion = rating >= 4 ? "PASS" : rating === 3 ? "PARTIAL" : "FAIL";
   return { conclusion: r, dimensions: [{ dimension: "task_fulfilment", result: r, critical: true, note: `Human rating ${rating}/5.` }] };
 }
+export function evaluateBinaryFeedback(rating: number): { conclusion: Conclusion; dimensions: DimensionResult[] } {
+  if (rating !== 1 && rating !== -1) throw new Error("Binary feedback must be 1 or -1.");
+  const result = rating === 1 ? "PASS" : "FAIL";
+  return { conclusion: result, dimensions: [{ dimension: "task_fulfilment", result, critical: true, note: rating === 1 ? "Human thumbs up." : "Human thumbs down." }] };
+}
 
 /** Combine evaluations. Missing evidence is never a pass; any critical failure wins over passes. */
 export function classifyOutcome(evals: EvalRow[]): { state: OutcomeState; reason: string } {
@@ -39,7 +44,8 @@ export function classifyOutcome(evals: EvalRow[]): { state: OutcomeState; reason
   if (done.every((e) => e.conclusion === "NOT_APPLICABLE")) return { state: "NOT_APPLICABLE", reason: "Cancelled or blocked before an outcome." };
   const fulfilment = done.some((e) => e.dimensions.some((d) => d.dimension === "task_fulfilment" && d.result === "PASS"));
   if (done.some((e) => e.conclusion === "PARTIAL")) return { state: "PARTIAL", reason: "At least one check was partial." };
-  if (fulfilment) return { state: "SUCCEEDED", reason: "Technical and fulfilment checks passed." };
+  const technical = done.some(e => e.dimensions.some(d => d.dimension === "technical_correctness" && d.result === "PASS"));
+  if (fulfilment && technical) return { state: "SUCCEEDED", reason: "Technical and fulfilment checks passed." };
   return { state: "INCONCLUSIVE", reason: "Technically fine; usefulness not yet evidenced." };
 }
 
