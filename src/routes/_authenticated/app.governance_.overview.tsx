@@ -37,6 +37,18 @@ function Overview() {
         <Metric label="Failed ASSURE checks (7 days)" value={n(d?.assureFailures)} tone="blocked" />
       </div>
 
+      <Panel title="Rule changes that affect open work (automatic, last 30 days)" className="mt-6" bodyClassName="p-0">
+        {!d ? <Empty>Loading…</Empty> : d.alerts.state === "ADMIN_ONLY" ? <Empty>Only admins can see rule-change alerts.</Empty> : d.alerts.state !== "OK" ? <Empty>Couldn't read alerts.</Empty> : !d.alerts.rows.length ? <Empty>No rule change has touched a waiting approval or a failed run.</Empty> :
+          <DataTable columns={["when", "rule", "change", "version", "affected"]} rows={d.alerts.rows.map((a) => [when(a.at), a.kind, a.action,
+            a.fromVersion !== null || a.toVersion !== null ? `${a.fromVersion ?? "—"} → ${a.toVersion ?? "—"}` : "not recorded",
+            <span key={a.id} className="flex flex-wrap gap-2">
+              {a.pendingIds.length > 0 && <StatusCapsule tone="attention">{a.pendingIds.length} waiting approval{a.pendingIds.length > 1 ? "s" : ""}</StatusCapsule>}
+              {a.failedIds.length > 0 && <StatusCapsule tone="blocked">{a.failedIds.length} failed run{a.failedIds.length > 1 ? "s" : ""}</StatusCapsule>}
+              {a.pendingIds.slice(0, 3).map((id) => <Link key={id} to="/app/accept/requests/$id" params={{ id }} className="text-xs underline">request</Link>)}
+              {a.failedIds.slice(0, 3).map((id) => <Link key={id} to="/app/runs/$id" params={{ id }} className="text-xs underline">run</Link>)}
+            </span>])} />}
+      </Panel>
+
       <Panel title="Pending approvals" className="mt-6" bodyClassName="p-0">
         {!d ? <Empty>Loading…</Empty> : d.pending.state !== "OK" ? <Empty>Couldn't read approval requests.</Empty> : !d.pending.rows.length ? <Empty>No ACCEPT requests are waiting.</Empty> :
           <DataTable columns={["submitted", "change", "risk", "traffic", "status"]} rows={d.pending.rows.map((r: any) => [
