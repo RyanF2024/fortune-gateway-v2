@@ -4169,6 +4169,79 @@ export type Database = {
           },
         ]
       }
+      outcome_evaluations: {
+        Row: {
+          conclusion: string | null
+          created_at: string
+          created_by: string | null
+          definition_key: string
+          definition_version: number
+          dimensions: Json
+          execution_id: string | null
+          id: string
+          idempotency_key: string
+          method: string
+          organization_id: string
+          provenance: Json
+          status: string
+          task_id: string
+        }
+        Insert: {
+          conclusion?: string | null
+          created_at?: string
+          created_by?: string | null
+          definition_key: string
+          definition_version: number
+          dimensions?: Json
+          execution_id?: string | null
+          id?: string
+          idempotency_key: string
+          method: string
+          organization_id: string
+          provenance?: Json
+          status: string
+          task_id: string
+        }
+        Update: {
+          conclusion?: string | null
+          created_at?: string
+          created_by?: string | null
+          definition_key?: string
+          definition_version?: number
+          dimensions?: Json
+          execution_id?: string | null
+          id?: string
+          idempotency_key?: string
+          method?: string
+          organization_id?: string
+          provenance?: Json
+          status?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outcome_evaluations_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "ai_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outcome_evaluations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outcome_evaluations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       playbook_agents: {
         Row: {
           agent_id: string

@@ -5,6 +5,7 @@ import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives
 import { supabase } from "@/integrations/supabase/client";
 import { fmtMs, fmtUsd, runTone } from "@/lib/runtime-queries";
 import { RunFeedback } from "@/components/gateway/RunFeedback";
+import { OutcomePanel } from "@/components/gateway/OutcomePanel";
 import { assessTrace, safePayload, TRACE_EVENT_LIMIT } from "@/lib/trace/assess";
 
 export const Route = createFileRoute("/_authenticated/app/runs/$id")({
@@ -110,6 +111,7 @@ function RunDetail() {
             </ol>
             {run.data?.truncated && <p className="mt-2 text-xs text-muted-foreground">Showing the first {TRACE_EVENT_LIMIT} records.</p>}
           </Panel>
+          <OutcomePanel taskId={t.id} />
           <RunFeedback task={t} />
         </>
       )}
