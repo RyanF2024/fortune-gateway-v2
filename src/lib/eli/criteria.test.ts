@@ -1,0 +1,24 @@
+import { expect, it } from "vitest";
+import { checkBaseline, criteriaSchema, recommendForVersion, type OutcomeCriteria } from "./criteria";
+import type { EliTask, EliEvaluation } from "./evidence";
+const criteria: OutcomeCriteria = { objective: "Answer the required task correctly", definition_key: "task", definition_version: 1, required_dimensions: ["task_fulfilment", "correctness"], min_runs: 1, min_token_reduction_pct: 10, max_latency_increase_pct: 0 };
+const task: EliTask = { id: "t", organization_id: "org", application_id: "app", agent_id: "a", selected_model_id: "m", status: "COMPLETED", input_snapshot: [], metadata: { agent_version_id: "v" }, cost_amount: 2, created_at: "now" };
+const evaluation: EliEvaluation = { id: "e", task_id: "t", definition_key: "task", definition_version: 1, method: "HUMAN", status: "COMPLETED", conclusion: "PASS", dimensions: [{ dimension: "task_fulfilment", result: "PASS", critical: true, note: "" }, { dimension: "correctness", result: "PASS", critical: true, note: "" }] };
+const base = { id: "v", agent_id: "a", system_prompt: "Mandatory constraints", model_identifier: "current", reasoning_effort: "high", cache_enabled: false, tool_slugs: [] };
+it("requires task fulfilment in explicit outcome criteria", () => { expect(criteriaSchema.safeParse({ ...criteria, required_dimensions: ["technical_correctness"] }).success).toBe(false); });
+it("completion without required outcome dimensions is inconclusive", () => { expect(checkBaseline([task], [], criteria).state).toBe("INCONCLUSIVE"); });
+it("requires every required dimension to pass", () => { expect(checkBaseline([task], [{ ...evaluation, dimensions: evaluation.dimensions.slice(0, 1) }], criteria).state).toBe("INCONCLUSIVE"); });
+it("rejects incompatible rubric versions", () => { expect(checkBaseline([task], [{ ...evaluation, definition_version: 2 }], criteria).state).toBe("INCONCLUSIVE"); });
+it("critical failure overrides passing evidence", () => { expect(checkBaseline([task], [evaluation, { ...evaluation, id: "failure", conclusion: "FAIL" }], criteria).state).toBe("FAIL"); });
+it("explicit matching outcome dimensions pass the baseline only", () => { expect(checkBaseline([task], [evaluation], criteria).state).toBe("PASS"); });
+it("minimum sample count is enforced", () => { expect(checkBaseline([task], [evaluation], { ...criteria, min_runs: 2 }).state).toBe("INCONCLUSIVE"); });
+it("token recommendations preserve mandatory context", () => { expect(recommendForVersion(base, [task], [], criteria, 1, [])[0]?.proposed).toMatchObject({ preserve_mandatory_context: true, target_reduction_pct: 10 }); });
+it("agent-version recommendation lowers effort without removing instructions", () => { expect(recommendForVersion(base, [task], [], criteria, 1, []).find(r => r.type === "AGENT_VERSION")?.proposed).toMatchObject({ reasoning_effort: "medium", system_prompt_unchanged: true }); });
+it("no version workload means no invented recommendations", () => { expect(recommendForVersion(base, [{ ...task, agent_id: "foreign" }], [], criteria, 1, [])).toEqual([]); });
+it("model recommendation requires registry capabilities and labels eligibility gaps", () => {
+ const models = [{ id: "m", model_identifier: "current", status: "ACTIVE", capabilities: ["json"], input_cost_per_unit: 1000, output_cost_per_unit: 1000 }, { id: "cheap", model_identifier: "cheap", status: "ACTIVE", capabilities: [], input_cost_per_unit: 1, output_cost_per_unit: 1 }];
+ const tasks = [{ ...task, input_tokens: 1000, output_tokens: 1000 }];
+ expect(recommendForVersion(base, tasks, [], criteria, 1, models).filter(r => r.type === "MODEL_SWITCH")).toEqual([]);
+ models[1]?.capabilities.push("json");
+ const r = recommendForVersion(base, tasks, [], criteria, 1, models).find(r => r.type === "MODEL_SWITCH"); expect(r?.estimatedSaving).toBeCloseTo(1.998); expect(r?.blockers.join(" ")).toContain("not verified");
+});

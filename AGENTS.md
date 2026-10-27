@@ -21,3 +21,4 @@
 - Execution event sequence numbers are assigned by a database trigger under a per-task lock; producers never own ordering, so runtime and Context records cannot collide.
 - Outcome evaluations are append-only rows linked to canonical tasks/attempts; status and conclusion are separate and missing evidence is never a pass, because technical success is not outcome success.
 - ELI uses bounded on-demand canonical evidence and immutable metadata on IMPROVE candidates; executable proposals remain unchanged and ELI candidates cannot enter replay/approval/version-save paths, because advisory repetition is not proof of safe removal or release authority.
+- ELI outcome requirements are append-only versions on existing acceptance policies; recommendation snapshots reference the exact version and canonical dimensions, because criteria changes must never re-judge historic proposals silently.
