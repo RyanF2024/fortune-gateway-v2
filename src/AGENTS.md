@@ -60,4 +60,4 @@
 
 - Fabric cutover reuses the runtime seam and canonical task/routing snapshots; row-locked per-attempt worst-case reservations are never refunded, so concurrent dispatch cannot understate exposure.
 - Cutover is member-read and ADMIN-mutated; database-computed evidence gates expansion and pauses, with pure test mirrors, because browser state must never grant traffic.
-- Policy-bound requests outside cutover fail closed: the legacy provider loop cannot independently prove target-specific constraints.
+- Policy-bound requests outside cutover require an independently eligible managed target and existing approval/permit checks; tools, legacy fallback chains and missing proofs fail closed because the legacy loop cannot prove those constraints.

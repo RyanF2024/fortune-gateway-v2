@@ -46,5 +46,6 @@
 - [x] Build 03 finish request (2026-10-23): connect runtime, admin workflow, verified check-ins, Dispatch checklist, 24-hour approval freshness, tests and signed-in verification
 - [x] Build 03: implement approved policy, adapter, credentials, dispatch seam, telemetry and Fabric controls with production dispatch disabled
 - [x] Build 03: owner signed off 2026-10-26 with known gaps accepted (no real local machine run, sending step lacks automated tests, limited V2 re-tests)
-- [ ] Build 04: finish approved cutover switch/cohorts, runtime admission, automatic pause, admin controls, tests and A–J report (2026-10-27)
+- [x] Build 04 implementation (2026-10-27): cutover switch/cohorts, per-attempt atomic exposure reservation, automatic pause, evidence-gated expansion, admin Cutover tab and A–J report; 96 Fabric tests pass including existing 48, signed-in controls verified
+- [ ] Build 04 production acceptance: HOLD — owner review plus real approved-target canary and broader live regressions/concurrency checks needed; switches remain off (see docs/build04-report.md)
 - [ ] Builds 5-9 of the V3 blueprint (not started)

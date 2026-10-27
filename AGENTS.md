@@ -15,5 +15,5 @@
 - Tenancy is organisations plus protected membership helpers; client-supplied IDs never grant access.
 - Reuse canonical runtime tasks, executions, decisions, events, governance and billing; never create parallel ledgers.
 - Fabric cutover is additive, disabled by default, ADMIN-controlled, and reserves worst-case exposure under a database row lock before every attempt.
-- Build 03 safety gates remain independent; policy-bound workloads have no implicit legacy/cloud escape because that path cannot prove target constraints.
+- Build 03 safety gates remain independent; policy-bound workloads need independently verified managed-target proof before V2 can run, with no implicit fallback escape.
 - Database evidence gates expansion and automatic pauses; browser state and AI output never authorise traffic.
