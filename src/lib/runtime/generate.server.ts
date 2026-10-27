@@ -11,6 +11,7 @@ import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
 import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./gateway-adapter.server";
 import { planFabric, runFabric } from "@/lib/fabric/run.server";
+import { canResumeAfterOutput } from "@/lib/fabric/hybrid-safety";
 import { FabricBlocked } from "@/lib/fabric/dispatch-policy";
 import type { FabricPlan } from "@/lib/fabric/dispatch.server";
 import { resolveCutover, recordCutover, guardEstablishedPath, observeCutover, evaluateCutover, type CutoverContext } from "@/lib/fabric/cutover.server";
@@ -436,7 +437,7 @@ export async function runRequest(
     const targetKind = fabricPlan.targets.find((t) => t.id === out.targetId)?.kind ?? "NODE";
     const total = out.inputTokens + out.outputTokens;
     const output = [{ role: "assistant", content: out.text }];
-    await Promise.all([
+    const fabricWrites = await Promise.all([
       db.from("ai_tasks").update({
         status: "COMPLETED", output: output as any, completed_at: new Date().toISOString(), latency_ms: Date.now() - started,
         selected_model_id: out.modelId, selected_provider_id: out.providerId,
@@ -444,6 +445,7 @@ export async function runRequest(
       }).eq("id", taskId),
       flush(),
     ]);
+    if (fabricWrites[0]?.error) return finishFailed(503, "RECONCILIATION_REQUIRED", "The result could not be saved; do not resend automatically.");
     await evaluateCutover(db, cutover);
     await afterRun(db, org, taskId, { rolloutAgent: rollout ? agent?.id : undefined, tokens: total, costUsd: out.costUsd, byok: targetKind !== "MANAGED" });
     return {
@@ -603,6 +605,7 @@ export async function runRequest(
       lastFailure = { status: why === "timeout" ? 504 : result.status, code, message };
       const retryable = why === "timeout" || result.retryable;
       sink("attempt.failed", { attempt, code, message, retryable, discard_partial_output: sentDelta });
+      if (!canResumeAfterOutput(sentDelta)) return finishFailed(lastFailure.status, "PARTIAL_OUTPUT", "The stream ended after partial output; automatic restart is prohibited.", { attempts: attempt, partial_output: true });
       // Credit, denial and invalid-request failures are terminal: no retry, no fallback.
       if (!retryable && !["PROVIDER_ERROR"].includes(code)) return finishFailed(lastFailure.status, code, message, { attempts: attempt });
       if (!retryable) break; // non-retryable provider error: skip to the next fallback model
