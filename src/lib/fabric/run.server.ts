@@ -51,7 +51,9 @@ export async function runFabric(c: FabricCtx, plan: FabricPlan): Promise<FabricO
     if (!planned) continue;
     if (ti > 0) c.emit("FABRIC_FALLBACK", { from: plan.targets[ti - 1]?.id, to: planned.id, after: last.code });
     for (let r = 0; r < safety.data.max_attempts; r++) {
-      if (c.signal.aborted || await c.isCancelled()) return stop({ status: 409, code: "CANCELLED", message: "The task was cancelled." });
+      try {
+        if (c.signal.aborted || await c.isCancelled()) return stop({ status: 409, code: "CANCELLED", message: "The task was cancelled." });
+      } catch { return stop({ status: 503, code: "TASK_STATE_UNAVAILABLE", message: "The current task state could not be verified; nothing was sent." }); }
       if (r > 0) await new Promise((res) => setTimeout(res, Math.min(8000, 500 * 2 ** (r - 1))));
       let rv: Awaited<ReturnType<typeof revalidateDispatch>>;
       try {

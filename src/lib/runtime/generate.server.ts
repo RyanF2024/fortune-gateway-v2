@@ -420,7 +420,8 @@ export async function runRequest(
 
   const ignored = Object.keys(opts).filter((k) => !APPLIED_OPTIONS.has(k));
   const isCancelled = async () => {
-    const { data } = await db.from("ai_tasks").select("status").eq("id", taskId).maybeSingle();
+    const { data, error } = await db.from("ai_tasks").select("status").eq("id", taskId).maybeSingle();
+    if (error || !data) throw new FabricBlocked("TASK_STATE_UNAVAILABLE", 503);
     return data?.status === "CANCELLED";
   };
 

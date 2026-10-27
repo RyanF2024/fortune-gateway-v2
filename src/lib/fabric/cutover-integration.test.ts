@@ -66,9 +66,10 @@ describe("runtime cutover orchestration with mocked targets", () => {
     expect(await runFabric(c, plan)).toMatchObject({ ok: false, code: "CANCELLED_BEFORE_DISPATCH" }); expect(mock.local).not.toHaveBeenCalled();
   });
   it("policy withdrawal at final revalidation prevents sending", async () => {
-    mock.revalidate.mockRejectedValueOnce(new Error("policy unavailable")); const { db } = dbFake();
+    const initial = await mock.revalidate(); mock.revalidate.mockResolvedValueOnce(initial).mockRejectedValueOnce(new Error("policy unavailable")); const { db } = dbFake();
     expect(await runFabric(ctx(db), plan)).toMatchObject({ ok: false, code: "REVALIDATION_FAILED" }); expect(mock.local).not.toHaveBeenCalled();
   });
+  it("unavailable cancellation state fails closed before admission", async () => { const { db, rpc } = dbFake(); const c = ctx(db); c.isCancelled = async () => { throw new Error("unavailable"); }; expect(await runFabric(c, plan)).toMatchObject({ code: "TASK_STATE_UNAVAILABLE" }); expect(mock.local).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled(); });
   it("unknown managed prices do not consume cutover admission", async () => {
     mock.revalidate.mockResolvedValue({ target: { ...target, kind: "MANAGED" }, model: { id: "m", context_window: 4096, input_cost_per_unit: null, output_cost_per_unit: null }, transport: null, permitId: "permit" });
     const { db, rpc } = dbFake(); const p = { ...plan, policy: { ...plan.policy, mode: "MANAGED_ONLY" as const, hybrid_safety: { ...plan.policy.hybrid_safety, allow_external_transfer: true } } } as FabricPlan;
