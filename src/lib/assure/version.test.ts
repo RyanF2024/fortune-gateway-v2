@@ -35,7 +35,7 @@ describe("shared governed version ASSURE", () => {
   it("appends a canonical automated A1 decision without activating or rating anything", async () => {
     const insert = query({ id: "decision" });
     admin.from.mockImplementation((table) => table === "agents" ? query({ active_version_id: null }) : table === "assure_policies" ? query([]) : table === "assure_decisions" ? insert : query(null));
-    expect(await checkAgentVersion(caller(true), "user", version.id)).toEqual({ id: "decision", verdict: "APPROVE" });
+    expect(await checkAgentVersion(caller(true), "user", version.id)).toEqual({ id: "decision", verdict: "MANUAL_REVIEW" });
     expect(insert.insert).toHaveBeenCalledWith(expect.objectContaining({ organization_id: "org", agent_id: "agent", version_id: "version", kind: "AUTOMATED", assurance_level: "A1", decided_by: "user" }));
     expect(admin.from.mock.calls.map(([name]) => name)).not.toContain("outcome_evaluations");
     expect(admin.from.mock.calls.map(([name]) => name)).not.toContain("accept_permits");

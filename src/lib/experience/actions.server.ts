@@ -6,7 +6,7 @@ const bindingSchema = z.object({ organizationId: z.string().uuid(), agentId: z.s
 /** The command accepts only a task id. Never trust a spec's version or permission hint. */
 export function runVersionBinding(task: { organization_id?: unknown; agent_id?: unknown; metadata?: unknown }) {
   const metadata = task.metadata && typeof task.metadata === "object" && !Array.isArray(task.metadata) ? task.metadata as Record<string, unknown> : {};
-  const parsed = bindingSchema.safeParse({ organizationId: task.organization_id, agentId: task.agent_id, versionId: metadata.agent_version_id });
+  const parsed = bindingSchema.safeParse({ organizationId: task.organization_id, agentId: task.agent_id, versionId: metadata['agent_version_id'] });
   return parsed.success ? parsed.data : null;
 }
 
