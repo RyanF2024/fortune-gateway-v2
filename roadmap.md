@@ -47,5 +47,7 @@
 - [x] Build 03: implement approved policy, adapter, credentials, dispatch seam, telemetry and Fabric controls with production dispatch disabled
 - [x] Build 03: owner signed off 2026-10-26 with known gaps accepted (no real local machine run, sending step lacks automated tests, limited V2 re-tests)
 - [x] Build 04 implementation (2026-10-27): cutover switch/cohorts, per-attempt atomic exposure reservation, automatic pause, evidence-gated expansion, admin Cutover tab and A–J report; 96 Fabric tests pass including existing 48, signed-in controls verified
-- [ ] Build 04 production acceptance: HOLD — owner review plus real approved-target canary and broader live regressions/concurrency checks needed; switches remain off (see docs/build04-report.md)
+- [x] Build 04 owner implementation acceptance (2026-10-27): Ryan Fortune signed off with the report's testing gaps accepted, not passed; proceeding to Build 05 is authorized
+- [ ] Build 04 supervised isolated live canary and matching baseline (owner authorized 2026-10-27): BLOCKED — signed-in preflight found no agent/version, policy or FULL ACCEPT permit; managed health/availability unknown; safety settings off. Normal governance and approved ready target required; no inference sent
+- [ ] Build 04 production acceptance: HOLD — real approved-target canary and broader live regressions/concurrency evidence remain outstanding; implementation sign-off does not enable production (see docs/build04-report.md)
 - [ ] Builds 5-9 of the V3 blueprint (not started)
