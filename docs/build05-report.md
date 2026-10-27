@@ -1,6 +1,12 @@
 # Build 05 — Context Fabric acceptance report
 
-Date: 2026-10-27. Recommendation: **HOLD for full acceptance/production integration**. Isolated foundation implemented and exercised; the definition of done includes live regressions that remain untested. Owner review required. Build 06 has not started.
+Date: 2026-10-27. **Owner implementation acceptance recorded; independent operational verification and production integration remain HOLD.** Isolated foundation implemented and exercised; live regressions remain untested. Build 06 implementation has not started.
+
+## Owner acceptance — 2026-10-27, 08:36 UTC
+
+Ryan Fortune accepted Build 05 with its reusable canonical execution records and Context tab. This accepts the delivered isolated foundation, not a claim that Context is supplied to inference. Existing NOT TESTED results remain unchanged; production context integration remains disabled.
+
+The owner requires Phase 1 prerequisite findings to be returned before trace-layer database changes whenever Build 03, Build 04 or Build 05 has not been independently verified. Owner sign-off and passing unit/mocked tests do not replace real operational evidence. Trace success is accurate, secure operator reconstruction with missing evidence explicitly distinguished from proof, not the number of events captured. See `docs/trace-phase1-prerequisites.md` for the prerequisite decision; no trace-layer schema changes are authorized by this acceptance record.
 
 ## Implementation and reuse
 

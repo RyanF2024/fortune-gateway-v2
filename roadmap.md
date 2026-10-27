@@ -53,5 +53,8 @@
 - [x] Build 05: repository/security audit and foundation boundary documented in docs/build05-preflight.md
 - [x] Build 05 foundation: typed governed context, ACL/scopes, deterministic assembly/redaction/budgets/integrity, metadata-only records and retention; no production integration
 - [x] Build 05 inspection/testing/report: Context tab signed-in include/block/revoke read-back, 130 automated tests pass, clean harness build, complete A–J report in docs/build05-report.md; Build 06 not started
-- [ ] Build 05 full acceptance: HOLD — owner review, live runtime/governance regressions, real multi-tenant/race tests and timed retention verification outstanding; live V3 prerequisite approval/readiness absent
+- [x] Build 05 owner implementation acceptance (2026-10-27, 08:36 UTC): Ryan Fortune accepted reusable canonical execution records and Context tab; verification gaps remain NOT TESTED, production integration stays off
+- [ ] Build 05 independent operational verification/production readiness: HOLD — live runtime/governance regressions, real multi-tenant/race tests and timed retention verification outstanding; live V3 prerequisite approval/readiness absent
+- [x] Trace Phase 1 prerequisite findings recorded in docs/trace-phase1-prerequisites.md: independent Build 03/04/05 verification is incomplete; return findings before any trace-layer database authorization
+- [ ] Trace-layer database authorization: HOLD pending independent prerequisite evidence and owner review; accurate secure reconstruction, not event counts; no trace implementation started
 - [ ] Builds 6-9 of the V3 blueprint (not started)
