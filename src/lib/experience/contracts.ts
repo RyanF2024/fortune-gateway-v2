@@ -5,7 +5,7 @@ import { z } from "zod";
  * renderers and interactions are fixed in code so no payload can add or widen them.
  */
 export const EXPERIENCE_SPEC_VERSION = 1 as const;
-export const LIMITS = { blocks: 12, rows: 200, columns: 10, cellChars: 200, textChars: 4000, specBytes: 65536 } as const;
+export const LIMITS = { blocks: 12, rows: 200, columns: 10, cellChars: 200, textChars: 4000, specBytes: 65536, matrixOptions: 12, matrixCriteria: 10, metrics: 16 } as const;
 
 /** Result validity is never a single boolean (spec §4). */
 export const RESULT_STATES = ["COMPLETED", "FAILED", "PARTIAL", "UNAVAILABLE", "IN_PROGRESS"] as const;
@@ -47,6 +47,53 @@ const actionBlock = z.object({
   decision: z.object({ id: z.string().uuid(), verdict: z.enum(["APPROVE", "BLOCK", "REJECT", "MANUAL_REVIEW", "INCONCLUSIVE"]), level: text(20), createdAt: z.string().datetime() }).strict().nullable(),
 }).strict();
 
+const blockKey = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
+const requiredText = (max: number) => z.string().trim().min(1).max(max);
+const evidenceRefs = z.array(evidence).max(8);
+
+/** Draft display-only contract. No score, winner, executable expression or approval authority. */
+export const decisionMatrixBlockSchema = z.object({
+  kind: z.literal("decisionMatrix"), blockVersion: z.literal(1), title: requiredText(120),
+  options: z.array(z.object({ key: blockKey, label: requiredText(80) }).strict()).min(1).max(LIMITS.matrixOptions),
+  criteria: z.array(z.object({ key: blockKey, label: requiredText(80), description: text(300), critical: z.boolean() }).strict()).min(1).max(LIMITS.matrixCriteria),
+  cells: z.array(z.object({ optionKey: blockKey, criterionKey: blockKey, result: z.enum(["PASS", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]), note: requiredText(300), evidence: evidenceRefs }).strict()).min(1).max(LIMITS.matrixOptions * LIMITS.matrixCriteria),
+}).strict().superRefine((block, ctx) => {
+  const options = new Set(block.options.map((o) => o.key));
+  const criteria = new Set(block.criteria.map((c) => c.key));
+  const pairs = new Set<string>();
+  if (options.size !== block.options.length || criteria.size !== block.criteria.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Duplicate matrix keys" });
+  for (const cell of block.cells) {
+    const pair = `${cell.optionKey}:${cell.criterionKey}`;
+    if (!options.has(cell.optionKey) || !criteria.has(cell.criterionKey) || pairs.has(pair)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid matrix cell reference" });
+    pairs.add(pair);
+    if (["PASS", "FAIL"].includes(cell.result) && !cell.evidence.some((e) => e.state === "VERIFIED")) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Conclusive matrix results require verified evidence" });
+  }
+  if (pairs.size !== options.size * criteria.size) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Every option/criterion pair must be explicit, including unknowns" });
+});
+
+/** Values describe existing evidence; no formulas, billing rules or automatic calculations. */
+export const metricGridBlockSchema = z.object({
+  kind: z.literal("metricGrid"), blockVersion: z.literal(1), title: requiredText(120),
+  metrics: z.array(z.object({
+    key: blockKey, label: requiredText(80), value: z.number().finite().nullable(),
+    unit: z.enum(["USD", "MS", "TOKENS", "COUNT", "PERCENT", "RATIO"]),
+    state: z.enum(["MEASURED", "ESTIMATED", "UNKNOWN"]), note: requiredText(300),
+    sampleCount: z.number().int().nonnegative().nullable(), coveragePercent: z.number().min(0).max(100).nullable(), evidence: evidenceRefs,
+  }).strict()).min(1).max(LIMITS.metrics),
+}).strict().superRefine((block, ctx) => {
+  if (new Set(block.metrics.map((m) => m.key)).size !== block.metrics.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Duplicate metric keys" });
+  for (const metric of block.metrics) {
+    if ((metric.state === "UNKNOWN") !== (metric.value === null)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Unknown values must be null; known values must be numeric" });
+    if (metric.value !== null && (metric.value < 0 || (metric.unit === "PERCENT" && metric.value > 100) || (["COUNT", "TOKENS"].includes(metric.unit) && !Number.isInteger(metric.value)))) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Metric value is outside its unit domain" });
+    if (metric.state === "MEASURED" && !metric.evidence.some((e) => e.state === "VERIFIED")) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Measured metrics require verified evidence" });
+  }
+});
+
+export type DecisionMatrixBlock = z.infer<typeof decisionMatrixBlockSchema>;
+export type MetricGridBlock = z.infer<typeof metricGridBlockSchema>;
+/** Schemas are accepted for validation, but are not registered as implemented renderers yet. */
+export const DRAFT_BLOCK_SCHEMAS = { decisionMatrix: decisionMatrixBlockSchema, metricGrid: metricGridBlockSchema } as const;
+
 export const RENDERERS = {
   report: { version: 1, schema: reportBlock },
   table: { version: 1, schema: tableBlock },
@@ -61,7 +108,7 @@ export const experienceSpecSchema = z.object({
   resultState: z.enum(RESULT_STATES),
   outcomeState: z.enum(OUTCOME_STATES),
   generatedBy: z.literal("DETERMINISTIC"),
-  blocks: z.array(z.discriminatedUnion("kind", [reportBlock, tableBlock, evidenceBlock, actionBlock])).min(1).max(LIMITS.blocks),
+  blocks: z.array(z.union([z.discriminatedUnion("kind", [reportBlock, tableBlock, evidenceBlock, actionBlock]), decisionMatrixBlockSchema, metricGridBlockSchema])).min(1).max(LIMITS.blocks),
 }).strict();
 export type ExperienceSpec = z.infer<typeof experienceSpecSchema>;
 
