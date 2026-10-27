@@ -26,7 +26,7 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 export function recommendReplay(input: { experimentStatus: string; sourceTaskIds: string[]; runs: ReplayRun[]; claims: ReplayClaim[]; outcomes: ReplayOutcome[] }): Recommendation {
   const limitations: string[] = [];
   const ids = [...new Set(input.sourceTaskIds)];
-  const pick = (arm: string) => ids.map((id) => input.runs.filter((r) => r.source_task_id === id && r.arm === arm)).map((x) => (x.length === 1 ? x[0] : null));
+  const pick = (arm: string) => ids.map((id) => input.runs.filter((r) => r.source_task_id === id && r.arm === arm)).map((x): ReplayRun | null => (x.length === 1 ? x[0]! : null));
   const b = pick("BASELINE"), c = pick("CANDIDATE");
   const paired = ids.length > 0 && b.every(Boolean) && c.every(Boolean);
   const complete = input.experimentStatus === "COMPLETED" && paired;
