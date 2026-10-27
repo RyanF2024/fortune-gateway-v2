@@ -477,6 +477,13 @@
       "when": 1793089356570,
       "tag": "0067_context_scope_and_expiry_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1793089500816,
+      "tag": "0068_context_metadata_retention",
+      "breakpoints": true
     }
   ]
 }

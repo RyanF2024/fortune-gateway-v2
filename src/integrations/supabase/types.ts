@@ -5830,6 +5830,7 @@ export type Database = {
           reset_at: string
         }[]
       }
+      context_purge_expired_metadata: { Args: never; Returns: undefined }
       create_agent_version: {
         Args: {
           _activate: boolean

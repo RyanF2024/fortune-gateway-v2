@@ -1,0 +1,11 @@
+CREATE OR REPLACE FUNCTION public.context_evidence_immutable() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF TG_OP='DELETE' AND current_user IN ('postgres','service_role') AND OLD.created_at<now()-interval '30 days' THEN RETURN OLD; END IF; RAISE EXCEPTION 'CONTEXT_EVIDENCE_IMMUTABLE'; END $$;
+DROP TRIGGER context_policies_immutable ON public.context_policies;
+DROP TRIGGER context_assemblies_immutable ON public.context_assemblies;
+CREATE TRIGGER context_policies_immutable BEFORE UPDATE OR DELETE ON public.context_policies FOR EACH ROW EXECUTE FUNCTION public.context_evidence_immutable();
+CREATE TRIGGER context_assemblies_immutable BEFORE UPDATE OR DELETE ON public.context_assemblies FOR EACH ROW EXECUTE FUNCTION public.context_evidence_immutable();
+CREATE OR REPLACE FUNCTION public.context_purge_expired_metadata() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN DELETE FROM public.context_assemblies WHERE created_at<now()-interval '30 days'; DELETE FROM public.context_policies p WHERE p.created_at<now()-interval '30 days' AND NOT EXISTS(SELECT 1 FROM public.context_assemblies a WHERE a.policy_id=p.id); DELETE FROM public.context_sources WHERE expires_at<now() OR revoked_at IS NOT NULL; END $$;
+REVOKE ALL ON FUNCTION public.context_evidence_immutable(),public.context_purge_expired_metadata() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.context_purge_expired_metadata() TO service_role;
+SELECT cron.schedule('context-metadata-retention','17 * * * *','SELECT public.context_purge_expired_metadata()');
+COMMENT ON TABLE public.context_sources IS 'Explicit-input metadata only; expired/revoked metadata including digests purged hourly. No raw content retained.';
+COMMENT ON TABLE public.context_assemblies IS 'Private metadata, never execution delivery evidence. Operational retention 30 days, purged hourly; raw payload reconstruction unavailable.';
