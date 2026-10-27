@@ -10,7 +10,7 @@ export const criteriaSchema = z.object({
 export type OutcomeCriteria = z.infer<typeof criteriaSchema>;
 export type VersionEvidence = { id: string; agent_id: string; system_prompt: string; model_identifier: string | null; reasoning_effort: string | null; cache_enabled: boolean; tool_slugs: string[] };
 export type RecommendationModel = { id: string; model_identifier: string; status: string; capabilities: string[]; input_cost_per_unit: number; output_cost_per_unit: number };
-export type Recommendation = { key: string; type: "TOKEN_SAVINGS" | "MODEL_SWITCH" | "AGENT_VERSION"; title: string; baseVersionId: string; agentId: string; taskIds: string[]; evaluationIds: string[]; proposed: Record<string, unknown>; criteria: OutcomeCriteria; criteriaVersion: number; baselineState: "PASS" | "INCONCLUSIVE" | "FAIL"; blockers: string[]; estimatedSaving: number | null };
+export type Recommendation = { key: string; type: "TOKEN_SAVINGS" | "MODEL_SWITCH" | "AGENT_VERSION"; title: string; baseVersionId: string; agentId: string; taskIds: string[]; evaluationIds: string[]; proposed: Record<string, string | number | boolean | null>; criteria: OutcomeCriteria; criteriaVersion: number; baselineState: "PASS" | "INCONCLUSIVE" | "FAIL"; blockers: string[]; estimatedSaving: number | null };
 
 /** Evaluate existing canonical dimensions against explicit requirements, never infer quality from completion. */
 export function checkBaseline(tasks: EliTask[], evaluations: EliEvaluation[], criteria: OutcomeCriteria) {
