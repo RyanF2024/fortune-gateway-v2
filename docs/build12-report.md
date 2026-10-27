@@ -14,7 +14,8 @@
 | Reconstruction rules (9 unit tests) | PASS |
 | Signed-in read-back on a real run (standard managed path) | PASS |
 | Read-back on a governed (policy + permit) run | BLOCKED — no such runs exist |
-| Governance overview (13.1) | NOT BUILT |
+| Governance overview (13.1): pending ACCEPT requests, failed runs, failed ASSURE checks, rule changes (admin-only audit), Refresh | PASS (signed-in read-back) |
+| Permitted-runs view: attempts with a recorded permit + execution/ACCEPT rule versions at run time | PASS (rules tested); live rows BLOCKED — no permitted runs exist |
 | Drift monitoring/outcomes (11) | NOT BUILT — later changes are detected on view only, not scheduled |
 | Policy change impact (5.3), assurance contracts (7.2) | NOT BUILT |
 | Cross-tenant read test against live data | UNTESTED (relies on existing RLS) |
