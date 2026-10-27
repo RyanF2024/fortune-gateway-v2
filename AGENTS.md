@@ -30,3 +30,4 @@
 - Fabric attempt inspection projects metadata-only completion certainty and held exposure into run detail; unknown cost is never displayed as a confirmed zero charge.
 - Binary feedback is atomically projected by an application-owned trigger into append-only canonical outcome evidence; technical and fulfilment passes are both required, because thumbs up is not a one-star rating and human opinion alone is not execution proof.
 - Economics UI/API and ELI share canonical outcome cost aggregation, including unknown Fabric exposure; ratings affect reporting only and never mutate usage invoices or reservations.
+- Experience Fabric v1 uses a static in-code registry of renderers/interactions and validates every spec server- and client-side; only local display interactions exist, because persistent actions need typed contracts with existing governed handlers.

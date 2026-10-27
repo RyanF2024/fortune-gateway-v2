@@ -8,6 +8,7 @@ import { RunFeedback } from "@/components/gateway/RunFeedback";
 import { OutcomePanel } from "@/components/gateway/OutcomePanel";
 import { assessTrace, safePayload, TRACE_EVENT_LIMIT } from "@/lib/trace/assess";
 import { FabricAttemptEvidence } from "@/components/gateway/FabricAttemptEvidence";
+import { RunExperiencePanel } from "@/components/gateway/ExperienceView";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/app/runs/$id")({
@@ -111,6 +112,7 @@ function RunDetail() {
             {run.data?.truncated && <p className="mt-2 text-xs text-muted-foreground">Showing the first {TRACE_EVENT_LIMIT} records.</p>}
           </Panel>
           <OutcomePanel taskId={t.id} />
+          <RunExperiencePanel taskId={t.id} />
           <RunFeedback task={t} />
         </>
       )}
