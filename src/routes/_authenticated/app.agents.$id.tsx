@@ -8,15 +8,12 @@ import { RolloutPanel } from "@/components/gateway/RolloutPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { atLeast, myOrgsQuery } from "@/lib/org-queries";
 import { AUTONOMY, AUTONOMY_INFO, btnGhost, btnPrimary, inputCls, statusTone, type AgentStatus, type Autonomy } from "@/lib/registry";
+import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/app/agents/$id")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Agent — FORTUNE//GATEWAY" },
-      { name: "description", content: "Agent detail: purpose, autonomy levels and contract." },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Agent versions & evidence — FORTUNE//GATEWAY", description: "Inspect agent contracts, immutable versions and an evidence-based evaluation matrix with separate assurance, outcome and release states.", noindex: true }),
   }),
   component: AgentDetail,
 });
