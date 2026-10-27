@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildRunExperience } from "./build";
-import { decisionMatrixBlockSchema, metricGridBlockSchema, LIMITS, RENDERERS, validateSpec } from "./contracts";
+import { decisionMatrixBlockSchema, metricGridBlockSchema, LIMITS, RENDERERS, DRAFT_BLOCK_SCHEMAS, validateDisplayBlock, validateSpec } from "./contracts";
 
 function first<T>(items: T[]): T {
   const item = items[0];
@@ -24,7 +24,7 @@ const spec = (block: unknown) => {
   return { ...base, blocks: [...base.blocks, block] };
 };
 
-describe("draft decision matrix contracts", () => {
+describe("decision matrix contracts", () => {
   it("validates an explicit unknown without inventing a pass", () => {
     expect(decisionMatrixBlockSchema.parse(matrix()).cells[0]?.result).toBe("UNKNOWN");
     expect(validateSpec(spec(matrix())).ok).toBe(true);
@@ -74,7 +74,7 @@ describe("draft decision matrix contracts", () => {
   });
 });
 
-describe("draft metric grid contracts", () => {
+describe("metric grid contracts", () => {
   it("preserves unknown cost as null rather than zero", () => {
     expect(metricGridBlockSchema.parse(grid()).metrics[0]?.value).toBeNull();
     expect(validateSpec(spec(grid())).ok).toBe(true);
@@ -122,10 +122,18 @@ describe("draft metric grid contracts", () => {
       expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
     }
   });
-  it("rejects unsupported block versions and keeps renderers unwired", () => {
+  it("rejects unsupported block versions and registers both trusted renderers", () => {
     expect(metricGridBlockSchema.safeParse({ ...grid(), blockVersion: 2 }).success).toBe(false);
     expect(decisionMatrixBlockSchema.safeParse({ ...matrix(), blockVersion: 2 }).success).toBe(false);
-    expect(Object.keys(RENDERERS)).not.toContain("metricGrid");
-    expect(Object.keys(RENDERERS)).not.toContain("decisionMatrix");
+    expect(RENDERERS.metricGrid.schema).toBe(metricGridBlockSchema);
+    expect(RENDERERS.decisionMatrix.schema).toBe(decisionMatrixBlockSchema);
+    expect(Object.keys(DRAFT_BLOCK_SCHEMAS)).toEqual([]);
+  });
+  it("validates standalone blocks and rejects incorrect kinds, invalid evidence and oversized input", () => {
+    expect(validateDisplayBlock("decisionMatrix", matrix())?.cells[0]?.result).toBe("UNKNOWN");
+    expect(validateDisplayBlock("metricGrid", grid())?.metrics[0]?.value).toBeNull();
+    expect(validateDisplayBlock("metricGrid", matrix())).toBeNull();
+    expect(validateDisplayBlock("decisionMatrix", { ...matrix(), cells: [] })).toBeNull();
+    expect(validateDisplayBlock("metricGrid", { ...grid(), title: "x".repeat(LIMITS.specBytes) })).toBeNull();
   });
 });

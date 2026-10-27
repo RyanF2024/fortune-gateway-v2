@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Build 10 renderer wiring: trusted DecisionMatrixView/MetricGridView registered and validated; existing agent-version comparison projects recorded ASSURE evidence without outcome/release authority; 41 focused tests pass, preview OK, genuine signed-in desktop/phone display verified (docs/build10-renderers.md).
+
 - [x] Phase 2 step 4: Runtime dashboard, run list/detail, playground, provider/model control rooms, Control Tower with real data
 - [x] Answer: refactor bloated components now or later (assess file sizes)
 - [x] Phase 2 step 5: tools execute, caching, alerts, usage metering, FORTUNE $0-fee tracking

@@ -7,6 +7,8 @@ import { btnGhost, btnPrimary, inputCls } from "@/lib/registry";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { assureVersion, reviewAssurance } from "@/lib/assure.functions";
+import { DecisionMatrixView, MetricGridView } from "@/components/gateway/ExperienceView";
+import { buildVersionEvaluationMatrix } from "@/lib/experience/version-comparison";
 
 type Ver = { id: string; version_number: number; parent_version_id: string | null; system_prompt: string; model_identifier: string | null; reasoning_effort: string | null; cache_enabled: boolean; tool_slugs: string[]; change_notes: string; source: string; created_at: string };
 const FIELDS: [keyof Ver, string][] = [["system_prompt", "instruction prompt"], ["model_identifier", "model"], ["reasoning_effort", "thinking level"], ["cache_enabled", "saved answers"], ["tool_slugs", "tools"]];
@@ -31,6 +33,8 @@ export function AgentVersionsPanel({ agentId, activeId, canEdit, canActivate }: 
         supabase.from("assure_decisions").select("id, version_id, candidate_id, verdict, kind, created_at").eq("agent_id", agentId).order("created_at", { ascending: false }),
         supabase.from("improvement_candidates").select("id, saved_version_id").eq("agent_id", agentId).not("saved_version_id", "is", null),
       ]);
+      if (d.error) throw d.error;
+      if (c.error) throw c.error;
       return { dec: d.data ?? [], cands: c.data ?? [] };
     },
   });
@@ -79,6 +83,8 @@ export function AgentVersionsPanel({ agentId, activeId, canEdit, canActivate }: 
     refresh();
   }
   const a = cmp && vers.find((v) => v.id === cmp[0]); const b = cmp && vers.find((v) => v.id === cmp[1]);
+  const compared = a && b ? [a, b] : live ? [live, ...vers.filter((v) => v.id !== live.id)].slice(0, 2) : vers.slice(0, 2);
+  const matrix = buildVersionEvaluationMatrix(compared.map((v) => ({ ...v, decision: gate(v.id) })), aq.isSuccess && !aq.isFetching);
 
   return (
     <Panel title="Versions" className="mt-4" action={canEdit && <button className={btnGhost} onClick={() => startFrom(live)}>New version</button>}>
@@ -137,6 +143,14 @@ export function AgentVersionsPanel({ agentId, activeId, canEdit, canActivate }: 
           ))}
         </ul>
       )}
+      {q.isError && <p role="alert" className="mt-4 text-sm text-blocked">Version evidence could not be loaded.</p>}
+      {q.isSuccess && matrix && <div className="mt-5 space-y-5 border-t border-border pt-4">
+        <MetricGridView block={{ kind: "metricGrid", blockVersion: 1, title: "Version evidence coverage", metrics: [
+          { key: "versions", label: "Recorded versions", value: vers.length, unit: "COUNT", state: "MEASURED", note: "Immutable versions visible for this agent.", sampleCount: vers.length, coveragePercent: null, evidence: [{ label: "Agent version records", state: "VERIFIED", note: "Current caller-visible version records.", ref: `/app/agents/${agentId}` }] },
+          { key: "outcome_cost", label: "Cost per successful outcome", value: null, unit: "USD", state: "UNKNOWN", note: "Canonical outcome costs are not loaded in this comparison.", sampleCount: null, coveragePercent: null, evidence: [] },
+        ] }} />
+        <DecisionMatrixView block={matrix} />
+      </div>}
       {a && b && (
         <div className="mt-4 rounded-sm border border-border">
           <div className="flex justify-between border-b border-border px-3 py-2 font-mono text-xs"><span>v{a.version_number} → v{b.version_number}</span><button onClick={() => setCmp(null)} className="text-muted-foreground">close</button></div>
