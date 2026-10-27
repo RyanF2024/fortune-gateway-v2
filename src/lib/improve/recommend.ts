@@ -13,12 +13,15 @@ export type Recommendation = {
   limitations: string[];
 };
 
-const ASSUMED_MAX_OUTPUT_TOKENS = 8000;
-/** Worst-case reservation before a send; the adapter has no hard output cap, so this is a bounded estimate. */
+/** Hard cap sent to the provider on every replay send (reasoning included); the reservation prices exactly this. */
+export const REPLAY_MAX_OUTPUT_TOKENS = 8000;
+/** A send cut off by the cap is an incomplete answer: it never counts as technical or task success. */
+export const replayTruncated = (finishReason: string | null | undefined) => !!finishReason && finishReason !== "stop" && finishReason !== "completed";
+/** Worst-case reservation before a send, priced at the hard output cap. */
 export function replayWorstCaseUsd(msgs: { content?: unknown }[], price: { input_cost_per_unit: number; output_cost_per_unit: number }) {
   const chars = msgs.reduce((a, m) => a + (typeof m.content === "string" ? m.content.length : 0), 0);
   const inTok = Math.ceil(chars / 3) + 100;
-  return Math.max(0.000001, (inTok * Number(price.input_cost_per_unit) + ASSUMED_MAX_OUTPUT_TOKENS * Number(price.output_cost_per_unit)) / 1e6);
+  return Math.max(0.000001, (inTok * Number(price.input_cost_per_unit) + REPLAY_MAX_OUTPUT_TOKENS * Number(price.output_cost_per_unit)) / 1e6);
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
