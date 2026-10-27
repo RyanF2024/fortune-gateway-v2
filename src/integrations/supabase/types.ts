@@ -3782,8 +3782,10 @@ export type Database = {
           base_version_id: string
           created_at: string
           created_by: string
+          criteria_version: number | null
           diagnosis_rule: string | null
           eli_metadata: Json | null
+          eli_source_candidate_id: string | null
           id: string
           organization_id: string
           origin: string
@@ -3800,8 +3802,10 @@ export type Database = {
           base_version_id: string
           created_at?: string
           created_by: string
+          criteria_version?: number | null
           diagnosis_rule?: string | null
           eli_metadata?: Json | null
+          eli_source_candidate_id?: string | null
           id?: string
           organization_id: string
           origin: string
@@ -3818,8 +3822,10 @@ export type Database = {
           base_version_id?: string
           created_at?: string
           created_by?: string
+          criteria_version?: number | null
           diagnosis_rule?: string | null
           eli_metadata?: Json | null
+          eli_source_candidate_id?: string | null
           id?: string
           organization_id?: string
           origin?: string
@@ -3844,6 +3850,13 @@ export type Database = {
             columns: ["base_version_id"]
             isOneToOne: false
             referencedRelation: "agent_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "improvement_candidates_eli_source_candidate_id_fkey"
+            columns: ["eli_source_candidate_id"]
+            isOneToOne: false
+            referencedRelation: "improvement_candidates"
             referencedColumns: ["id"]
           },
           {
@@ -4721,9 +4734,12 @@ export type Database = {
           cursor: number
           id: string
           organization_id: string
+          reserved_usd: number
+          sample_scope: string
           source_task_ids: string[]
           spent_usd: number
           status: string
+          unknown_exposure_usd: number
         }
         Insert: {
           agent_id: string
@@ -4736,9 +4752,12 @@ export type Database = {
           cursor?: number
           id?: string
           organization_id: string
+          reserved_usd?: number
+          sample_scope?: string
           source_task_ids: string[]
           spent_usd?: number
           status?: string
+          unknown_exposure_usd?: number
         }
         Update: {
           agent_id?: string
@@ -4751,9 +4770,12 @@ export type Database = {
           cursor?: number
           id?: string
           organization_id?: string
+          reserved_usd?: number
+          sample_scope?: string
           source_task_ids?: string[]
           spent_usd?: number
           status?: string
+          unknown_exposure_usd?: number
         }
         Relationships: [
           {
@@ -4782,6 +4804,73 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      replay_outcome_evaluations: {
+        Row: {
+          conclusion: string | null
+          created_at: string
+          created_by: string | null
+          criteria_version: number | null
+          definition_key: string
+          definition_version: number
+          experiment_id: string
+          id: string
+          method: string
+          organization_id: string
+          replay_run_id: string
+          status: string
+        }
+        Insert: {
+          conclusion?: string | null
+          created_at?: string
+          created_by?: string | null
+          criteria_version?: number | null
+          definition_key: string
+          definition_version?: number
+          experiment_id: string
+          id?: string
+          method: string
+          organization_id: string
+          replay_run_id: string
+          status: string
+        }
+        Update: {
+          conclusion?: string | null
+          created_at?: string
+          created_by?: string | null
+          criteria_version?: number | null
+          definition_key?: string
+          definition_version?: number
+          experiment_id?: string
+          id?: string
+          method?: string
+          organization_id?: string
+          replay_run_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "replay_outcome_evaluations_experiment_id_fkey"
+            columns: ["experiment_id"]
+            isOneToOne: false
+            referencedRelation: "replay_experiments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_outcome_evaluations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_outcome_evaluations_replay_run_id_fkey"
+            columns: ["replay_run_id"]
+            isOneToOne: false
+            referencedRelation: "replay_runs"
             referencedColumns: ["id"]
           },
         ]
@@ -4858,6 +4947,60 @@ export type Database = {
             columns: ["source_task_id"]
             isOneToOne: false
             referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      replay_send_claims: {
+        Row: {
+          arm: string
+          created_at: string
+          experiment_id: string
+          id: string
+          organization_id: string
+          reserved_usd: number
+          settled_at: string | null
+          settled_cost_usd: number | null
+          source_task_id: string
+          status: string
+        }
+        Insert: {
+          arm: string
+          created_at?: string
+          experiment_id: string
+          id?: string
+          organization_id: string
+          reserved_usd: number
+          settled_at?: string | null
+          settled_cost_usd?: number | null
+          source_task_id: string
+          status?: string
+        }
+        Update: {
+          arm?: string
+          created_at?: string
+          experiment_id?: string
+          id?: string
+          organization_id?: string
+          reserved_usd?: number
+          settled_at?: string | null
+          settled_cost_usd?: number | null
+          source_task_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "replay_send_claims_experiment_id_fkey"
+            columns: ["experiment_id"]
+            isOneToOne: false
+            referencedRelation: "replay_experiments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replay_send_claims_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
             referencedColumns: ["id"]
           },
         ]
@@ -6115,6 +6258,24 @@ export type Database = {
         Returns: undefined
       }
       remove_org_member: { Args: { _member: string }; Returns: undefined }
+      replay_claim_send: {
+        Args: {
+          _arm: string
+          _estimate: number
+          _experiment: string
+          _task: string
+        }
+        Returns: boolean
+      }
+      replay_settle_send: {
+        Args: {
+          _arm: string
+          _cost: number
+          _experiment: string
+          _task: string
+        }
+        Returns: undefined
+      }
       rerun_deployment: { Args: { _id: string }; Returns: undefined }
       reserve_fabric_spend: {
         Args: { _amount: number; _task: string }
