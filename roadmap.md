@@ -87,4 +87,5 @@
 
 - [x] Build 10 Experience Fabric foundation (run evidence report; no actions/publication) — see docs/build10-report.md
 - [ ] Build 10 follow-ups: governed actions, charts, publication (need contracts)
-- [ ] Build 10 current request: bind the first persistent action to an ASSURE A1 check on the run's exact agent version; preserve tenant/role checks, canonical decisions and approval boundaries; test and verify signed-in.
+- [x] Build 10 first persistent action: strict run-bound ASSURE A1 contract, shared DEVELOPER-gated handler, canonical audited decision, confirmation and verdict read-back; 23 focused tests pass, preview clean, signed-in missing-version disabled state verified.
+- [ ] Build 10 successful ASSURE action live read-back: BLOCKED — all four genuine runs have no recorded agent version; needs a legitimately authorised version-linked run, not fabricated task metadata or unapproved inference.
