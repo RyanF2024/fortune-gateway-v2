@@ -11,6 +11,7 @@ import { btnGhost, btnPrimary } from "@/lib/registry";
 import { runExperimentStep, saveCandidateAsVersion } from "@/lib/improve.functions";
 import { agreement } from "@/lib/improve/screen";
 import { AcceptancePanel } from "@/components/gateway/ImproveAcceptance";
+import { ReplayRecommendation } from "@/components/gateway/ReplayRecommendation";
 import { fmtUsd } from "@/lib/runtime-queries";
 
 export const Route = createFileRoute("/_authenticated/app/improve/experiments/$id")({
@@ -102,6 +103,7 @@ function Experiment() {
 
       {d.cand && <AcceptancePanel experimentId={id} candidateId={d.cand.id} agentId={d.ex.agent_id} orgId={d.ex.organization_id} finished={d.ex.status !== "RUNNING"} isAdmin={d.isAdmin} />}
 
+      <ReplayRecommendation experimentId={id} />
       <Panel title="Answers side by side" className="mt-6">
         {pairs.length === 0 ? <p className="text-sm text-muted-foreground">No runs replayed yet. {d.isAdmin ? "Press Start test." : "An admin needs to start the test."}</p> : (
           <div className="space-y-4">
