@@ -2,6 +2,12 @@
 
 Date: 2026-10-27. Recommendation: **HOLD for production activation**. Implementation delivered; evidence does not establish production readiness. Build 05 has not started.
 
+## Owner acceptance — 2026-10-27
+
+Ryan Fortune explicitly signed off Build 04 implementation acceptance with the testing gaps in this report accepted, similar to Build 03. This authorizes proceeding to Build 05; it does not change any NOT TESTED result to PASS or close production acceptance.
+
+The owner also authorized a supervised, isolated real execution against an approved target to gather live canary and matching baseline evidence. This is limited test authorization, not permission for broad production activation, global rollout expansion, bypassing governance or publishing. Production acceptance remains HOLD until the actual test outcome and remaining limitations are recorded. Build 05 has not been started by this sign-off task.
+
 ## Implemented
 
 - `EXECUTION_FABRIC_CUTOVER` must be exactly `true`, defaults off, and does not replace the four Build 03 gates. No settings were enabled or published in this build.
