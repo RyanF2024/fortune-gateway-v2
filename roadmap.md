@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Build 10 next governed action: bind accept.submit_review_request@1 to the run's exact recorded version, recheck ASSURE and caller authority, submit only to canonical ACCEPT requests, confirm intent and read back without approvals or live authority.
+
 - [x] Build 10 renderer wiring: trusted DecisionMatrixView/MetricGridView registered and validated; existing agent-version comparison projects recorded ASSURE evidence without outcome/release authority; 41 focused tests pass, preview OK, genuine signed-in desktop/phone display verified (docs/build10-renderers.md).
 
 - [x] Phase 2 step 4: Runtime dashboard, run list/detail, playground, provider/model control rooms, Control Tower with real data
