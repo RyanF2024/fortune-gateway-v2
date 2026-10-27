@@ -51,7 +51,7 @@ const blockKey = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
 const evidenceRefs = z.array(evidence).max(8);
 
-/** Draft display-only contract. No score, winner, executable expression or approval authority. */
+/** Display-only contract. No score, winner, executable expression or approval authority. */
 export const decisionMatrixBlockSchema = z.object({
   kind: z.literal("decisionMatrix"), blockVersion: z.literal(1), title: requiredText(120),
   options: z.array(z.object({ key: blockKey, label: requiredText(80) }).strict()).min(1).max(LIMITS.matrixOptions),
@@ -91,15 +91,28 @@ export const metricGridBlockSchema = z.object({
 
 export type DecisionMatrixBlock = z.infer<typeof decisionMatrixBlockSchema>;
 export type MetricGridBlock = z.infer<typeof metricGridBlockSchema>;
-/** Schemas are accepted for validation, but are not registered as implemented renderers yet. */
-export const DRAFT_BLOCK_SCHEMAS = { decisionMatrix: decisionMatrixBlockSchema, metricGrid: metricGridBlockSchema } as const;
+/** Reserved for future contracts without an implemented renderer. */
+export const DRAFT_BLOCK_SCHEMAS = {} as const;
 
 export const RENDERERS = {
   report: { version: 1, schema: reportBlock },
   table: { version: 1, schema: tableBlock },
   evidence: { version: 1, schema: evidenceBlock },
   action: { version: 1, schema: actionBlock },
+  decisionMatrix: { version: 1, schema: decisionMatrixBlockSchema },
+  metricGrid: { version: 1, schema: metricGridBlockSchema },
 } as const;
+
+/** Standalone display blocks use the same byte boundary and static registry as full specs. */
+export function validateDisplayBlock(kind: "decisionMatrix", input: unknown): DecisionMatrixBlock | null;
+export function validateDisplayBlock(kind: "metricGrid", input: unknown): MetricGridBlock | null;
+export function validateDisplayBlock(kind: "decisionMatrix" | "metricGrid", input: unknown): DecisionMatrixBlock | MetricGridBlock | null {
+  try {
+    if (new TextEncoder().encode(JSON.stringify(input) ?? "").length > LIMITS.specBytes) return null;
+    const parsed = RENDERERS[kind].schema.safeParse(input);
+    return parsed.success ? parsed.data : null;
+  } catch { return null; }
+}
 
 export const experienceSpecSchema = z.object({
   specVersion: z.literal(EXPERIENCE_SPEC_VERSION),
