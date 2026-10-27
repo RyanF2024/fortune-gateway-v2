@@ -54,7 +54,8 @@ export const getGovernanceOverview = createServerFn({ method: "GET" }).middlewar
       db.from("audit_events").select("id, created_at, entity_type, entity_id, action, previous_state, new_state").eq("organization_id", data.orgId).in("entity_type", [...RULE_ENTITIES]).gte("created_at", month).order("created_at", { ascending: false }).limit(30),
       db.rpc("has_org_role", { _org: data.orgId, _min: "ADMIN" }),
     ]);
-    const part = <T,>(r: { data: T[] | null; error: unknown; count?: number | null }) => r.error ? { state: "UNAVAILABLE" as const, count: null, rows: [] as T[] } : { state: "OK" as const, count: r.count ?? (r.data ?? []).length, rows: r.data ?? [] };
+    type Row = Record<string, string | number | null>;
+    const part = (r: { data: unknown[] | null; error: unknown; count?: number | null }) => r.error ? { state: "UNAVAILABLE" as const, count: null, rows: [] as Row[] } : { state: "OK" as const, count: r.count ?? (r.data ?? []).length, rows: (r.data ?? []) as Row[] };
     return {
       generatedAt: new Date().toISOString(),
       pending: part(pending as any), failedRuns: part(failed as any), assureFailures: part(assure as any),
