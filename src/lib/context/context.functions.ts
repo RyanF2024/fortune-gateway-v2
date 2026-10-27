@@ -17,7 +17,8 @@ export const getContext = createServerFn({ method: "POST" }).middleware([require
   ]);
   if ([sources, policies, assemblies, apps, agents].some(r => r.error)) throw new Error("Context records unavailable.");
   // Assembly metadata is private to its actor, but revocation must also hide old source references.
-  const visible = new Set((sources.data ?? []).filter(s => !s.revoked_at && s.allowed_user_ids.includes(context.userId)).map(s => s.id));
+  const accessibleSources = (sources.data ?? []).filter(s => s.allowed_user_ids.includes(context.userId));
+  const visible = new Set(accessibleSources.filter(s => !s.revoked_at && Date.parse(s.expires_at) > Date.now()).map(s => s.id));
   const history = (assemblies.data ?? []).map(a => {
     const e = a.evidence as Record<string, unknown>;
     const decisions = Array.isArray(e?.['decisions']) ? e['decisions'].map((value: unknown) => {
@@ -27,7 +28,7 @@ export const getContext = createServerFn({ method: "POST" }).middleware([require
     }) : [];
     return { ...a, evidence: { decisions, supplied: false } };
   });
-  return { sources: sources.data ?? [], policies: policies.data ?? [], assemblies: history, apps: apps.data ?? [], agents: agents.data ?? [], actor: context.userId, integrationEnabled: productionContextIntegrationEnabled(process.env) };
+  return { sources: accessibleSources.map(({ allowed_user_ids: _acl, ...source }) => source), policies: policies.data ?? [], assemblies: history, apps: apps.data ?? [], agents: agents.data ?? [], actor: context.userId, integrationEnabled: productionContextIntegrationEnabled(process.env) };
 });
 
 const registerSchema = z.object({ org: z.string().uuid(), app: z.string().uuid(), agent: z.string().uuid().nullable(), name: z.string().trim().min(1).max(120), text: z.string().min(1).max(65536), privacy: z.enum(PRIVACY), trust: z.enum(TRUST), region: z.string().trim().min(1).max(80), localOnly: z.boolean(), expires: z.string().datetime() }).strict();
