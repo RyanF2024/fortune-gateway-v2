@@ -5,6 +5,7 @@ import { detectRepeatedInputs, ELI_EVIDENCE_LIMIT, ELI_TASK_LIMIT, type EliEvalu
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { criteriaSchema, recommendForVersion, type VersionEvidence, type RecommendationModel } from "./criteria";
+import { hybridEvidence } from "./hybrid";
 
 const scopeSchema = z.object({ org: z.string().uuid() }).strict();
 async function loadEvidence(db: SupabaseClient<Database>, org: string) {
@@ -15,7 +16,7 @@ async function loadEvidence(db: SupabaseClient<Database>, org: string) {
   const ids = tasks.map(task => task.id);
   const [e, attempts, context, candidates] = await Promise.all([
     ids.length ? db.from("outcome_evaluations").select("id, task_id, definition_key, definition_version, method, status, conclusion, dimensions").eq("organization_id", org).in("task_id", ids).order("created_at", { ascending: false }).limit(ELI_EVIDENCE_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
-    ids.length ? db.from("ai_executions").select("id, task_id, attempt_number, status").eq("organization_id", org).in("task_id", ids).limit(ELI_EVIDENCE_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
+    ids.length ? db.from("ai_executions").select("id, task_id, attempt_number, status, execution_target_id, dispatch_evidence").eq("organization_id", org).in("task_id", ids).limit(ELI_EVIDENCE_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
     db.from("context_assemblies").select("id, status, policy_version, implementation_version, duration_ms").eq("organization_id", org).gte("created_at", from).order("created_at", { ascending: false }).limit(21),
     db.from("improvement_candidates").select("id, title, status, base_version_id, eli_metadata, created_at").eq("organization_id", org).not("eli_metadata", "is", null).order("created_at", { ascending: false }).limit(51),
   ]);
@@ -30,6 +31,12 @@ async function loadEvidence(db: SupabaseClient<Database>, org: string) {
     db.from("models").select("id, model_identifier, status, capabilities, input_cost_per_unit, output_cost_per_unit").eq("organization_id", org).limit(101),
   ]);
   if (agents.error || policies.error || versions.error || models.error) throw new Error("Outcome criteria or recommendation evidence unavailable.");
+  const [targets, executionPolicies] = await Promise.all([
+    db.from("execution_targets").select("id,name,target_kind,status,model_id,readiness_status,readiness_checked_at").eq("organization_id",org).limit(101),
+    db.from("execution_policies").select("id,agent_id,mode,allowed_target_ids,hybrid_safety").eq("organization_id",org).eq("active",true).limit(101),
+  ]);
+  if (targets.error || executionPolicies.error) throw new Error("Hybrid evidence unavailable; no readiness or privacy compliance can be inferred.");
+  const hybrid = hybridEvidence(targets.data ?? [], (attempts.data ?? []).slice(0,ELI_EVIDENCE_LIMIT), executionPolicies.data ?? []);
   const criteria = (policies.data ?? []).flatMap(p => {
     const history = Array.isArray(p.eli_outcome_criteria) ? p.eli_outcome_criteria : [];
     const last = history[history.length - 1] as { version?: number; criteria?: unknown } | undefined;
@@ -40,7 +47,15 @@ async function loadEvidence(db: SupabaseClient<Database>, org: string) {
     const policy = criteria.find(p => p.agentId === base.agent_id);
     return policy ? recommendForVersion(base as VersionEvidence, tasks, evals, policy.criteria, policy.version, (models.data ?? []).slice(0, 100) as RecommendationModel[]) : [];
   }).slice(0, 100);
+  for (const r of recommendations) {
+    const options = hybrid.filter(h => h.modelId === models.data?.find(m => m.model_identifier === r.proposed["model_identifier"])?.id || h.policies.some(p => p.agentId === r.agentId));
+    if (r.type === "MODEL_SWITCH" || r.type === "AGENT_VERSION") {
+      r.proposed["hybrid_review"] = options.length ? options.map(h => h.targetId).join(",") : "NO_POLICY_APPROVED_OPTION";
+      r.blockers.push(...options.map(h => `Hybrid ${h.name}: readiness ${h.readiness}; privacy ${h.privacy}; ${h.attempts} attempts / ${h.retries} additional attempts. Independent task eligibility, approval and outcome comparison required.`));
+    }
+  }
   return { opportunities, recommendations, criteria, agents: (agents.data ?? []).slice(0, 100), taskCount: tasks.length, evaluationCount: evals.length, attemptCount: Math.min(attempts.data?.length ?? 0, ELI_EVIDENCE_LIMIT), truncated: truncated || [agents.data, policies.data, versions.data, models.data].some(rows => (rows?.length ?? 0) > 100),
+    hybrid, hybridTruncated: (targets.data?.length ?? 0)>100 || (executionPolicies.data?.length ?? 0)>100,
     context: (context.data ?? []).slice(0, 20), contextTruncated: (context.data?.length ?? 0) > 20,
     candidates: (candidates.data ?? []).slice(0, 50), candidatesTruncated: (candidates.data?.length ?? 0) > 50,
     productionApplication: false, costBasis: "CONFIGURED_RATE_ATTRIBUTION", overhead: null, netSavings: null };
@@ -78,7 +93,7 @@ export const feedEliRecommendation = createServerFn({ method: "POST" }).middlewa
     const { data: allowed, error: roleError } = await context.supabase.rpc("has_org_role", { _org: data.org, _min: "DEVELOPER" });
     if (roleError || !allowed) throw new Error("Developer role required to feed recommendations into Improve.");
     const evidence = await loadEvidence(context.supabase, data.org);
-    if (evidence.truncated) throw new Error("Recommendation evidence is truncated.");
+    if (evidence.truncated || evidence.hybridTruncated) throw new Error("Recommendation evidence is truncated.");
     const recommendation = evidence.recommendations.find(r => r.key === data.key);
     if (!recommendation) throw new Error("Recommendation unavailable; refresh the evidence.");
     const { data: base, error } = await context.supabase.from("agent_versions").select("id, agent_id, system_prompt, model_identifier, reasoning_effort, cache_enabled").eq("id", recommendation.baseVersionId).eq("organization_id", data.org).single();
