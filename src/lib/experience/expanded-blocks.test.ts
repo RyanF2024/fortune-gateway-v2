@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildRunExperience } from "./build";
 import { decisionMatrixBlockSchema, metricGridBlockSchema, LIMITS, RENDERERS, validateSpec } from "./contracts";
 
+function first<T>(items: T[]): T {
+  const item = items[0];
+  if (item === undefined) throw new Error("Missing test fixture");
+  return item;
+}
+
 const proof = { label: "Canonical evidence", state: "VERIFIED", note: "Recorded check", ref: "/app/runs/11111111-1111-4111-8111-111111111111" };
 const matrix = () => ({
   kind: "decisionMatrix", blockVersion: 1, title: "Target evidence",
@@ -25,45 +31,45 @@ describe("draft decision matrix contracts", () => {
   });
   it("requires verified evidence for conclusive results", () => {
     for (const result of ["PASS", "FAIL"]) {
-      const m = matrix(); m.cells[0].result = result;
+      const m = matrix(); first(m.cells).result = result;
       expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(false);
-      m.cells[0].evidence = [{ ...proof, state: "MISSING" }];
+      first(m.cells).evidence = [{ ...proof, state: "MISSING" }];
       expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(false);
-      m.cells[0].evidence = [proof];
+      first(m.cells).evidence = [proof];
       expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(true);
     }
   });
   it("rejects undeclared option and criterion references", () => {
-    const m = matrix(); m.cells[0].optionKey = "cloud";
+    const m = matrix(); first(m.cells).optionKey = "cloud";
     expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(false);
-    m.cells[0].optionKey = "local"; m.cells[0].criterionKey = "cost";
+    first(m.cells).optionKey = "local"; first(m.cells).criterionKey = "cost";
     expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(false);
   });
   it("rejects duplicate keys and duplicate cells", () => {
-    const m = matrix(); m.options.push(m.options[0]);
+    const m = matrix(); m.options.push(first(m.options));
     expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(false);
-    const n = matrix(); n.criteria.push(n.criteria[0]);
+    const n = matrix(); n.criteria.push(first(n.criteria));
     expect(decisionMatrixBlockSchema.safeParse(n).success).toBe(false);
-    const o = matrix(); o.cells.push(o.cells[0]);
+    const o = matrix(); o.cells.push(first(o.cells));
     expect(decisionMatrixBlockSchema.safeParse(o).success).toBe(false);
   });
   it("requires complete coverage instead of implicit missing results", () => {
     const m = matrix(); m.options.push({ key: "cloud", label: "Cloud" });
     expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(false);
-    m.cells.push({ ...m.cells[0], optionKey: "cloud" });
+    m.cells.push({ ...first(m.cells), optionKey: "cloud" });
     expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(true);
   });
   it("bounds options and criteria", () => {
     const m = matrix(); m.options = Array.from({ length: LIMITS.matrixOptions + 1 }, (_, i) => ({ key: `o${i}`, label: "Option" }));
     expect(decisionMatrixBlockSchema.safeParse(m).success).toBe(false);
-    const n = matrix(); n.criteria = Array.from({ length: LIMITS.matrixCriteria + 1 }, (_, i) => ({ ...n.criteria[0], key: `c${i}` }));
+    const n = matrix(); n.criteria = Array.from({ length: LIMITS.matrixCriteria + 1 }, (_, i) => ({ ...first(n.criteria), key: `c${i}` }));
     expect(decisionMatrixBlockSchema.safeParse(n).success).toBe(false);
   });
   it("rejects scores, approvals and executable commands", () => {
     expect(decisionMatrixBlockSchema.safeParse({ ...matrix(), winner: "local" }).success).toBe(false);
     const m = matrix();
     for (const extra of [{ score: 100 }, { approved: true }, { action: "accept.approve" }]) {
-      expect(decisionMatrixBlockSchema.safeParse({ ...m, cells: [{ ...m.cells[0], ...extra }] }).success).toBe(false);
+      expect(decisionMatrixBlockSchema.safeParse({ ...m, cells: [{ ...first(m.cells), ...extra }] }).success).toBe(false);
     }
   });
 });
@@ -72,47 +78,47 @@ describe("draft metric grid contracts", () => {
   it("preserves unknown cost as null rather than zero", () => {
     expect(metricGridBlockSchema.parse(grid()).metrics[0]?.value).toBeNull();
     expect(validateSpec(spec(grid())).ok).toBe(true);
-    const g = grid(); g.metrics[0].value = 0;
+    const g = grid(); first(g.metrics).value = 0;
     expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
   });
   it("distinguishes measured zero from missing evidence and estimates", () => {
-    const g = grid(); g.metrics[0].value = 0; g.metrics[0].state = "MEASURED";
+    const g = grid(); first(g.metrics).value = 0; first(g.metrics).state = "MEASURED";
     expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
-    g.metrics[0].evidence = [proof];
+    first(g.metrics).evidence = [proof];
     expect(metricGridBlockSchema.safeParse(g).success).toBe(true);
-    g.metrics[0].state = "ESTIMATED"; g.metrics[0].evidence = [];
+    first(g.metrics).state = "ESTIMATED"; first(g.metrics).evidence = [];
     expect(metricGridBlockSchema.safeParse(g).success).toBe(true);
-    g.metrics[0].value = null;
+    first(g.metrics).value = null;
     expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
   });
   it("rejects nonfinite, negative and invalid unit-domain values", () => {
     for (const value of [NaN, Infinity, -1]) {
-      const g = grid(); Object.assign(g.metrics[0], { value, state: "ESTIMATED" });
+      const g = grid(); Object.assign(first(g.metrics), { value, state: "ESTIMATED" });
       expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
     }
     for (const [unit, value] of [["PERCENT", 101], ["COUNT", 1.5], ["TOKENS", 2.5], ["EUR", 1]]) {
-      const g = grid(); Object.assign(g.metrics[0], { unit, value, state: "ESTIMATED" });
+      const g = grid(); Object.assign(first(g.metrics), { unit, value, state: "ESTIMATED" });
       expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
     }
   });
   it("bounds coverage and sample counts", () => {
     for (const fields of [{ coveragePercent: 101 }, { coveragePercent: -1 }, { sampleCount: -1 }, { sampleCount: 1.5 }]) {
-      const g = grid(); Object.assign(g.metrics[0], fields);
+      const g = grid(); Object.assign(first(g.metrics), fields);
       expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
     }
   });
   it("rejects duplicate metrics, empty grids and oversized grids", () => {
-    const g = grid(); g.metrics.push(g.metrics[0]);
+    const g = grid(); g.metrics.push(first(g.metrics));
     expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
     expect(metricGridBlockSchema.safeParse({ ...grid(), metrics: [] }).success).toBe(false);
-    expect(metricGridBlockSchema.safeParse({ ...grid(), metrics: Array.from({ length: LIMITS.metrics + 1 }, (_, i) => ({ ...grid().metrics[0], key: `m${i}` })) }).success).toBe(false);
+    expect(metricGridBlockSchema.safeParse({ ...grid(), metrics: Array.from({ length: LIMITS.metrics + 1 }, (_, i) => ({ ...first(grid().metrics), key: `m${i}` })) }).success).toBe(false);
   });
   it("rejects formulas, charge mutations, raw styles and external evidence links", () => {
     for (const extra of [{ formula: "eval(input)" }, { charge: 10 }, { color: "red" }]) {
-      expect(metricGridBlockSchema.safeParse({ ...grid(), metrics: [{ ...grid().metrics[0], ...extra }] }).success).toBe(false);
+      expect(metricGridBlockSchema.safeParse({ ...grid(), metrics: [{ ...first(grid().metrics), ...extra }] }).success).toBe(false);
     }
     for (const ref of ["javascript:alert(1)", "https://example.com", "//example.com"]) {
-      const g = grid(); g.metrics[0].evidence = [{ ...proof, ref }];
+      const g = grid(); first(g.metrics).evidence = [{ ...proof, ref }];
       expect(metricGridBlockSchema.safeParse(g).success).toBe(false);
     }
   });
