@@ -463,6 +463,13 @@
       "when": 1793088996126,
       "tag": "0065_context_fabric_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1793089109035,
+      "tag": "0066_context_metadata_access_hardening",
+      "breakpoints": true
     }
   ]
 }
