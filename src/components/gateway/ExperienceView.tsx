@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, StatusCapsule } from "@/components/gateway/primitives";
-import { getRunExperience } from "@/lib/experience/experience.functions";
+import { checkRunAgentVersion, getRunExperience } from "@/lib/experience/experience.functions";
+import { Button } from "@/components/ui/button";
+import { ShieldCheck } from "lucide-react";
 import { resolveInteraction, validateSpec, type ExperienceSpec } from "@/lib/experience/contracts";
 
 type Block = ExperienceSpec["blocks"][number];
@@ -19,13 +21,14 @@ export function ExperienceRenderer({ spec }: { spec: unknown }) {
         <StatusCapsule tone={tone(v.spec.resultState)}>result {v.spec.resultState}</StatusCapsule>
         <StatusCapsule tone={tone(v.spec.outcomeState)}>outcome {v.spec.outcomeState.replace("_", " ")}</StatusCapsule>
       </div>
-      {v.spec.blocks.map((b, i) => <BlockView key={i} block={b} />)}
+      {v.spec.blocks.map((b, i) => <BlockView key={i} block={b} taskId={v.spec.source.id} />)}
     </div>
   );
 }
 
-function BlockView({ block }: { block: Block }) {
+function BlockView({ block, taskId }: { block: Block; taskId: string }) {
   switch (block.kind) {
+    case "action": return <AssureAction block={block} taskId={taskId} />;
     case "report": return (
       <section aria-label={block.title} className="space-y-2">
         {block.sections.map((s, i) => <div key={i}><h4 className="mono-label">{s.heading}</h4><p className="whitespace-pre-wrap text-sm">{s.body}</p></div>)}
@@ -41,6 +44,30 @@ function BlockView({ block }: { block: Block }) {
       </ul>);
     default: return <Blocked reason="UNKNOWN_RENDERER" />;
   }
+}
+
+function AssureAction({ block, taskId }: { block: Extract<Block, { kind: "action" }>; taskId: string }) {
+  const fn = useServerFn(checkRunAgentVersion);
+  const qc = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const mutation = useMutation({
+    mutationFn: () => fn({ data: { action: block.action, actionVersion: block.actionVersion, taskId } }),
+    onSuccess: async () => {
+      setConfirming(false);
+      await Promise.all(["experience", "assure", "assure-decisions", "versions", "agent-versions", "accept", "improve"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+    },
+  });
+  return <section aria-label="Agent version assurance" className="space-y-3 border-t border-border pt-4">
+    <h4 className="mono-label">Agent version assurance{block.versionNumber ? ` · v${block.versionNumber}` : ""}</h4>
+    {block.decision ? <div className="flex flex-wrap items-center gap-2"><StatusCapsule tone={block.decision.verdict === "APPROVE" ? "verified" : block.decision.verdict === "MANUAL_REVIEW" ? "attention" : "blocked"}>{block.decision.level} {block.decision.verdict}</StatusCapsule><span className="font-mono text-xs text-muted-foreground">{new Date(block.decision.createdAt).toLocaleString()}</span></div> : <p className="text-sm text-muted-foreground">No version assurance decision recorded.</p>}
+    {mutation.isSuccess && <p role="status" className="text-sm">A1 {mutation.data.verdict} recorded for this run’s agent version.</p>}
+    {mutation.isError && <p role="alert" className="text-sm text-blocked">{mutation.error.message || "The check could not be recorded."}</p>}
+    {block.availability === "BLOCKED" && <p className="text-sm text-muted-foreground">{block.reason}</p>}
+    {confirming ? <div role="group" aria-label="Confirm ASSURE check" className="space-y-2">
+      <p className="text-sm">Record a new structural, authority and policy check for v{block.versionNumber}? This does not check the run’s answer, approve live access or change charges.</p>
+      <div className="flex flex-wrap gap-2"><Button disabled={mutation.isPending} onClick={() => mutation.mutate()}><ShieldCheck className="size-4" />{mutation.isPending ? "Checking…" : "Confirm ASSURE check"}</Button><Button variant="outline" disabled={mutation.isPending} onClick={() => setConfirming(false)}>Cancel</Button></div>
+    </div> : <Button disabled={block.availability !== "AVAILABLE" || mutation.isPending} onClick={() => { mutation.reset(); setConfirming(true); }}><ShieldCheck className="size-4" />Run ASSURE check</Button>}
+  </section>;
 }
 
 function TableView({ block }: { block: TableBlock }) {
