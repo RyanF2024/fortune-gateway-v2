@@ -115,7 +115,7 @@ function Economics() {
                       <button className="w-full text-left" onClick={() => show(`${DIMS[dim]}: ${g.label}`, g.taskIds)}>
                         <div className="flex items-baseline justify-between gap-3 font-mono text-xs">
                           <span><span className="text-primary">{fmtPct(g.share)}</span> {g.label}</span>
-                          <span className="text-muted-foreground">{fmtUsd(g.cost)} · {g.runs} runs · {g.success ? fmtUsd(g.cost / g.success) : "—"}/success</span>
+                          <span className="text-muted-foreground">{fmtUsd(g.cost)} · {g.runs} runs · {g.success ? fmtUsd(g.cost / g.success) : "—"}/completed</span>
                         </div>
                         <div className="mt-1 h-1 bg-border"><div className="h-1 bg-primary" style={{ width: `${g.share * 100}%` }} /></div>
                       </button>
@@ -174,7 +174,7 @@ function Economics() {
               </dl>
             </Panel>
             <Panel title="Expensive workflows" bodyClassName="p-0">
-              <DataTable columns={["application", "spend", "runs", "success", "cost / success"]}
+              <DataTable columns={["application", "spend", "runs", "completion rate", "cost / completed"]}
                 rows={calc.by.application.slice(0, 6).map((g) => [g.label, fmtUsd(g.cost), g.runs, fmtPct(g.runs ? g.success / g.runs : null), g.success ? fmtUsd(g.cost / g.success) : "—"])} />
             </Panel>
           </div>
