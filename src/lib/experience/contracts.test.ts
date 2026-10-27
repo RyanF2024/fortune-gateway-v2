@@ -4,7 +4,7 @@ import { resolveInteraction, validateSpec, LIMITS } from "./contracts";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const task = { id, status: "COMPLETED", output: [{ role: "assistant", content: "OK" }], input_snapshot: [{ role: "user", content: "SECRET PROMPT" }] } as any;
-const execs = [{ attempt_number: 1, status: "COMPLETED", actual_cost: 0.001, total_tokens: 10, latency_ms: 50 }];
+const execs: any[] = [{ attempt_number: 1, status: "COMPLETED", actual_cost: 0.001, total_tokens: 10, latency_ms: 50 }];
 const tech = { definition_key: "technical", definition_version: 1, method: "DETERMINISTIC", status: "COMPLETED", conclusion: "PASS", dimensions: [{ dimension: "technical_correctness", result: "PASS", critical: true, note: "" }] } as any;
 
 describe("experience fabric contracts", () => {
