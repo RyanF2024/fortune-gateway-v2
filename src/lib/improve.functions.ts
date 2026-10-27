@@ -75,13 +75,15 @@ export const startExperiment = createServerFn({ method: "POST" })
     await requireRole(context.supabase, c.organization_id, "ADMIN");
     if (c.status === "SCREEN_FAILED") throw new Error("This candidate failed screening and can't be tested");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Build 11: sample only runs recorded against the exact baseline version, so the comparison is like-for-like.
     const { data: src } = await supabaseAdmin.from("ai_tasks").select("id").eq("organization_id", c.organization_id).eq("agent_id", c.agent_id)
+      .eq("metadata->>agent_version_id", c.base_version_id)
       .eq("status", "COMPLETED").not("output", "is", null).order("created_at", { ascending: false }).limit(data.sampleSize);
     const ids = (src ?? []).map((t) => t.id);
-    if (!ids.length) throw new Error("This agent has no completed runs to replay yet");
+    if (!ids.length) throw new Error("No completed runs are recorded against this exact baseline version, so there is no fair sample to replay");
     const { data: ex, error } = await supabaseAdmin.from("replay_experiments").insert({
       organization_id: c.organization_id, candidate_id: c.id, agent_id: c.agent_id, base_version_id: c.base_version_id,
-      source_task_ids: ids, cost_cap_usd: data.costCapUsd, created_by: context.userId,
+      source_task_ids: ids, cost_cap_usd: data.costCapUsd, created_by: context.userId, sample_scope: "EXACT_BASELINE_VERSION",
     }).select("id").single();
     if (error) throw new Error(error.message);
     await supabaseAdmin.rpc("write_audit", { _org: c.organization_id, _action: "improve.experiment.started", _etype: "replay_experiment", _eid: ex.id, _prev: null as any, _new: { items: ids.length, cap: data.costCapUsd } as any, _meta: {} as any });
@@ -119,27 +121,44 @@ export const runExperimentStep = createServerFn({ method: "POST" })
     } as const;
     const batch = ex.source_task_ids.slice(ex.cursor, ex.cursor + 2);
     const { data: srcs } = await db.from("ai_tasks").select("id, input_snapshot").in("id", batch);
-    let spent = Number(ex.spent_usd);
-    await Promise.all((srcs ?? []).flatMap((s) => (["BASELINE", "CANDIDATE"] as const).map(async (arm) => {
+    let capped = false;
+    // Sequential per item: reserve worst-case spend and claim the single send before any provider call.
+    for (const s of srcs ?? []) for (const arm of ["BASELINE", "CANDIDATE"] as const) {
       const a = arms[arm];
       const input = ((s.input_snapshot as any[]) ?? []).filter((m) => m.role !== "system" && m.role !== "tool" && typeof m.content === "string");
       const msgs = (a.prompt ? [{ role: "system", content: a.prompt }, ...input] : input) as any[];
-      const started = Date.now();
       const price = models.find((m) => m.model_identifier === a.model);
-      const r = price ? await runManagedAdapter(a.model, msgs, AbortSignal.timeout(90000), undefined, undefined, a.effort as any)
-        : { ok: false as const, status: 422, code: "MODEL_NOT_MANAGED", message: "", retryable: false };
-      const cost = r.ok && price ? (r.inputTokens * Number(price.input_cost_per_unit) + r.outputTokens * Number(price.output_cost_per_unit)) / 1e6 : 0;
-      spent += cost;
-      await db.from("replay_runs").upsert({
+      if (!price) {
+        await db.from("replay_runs").upsert({ organization_id: ex.organization_id, experiment_id: ex.id, source_task_id: s.id, arm, model_identifier: a.model, reasoning_effort: a.effort, status: "FAILED", output: null, input_tokens: 0, output_tokens: 0, cost_usd: 0, latency_ms: null, error_code: "MODEL_NOT_MANAGED" }, { onConflict: "experiment_id,source_task_id,arm", ignoreDuplicates: true });
+        continue;
+      }
+      const { replayWorstCaseUsd } = await import("@/lib/improve/recommend");
+      const estimate = replayWorstCaseUsd(msgs, price);
+      const { data: claimed, error: claimError } = await db.rpc("replay_claim_send", { _experiment: ex.id, _task: s.id, _arm: arm, _estimate: estimate });
+      if (claimError) throw new Error("Replay spend could not be reserved");
+      if (!claimed) {
+        const { count } = await db.from("replay_send_claims").select("id", { count: "exact", head: true }).eq("experiment_id", ex.id).eq("source_task_id", s.id).eq("arm", arm);
+        if (!count) capped = true; // not a duplicate, so the cap refused it
+        continue;
+      }
+      const started = Date.now();
+      const r = await runManagedAdapter(a.model, msgs, AbortSignal.timeout(90000), undefined, undefined, a.effort as any);
+      const cost = r.ok ? (r.inputTokens * Number(price.input_cost_per_unit) + r.outputTokens * Number(price.output_cost_per_unit)) / 1e6 : null;
+      await db.rpc("replay_settle_send", { _experiment: ex.id, _task: s.id, _arm: arm, _cost: cost as any });
+      const { data: run } = await db.from("replay_runs").upsert({
         organization_id: ex.organization_id, experiment_id: ex.id, source_task_id: s.id, arm, model_identifier: a.model, reasoning_effort: a.effort,
         status: r.ok ? "COMPLETED" : "FAILED", output: r.ok ? r.text.slice(0, 20000) : null, input_tokens: r.ok ? r.inputTokens : 0, output_tokens: r.ok ? r.outputTokens : 0,
-        cost_usd: cost, latency_ms: Date.now() - started, error_code: r.ok ? null : r.code,
-      }, { onConflict: "experiment_id,source_task_id,arm", ignoreDuplicates: true });
-    })));
-    const cursor = ex.cursor + batch.length;
+        cost_usd: cost ?? 0, latency_ms: r.ok ? Date.now() - started : null, error_code: r.ok ? null : r.code,
+      }, { onConflict: "experiment_id,source_task_id,arm", ignoreDuplicates: true }).select("id").maybeSingle();
+      if (run) await db.from("replay_outcome_evaluations").insert([
+        { organization_id: ex.organization_id, experiment_id: ex.id, replay_run_id: run.id, definition_key: "technical", method: "DETERMINISTIC", status: "COMPLETED", conclusion: r.ok && r.text.trim() ? "PASS" : "FAIL", criteria_version: null },
+        { organization_id: ex.organization_id, experiment_id: ex.id, replay_run_id: run.id, definition_key: "fulfilment", method: "DETERMINISTIC", status: "NOT_EVALUATED", conclusion: null, criteria_version: null },
+      ]);
+    }
+    const cursor = capped ? ex.cursor : ex.cursor + batch.length;
     const done = cursor >= ex.source_task_ids.length;
-    const status = spent >= Number(ex.cost_cap_usd) && !done ? "STOPPED_COST_CAP" : done ? "COMPLETED" : "RUNNING";
-    await db.from("replay_experiments").update({ cursor, spent_usd: spent, status, completed_at: status === "RUNNING" ? null : new Date().toISOString() }).eq("id", ex.id);
+    const status = capped ? "STOPPED_COST_CAP" : done ? "COMPLETED" : "RUNNING";
+    await db.from("replay_experiments").update({ cursor, status, completed_at: status === "RUNNING" ? null : new Date().toISOString() }).eq("id", ex.id);
     if (status === "COMPLETED") await db.from("improvement_candidates").update({ status: "TESTED" }).eq("id", ex.candidate_id).eq("status", "SCREEN_PASSED");
     return { status, cursor, total: ex.source_task_ids.length };
   });
