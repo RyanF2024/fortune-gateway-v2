@@ -3,7 +3,7 @@ import { decisionMatrixBlockSchema, type DecisionMatrixBlock } from "./contracts
 type VersionEvidence = {
   id: string;
   version_number: number;
-  decision?: { id: string; verdict: string; kind: string; created_at: string };
+  decision?: { id: string; verdict: string; kind: string; created_at: string } | undefined;
 };
 
 /** Projects recorded evidence only; it never calculates release eligibility or outcome success. */
