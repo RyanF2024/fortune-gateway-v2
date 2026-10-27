@@ -83,6 +83,7 @@ function RunDetail() {
             />
           </Panel>
 
+          <FabricAttemptEvidence attempts={run.data?.execs ?? []} />
           <Panel className="mt-6" title="Evidence check">
             {run.data!.errors.length > 0 && <p className="mb-2 font-mono text-xs text-blocked">Some records could not be loaded — treat this check as incomplete.</p>}
             <ul className="space-y-1.5">

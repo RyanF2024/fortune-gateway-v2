@@ -435,7 +435,10 @@ export async function runRequest(
       deadlineAt: started + Math.min(timeoutMs, fabricPlan.policy.hybrid_safety?.deadline_ms ?? timeoutMs),
       cutover: cutover?.rollout ?? null,
     }, fabricPlan);
-    if (!out.ok) return finishFailed(out.status, out.code, out.message, { attempts: out.attempts });
+    if (!out.ok) {
+      if (out.code === "EXECUTION_ALREADY_CLAIMED") return { kind: "done", status: out.status, body: errorBody(out.code, out.message, traceId, taskId), traceId };
+      return finishFailed(out.status, out.code, out.message, { attempts: out.attempts });
+    }
     const targetKind = fabricPlan.targets.find((t) => t.id === out.targetId)?.kind ?? "NODE";
     const total = out.inputTokens + out.outputTokens;
     const output = [{ role: "assistant", content: out.text }];

@@ -1,6 +1,6 @@
 // Build 03: policy scope checks — organisation, application and agent.
 import { describe, expect, it } from "vitest";
-import { FabricBlocked, resolveExecutionPolicy, rolloutEnabled } from "./dispatch-policy";
+import { FabricBlocked, resolveExecutionPolicy, rolloutEnabled, policySchema } from "./dispatch-policy";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const OTHER_ORG = "22222222-2222-4222-8222-222222222222";
@@ -18,6 +18,14 @@ const policy = (o: Record<string, unknown> = {}) => ({
   constraints: { privacyClass: "PRIVATE", residencyRegion: "ZA" }, ...o,
 });
 const scope = { org: ORG, app: APP, agent: AGENT };
+const safety = { version: 1, input_contract: "SUPPLIED_MESSAGES_ONLY", data_target_ids: [TARGET], allow_external_transfer: false, max_attempts: 1, max_fallbacks: 0, deadline_ms: 5000 };
+describe("ADMIN hybrid rule contract", () => {
+  it("accepts an explicit single-attempt rule with a task ceiling", () => expect(policySchema.safeParse(policy({ hybrid_safety: safety, max_task_cost_usd: 1 })).success).toBe(true));
+  it("refuses a data destination outside the allowed target set", () => expect(policySchema.safeParse(policy({ hybrid_safety: { ...safety, data_target_ids: [OTHER_ORG] }, max_task_cost_usd: 1 })).success).toBe(false));
+  it("requires a spending ceiling", () => expect(policySchema.safeParse(policy({ hybrid_safety: safety })).success).toBe(false));
+  it("local-only rule cannot grant external transfer", () => expect(policySchema.safeParse(policy({ hybrid_safety: { ...safety, allow_external_transfer: true }, max_task_cost_usd: 1 })).success).toBe(false));
+  it("single-attempt rule cannot advertise managed fallback", () => expect(policySchema.safeParse(policy({ mode: "LOCAL_PREFERRED", hybrid_safety: safety, allow_managed_fallback: true, max_task_cost_usd: 1 })).success).toBe(false));
+});
 
 describe("organisation check", () => {
   it("ignores another organisation's policy", () => {

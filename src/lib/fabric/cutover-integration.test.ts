@@ -13,11 +13,11 @@ import { guardEstablishedPath, observeCutover, resolveCutover, recordCutover, ev
 const org = "00000000-0000-4000-8000-000000000001", app = "00000000-0000-4000-8000-000000000002", agent = "00000000-0000-4000-8000-000000000003";
 const scope = { org, app, agent };
 const rollout: Rollout = { id: org, organization_id: org, application_id: app, agent_id: agent, name: "Test", allowed_target_ids: ["local"], traffic_percent: 100, max_requests: 2, max_spend_usd: 1, window_hours: 24, min_samples: 20, max_failure_rate: .05, max_fallback_rate: .2, max_p95_latency_ms: 20000, max_avg_cost_usd: null, state: "CANARY", version: 1, requests_used: 0, spend_used_usd: 0, observation_started_at: null };
-function dbFake({ admit = true, insertError = false, rows = [rollout] as Rollout[], readError = false } = {}) {
-  const writes: any[] = []; const rpc = vi.fn(async (name: string, data: any) => ({ data: name === "fabric_valid_permit" ? "permit" : name === "fabric_cutover_reserve" ? admit : true, error: null }));
+function dbFake({ admit = true, insertError = false, rows = [rollout] as Rollout[], readError = false, updateErrorTable = "", duplicate = false, reserveHook = () => {}, spend = true } = {}) {
+  const writes: any[] = []; const rpc = vi.fn(async (name: string, data: any) => { if (name === "reserve_fabric_spend") reserveHook(); return { data: name === "fabric_valid_permit" ? "permit" : name === "fabric_cutover_reserve" ? admit : name === "reserve_fabric_spend" ? spend : true, error: null }; });
   const db: any = { rpc, from(table: string) {
     let op = "select";
-    const q: any = { select: () => q, eq: () => q, single: () => q, update: (data: any) => { op = "update"; writes.push({ table, op, data }); return q; }, insert: (data: any) => { op = "insert"; writes.push({ table, op, data }); return q; }, then: (res: any) => res({ data: table === "fabric_rollouts" ? rows : op === "insert" ? { id: "execution" } : null, error: readError || (insertError && op === "insert") ? new Error("unavailable") : null }) };
+    const q: any = { select: () => q, eq: () => q, single: () => q, update: (data: any) => { op = "update"; writes.push({ table, op, data }); return q; }, insert: (data: any) => { op = "insert"; writes.push({ table, op, data }); return q; }, then: (res: any) => res({ data: table === "fabric_rollouts" ? rows : op === "insert" ? { id: "execution" } : null, error: duplicate && op === "insert" ? { code: "23505" } : readError || (insertError && op === "insert") || (table === updateErrorTable && op === "update") ? new Error("unavailable") : null }) };
     return q;
   } };
   return { db, writes, rpc };
@@ -57,4 +57,25 @@ describe("runtime cutover orchestration with mocked targets", () => {
   it("unknown usage refuses completion rather than verified zero", async () => { mock.local.mockResolvedValue({ ok: true, text: "OK", inputTokens: 0, outputTokens: 0, usageKnown: false, finishReason: "stop" }); const { db, writes } = dbFake(); expect(await runFabric(ctx(db), plan)).toMatchObject({ ok: false, code: "DISPATCH_OUTCOME_UNCERTAIN" }); expect(writes.find(w => w.table === "ai_executions" && w.op === "update").data.dispatch_evidence.cost_known).toBe(false); });
   it("decision snapshots retain rollout version and shadow arm", async () => { const { db, writes } = dbFake(); await recordCutover(db, "task", "decision", { rollout, arm: "SHADOW", bucket: 3, comparisonKey: "fingerprint" }); expect(writes[0].data.fabric_rollout_snapshot.version).toBe(1); expect(writes[1].data.cutover_arm).toBe("SHADOW"); });
   it("safety checks use database evaluation after refusal", async () => { const { db, rpc } = dbFake(); await evaluateCutover(db, { rollout, arm: "REFUSED", bucket: 0, comparisonKey: "x" }); expect(rpc).toHaveBeenCalledWith("fabric_rollout_evaluate", { _id: rollout.id }); });
+  it("deadline consumed during spend admission prevents sending", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try { const { db } = dbFake({ reserveHook: () => clock.mockReturnValue(7000) }); expect(await runFabric(ctx(db), plan)).toMatchObject({ ok: false, code: "DEADLINE_EXCEEDED" }); expect(mock.local).not.toHaveBeenCalled(); } finally { clock.mockRestore(); }
+  });
+  it("cancellation after reservation prevents sending", async () => {
+    const ctrl = new AbortController(); const { db } = dbFake({ reserveHook: () => ctrl.abort() }); const c = ctx(db); c.signal = ctrl.signal;
+    expect(await runFabric(c, plan)).toMatchObject({ ok: false, code: "CANCELLED_BEFORE_DISPATCH" }); expect(mock.local).not.toHaveBeenCalled();
+  });
+  it("policy withdrawal at final revalidation prevents sending", async () => {
+    mock.revalidate.mockRejectedValueOnce(new Error("policy unavailable")); const { db } = dbFake();
+    expect(await runFabric(ctx(db), plan)).toMatchObject({ ok: false, code: "REVALIDATION_FAILED" }); expect(mock.local).not.toHaveBeenCalled();
+  });
+  it("unknown managed prices do not consume cutover admission", async () => {
+    mock.revalidate.mockResolvedValue({ target: { ...target, kind: "MANAGED" }, model: { id: "m", context_window: 4096, input_cost_per_unit: null, output_cost_per_unit: null }, transport: null, permitId: "permit" });
+    const { db, rpc } = dbFake(); const p = { ...plan, policy: { ...plan.policy, mode: "MANAGED_ONLY" as const, hybrid_safety: { ...plan.policy.hybrid_safety, allow_external_transfer: true } } } as FabricPlan;
+    expect(await runFabric(ctx(db), p)).toMatchObject({ ok: false, code: "PRICING_REQUIRED" }); expect(rpc.mock.calls.map(c => c[0])).not.toContain("fabric_cutover_reserve"); expect(mock.managed).not.toHaveBeenCalled();
+  });
+  it("spend refusal prevents any remote call", async () => { const { db } = dbFake({ spend: false }); expect(await runFabric(ctx(db), plan)).toMatchObject({ code: "SPEND_LIMIT_REACHED" }); expect(mock.local).not.toHaveBeenCalled(); });
+  it("duplicate canonical claim never sends or closes another worker's task", async () => { const { db, writes } = dbFake({ duplicate: true }); expect(await runFabric(ctx(db), plan)).toMatchObject({ code: "EXECUTION_ALREADY_CLAIMED" }); expect(mock.local).not.toHaveBeenCalled(); expect(writes.filter(w => w.data.fabric_reservation_closed)).toHaveLength(0); });
+  it.each(["ai_executions", "routing_decisions"])("post-send %s persistence failure never repeats the call", async table => { const { db } = dbFake({ updateErrorTable: table }); expect(await runFabric(ctx(db), plan)).toMatchObject({ code: "RECONCILIATION_REQUIRED" }); expect(mock.local).toHaveBeenCalledTimes(1); });
+  it.each(["LOCAL_RATE_LIMITED", "LOCAL_RESPONSE_INVALID", "LOCAL_TIMEOUT_OR_CANCELLED", "UNKNOWN"])("%s stops after one call even with retry hints", async code => { mock.local.mockResolvedValue({ ok: false, status: 502, code, retryable: true }); const { db, writes } = dbFake(); expect(await runFabric({ ...ctx(db), maxRetries: 3 }, { ...plan, targets: [target, target] })).toMatchObject({ ok: false, attempts: 1 }); expect(mock.local).toHaveBeenCalledTimes(1); expect(writes.find(w => w.table === "ai_executions" && w.op === "update").data.dispatch_evidence.completion).toBe("UNKNOWN"); });
 });

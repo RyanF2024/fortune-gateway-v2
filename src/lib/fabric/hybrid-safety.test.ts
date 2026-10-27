@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hybridSafetySchema, destinationAllowed, failureAction, exposureReservation, remainingDeadline, canResumeAfterOutput } from "./hybrid-safety";
+import { hybridSafetySchema, destinationAllowed, failureAction, exposureReservation, remainingDeadline, canResumeAfterOutput, suppliedMessagesAllowed, completionEvidence } from "./hybrid-safety";
 const id = "11111111-1111-4111-8111-111111111111";
 const safety = hybridSafetySchema.parse({ version: 1, input_contract: "SUPPLIED_MESSAGES_ONLY", data_target_ids: [id], allow_external_transfer: false, max_attempts: 1, max_fallbacks: 0, deadline_ms: 5000 });
 describe("hybrid safety boundaries", () => {
@@ -16,4 +16,10 @@ describe("hybrid safety boundaries", () => {
   it("reserves the whole input ceiling plus output limit", () => expect(exposureReservation({ input: 1, output: 2 }, 4096, 8)).toBe(0.004112));
   it("expired absolute deadline has no time remaining", () => expect(remainingDeadline(5000, 5001)).toBe(0));
   it("delivered output prevents a restarted stream", () => expect(canResumeAfterOutput(true)).toBe(false));
+  it("supplied-message contract refuses unrecognised fields", () => expect(suppliedMessagesAllowed([{ role: "user", content: "hello", source_id: id }])).toBe(false));
+  it("supplied-message contract refuses tools", () => expect(suppliedMessagesAllowed([{ role: "tool", content: "hello" }])).toBe(false));
+  it("supplied-message payload cannot exceed 262144 bytes", () => expect(suppliedMessagesAllowed(Array.from({ length: 4 }, () => ({ role: "user", content: "x".repeat(100000) })))).toBe(false));
+  it("valid supplied plain text remains supported", () => expect(suppliedMessagesAllowed([{ role: "user", content: "hello" }])).toBe(true));
+  it("local rate limit does not prove non-execution", () => expect(completionEvidence("LOCAL_RATE_LIMITED")).toBe("UNKNOWN"));
+  it("verified managed rejection records not-started", () => expect(completionEvidence("MANAGED_REQUEST_NOT_STARTED")).toBe("NOT_STARTED"));
 });

@@ -82,12 +82,13 @@ export async function runFabric(c: FabricCtx, plan: FabricPlan): Promise<FabricO
       if (re || reserved !== true) return stop({ status: 402, code: "SPEND_LIMIT_REACHED", message: "This request would exceed its spending limit." });
 
       attempts++;
-      const { data: exec, error: execError }: { data: { id: string } | null; error: unknown } = await db.from("ai_executions").insert({
+      const { data: exec, error: execError }: { data: { id: string } | null; error: { code?: string } | null } = await db.from("ai_executions").insert({
         task_id: c.taskId, organization_id: c.scope.org, application_id: c.scope.app, agent_id: c.scope.agent, attempt_number: attempts,
         provider_id: model.provider_id, model_id: model.id, routing_decision_id: c.decisionId, trace_id: c.traceId, response_type: "text",
         execution_target_id: target.id, parent_execution_id: parentExec, dispatch_evidence: { policy_id: plan.policy.id, policy_version: plan.policy.version, permit_id: rv.permitId, privacy_check: "PASS", data_contract: "SUPPLIED_MESSAGES_ONLY", readiness_check: "REVALIDATED", kind: target.kind, reserved_usd: estimate, cost_known: false, rollout_id: c.cutover?.id ?? null, rollout_version: c.cutover?.version ?? null } as never,
       }).select("id").single();
-      if (execError || !exec) return stop({ status: 503, code: "EXECUTION_EVIDENCE_UNAVAILABLE", message: "Execution could not be recorded. Nothing was sent." });
+      if (execError?.code === "23505") return { ok: false, status: 409, code: "EXECUTION_ALREADY_CLAIMED", message: "This task already has a Fabric attempt; inspect its existing evidence instead of resending.", attempts: 0 };
+      if (execError || !exec) return stop({ status: 503, code: "EXECUTION_EVIDENCE_UNAVAILABLE", message: "Execution could not be recorded. Nothing was sent by this worker; reserved exposure remains held." });
       const execId: string | null = exec?.id ?? null; parentExec = execId ?? parentExec;
       c.emit("EXECUTION_STARTED", { attempt: attempts, model: model.model_identifier, target: target.id, kind: target.kind }, execId);
 
@@ -96,7 +97,8 @@ export async function runFabric(c: FabricCtx, plan: FabricPlan): Promise<FabricO
       try {
         if (remainingDeadline(deadline) === 0) throw new FabricBlocked("DEADLINE_EXCEEDED", 504);
         if (c.signal.aborted || await c.isCancelled()) throw new FabricBlocked("CANCELLED_BEFORE_DISPATCH", 409);
-        await revalidateDispatch(db, plan, target.id, c.env);
+        const final = await revalidateDispatch(db, plan, target.id, c.env);
+        if (JSON.stringify(final.model) !== JSON.stringify(model) || JSON.stringify(final.transport) !== JSON.stringify(transport) || final.permitId !== rv.permitId) throw new FabricBlocked("DISPATCH_AUTHORITY_CHANGED");
         if (remainingDeadline(deadline) === 0) throw new FabricBlocked("DEADLINE_EXCEEDED", 504);
         if (c.signal.aborted) throw new FabricBlocked("CANCELLED_BEFORE_DISPATCH", 409);
       } catch (error) {
@@ -109,7 +111,8 @@ export async function runFabric(c: FabricCtx, plan: FabricPlan): Promise<FabricO
       const timer = setTimeout(() => { why = "timeout"; ctrl.abort(); }, remainingDeadline(deadline));
       const onAbort = () => { why = "cancelled"; ctrl.abort(); }; c.signal.addEventListener("abort", onAbort);
       if (c.signal.aborted) onAbort();
-      const poll = setInterval(async () => { try { if (await c.isCancelled()) { why = "cancelled"; ctrl.abort(); } } catch { why = "cancelled"; ctrl.abort(); } }, 2000);
+      let polling = false;
+      const poll = setInterval(async () => { if (polling) return; polling = true; try { if (await c.isCancelled()) { why = "cancelled"; ctrl.abort(); } } catch { why = "cancelled"; ctrl.abort(); } finally { polling = false; } }, 2000);
       const t0 = Date.now();
       let result: LocalResult;
       try {
