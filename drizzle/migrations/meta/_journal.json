@@ -547,6 +547,13 @@
       "when": 1793095833298,
       "tag": "0077_feedback_outcome_reporting",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1793115033105,
+      "tag": "0078_experience_accept_review_action",
+      "breakpoints": true
     }
   ]
 }
