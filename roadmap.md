@@ -36,6 +36,8 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
+- [ ] Requested canary setup: create a legitimate agent/version and scoped execution policy through existing signed-in controls; complete only genuine ASSURE/ACCEPT approval, never manufacture readiness or a permit
+- [ ] Requested reporting-only outcome economics: connect actual ratings to canonical outcome evidence, shared Economics/UI/API metrics and ELI/Improve; preserve invoices/charges and verify read-back
 - [x] Build 09 continuation: ADMIN safety-contract create/edit, canonical attempt inspection, durable single-send claim and final-send deadline/cancellation/authority rechecks; 226 tests pass, signed-in controls verified and A–J report in docs/build09-continuation-report.md; production unchanged
 - [ ] Build 09 rule save/edit and actual attempt UI read-back: UNTESTED — legitimate governed agent/version/policy/permit/ready-target prerequisites absent; no substitute evidence or production-enabling configuration created
 - [x] Build 09 follow-up: canonical bounded hybrid target readiness, additional attempts and recorded privacy checks in Improve/ELI; hybrid review metadata on existing advisory model/version recommendations; no execution authority
