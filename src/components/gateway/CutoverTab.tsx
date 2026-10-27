@@ -33,7 +33,7 @@ export function CutoverTab({ orgId, isAdmin, targets }: { orgId: string; isAdmin
   }
   const numeric: { key: Exclude<keyof RolloutConfig, "name" | "allowed_target_ids" | "max_avg_cost_usd">; label: string; min: number; max?: number; step?: number }[] = [
     { key: "traffic_percent", label: "Traffic %", min: 0, max: 100 }, { key: "max_requests", label: "Maximum attempts", min: 1 },
-    { key: "max_spend_usd", label: "Reserved spend cap ($)", min: .000001, step: .01 }, { key: "window_hours", label: "Observation hours", min: 1, max: 720 },
+    { key: "max_spend_usd", label: "Reserved spend cap ($)", min: .000001, step: .000001 }, { key: "window_hours", label: "Observation hours", min: 1, max: 720 },
     { key: "min_samples", label: "Minimum samples", min: 1 }, { key: "max_failure_rate", label: "Maximum failure rate (0–1)", min: 0, max: 1, step: .01 },
     { key: "max_fallback_rate", label: "Maximum fallback rate (0–1)", min: 0, max: 1, step: .01 }, { key: "max_p95_latency_ms", label: "Maximum p95 latency (ms)", min: 1 },
   ];
