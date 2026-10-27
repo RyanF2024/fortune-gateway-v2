@@ -36,6 +36,7 @@
 - [x] Per-agent playbooks: agent's playbook page shows only its templates/roles; runs show in agent row
 
 ## V3 (blueprint uploaded 2026-10-07)
+- [ ] Build 09 continuation: finish ADMIN safety-contract editing and canonical attempt inspection; close final-send deadline/cancellation/policy races; run regression and signed-in checks; publish factual A–J completion report without enabling production
 - [x] Build 09 follow-up: canonical bounded hybrid target readiness, additional attempts and recorded privacy checks in Improve/ELI; hybrid review metadata on existing advisory model/version recommendations; no execution authority
 - [x] Build 09 requested safety repair: explicit supplied-message destination contract, permanent conservative exposure, strict managed completion/output cap, single-attempt/no-fallback boundary and checked persistence; production switches unchanged (docs/build09-safety-repair.md)
 - [x] Build 09 Stage A/B: inspect Builds 01–08 source, live canonical catalog/reservation functions and prerequisite counts; 180 existing tests pass; minimum contracts and all A–J findings in docs/build09-prerequisites.md
