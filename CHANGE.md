@@ -2,6 +2,12 @@
 
 All notable changes to FORTUNE//GATEWAY. Detailed reports live in `docs/`.
 
+## Baseline traffic seeding (2026-10-27)
+- Hybrid Canary v3 created, ASSURE-approved (A1), ACCEPT-approved via new MEDIUM-risk rule `baseline-full-v1` (v2: no replay evidence required for first versions), and activated with a go-live permit.
+- 25 production-shaped tasks run through the live runtime API, all COMPLETED with `agent_version_id` recorded — real evidence for ASSURE, ACCEPT, ELI, Replay, Economics and Governance views.
+- Fix: ACCEPT evaluation/approval read `organization_members.status = 'ACTIVE'` but the value is lowercase `'active'` — every request was rejected as "requester no longer has developer rights".
+- Fix: run evidence report was blocked as INVALID_SPEC because the ASSURE decision timestamp kept Postgres offset format; normalised to ISO 8601.
+
 ## Build 12 — Advanced Governance & Assurance
 - Read-only decision-evidence reconstruction on run detail (`reconstructDecision`): request, policy version, agent version, permit and ASSURE validity at run time, attempts vs routing decision, contradictions and later changes.
 - Governance overview (pending approvals, failed runs, failed ASSURE checks, rule changes) and permitted-runs view with rule versions recorded at run time.
