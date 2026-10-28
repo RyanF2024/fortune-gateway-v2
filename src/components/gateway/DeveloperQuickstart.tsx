@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { GENERATE_URL, generationSnippets, type SnippetLanguage } from "@/lib/developer-quickstart";
 
-export function DeveloperQuickstart({ application, referenceLink = true }: { application?: string; referenceLink?: boolean }) {
+export function DeveloperQuickstart({ application, referenceLink = true }: { application?: string | undefined; referenceLink?: boolean }) {
   const [language, setLanguage] = useState<SnippetLanguage>("curl");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);

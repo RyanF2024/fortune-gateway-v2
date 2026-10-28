@@ -6,6 +6,7 @@ import { GENERATE_FIELDS, GENERATE_ERRORS } from "@/lib/developer-quickstart";
 import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/docs/api/generate")({
+  staticData: { sitemap: true },
   head: () => ({ meta: pageMeta({ title: "Generate API quickstart — FORTUNE//GATEWAY", description: "Server-side cURL, Node.js and Python integration examples, request fields, response format, idempotency and error handling for the FORTUNE//GATEWAY Generate API." }) }),
   component: GenerateDocs,
 });

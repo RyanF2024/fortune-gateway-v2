@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Developer quickstart: copyable server-side snippets and accurate generation endpoint reference, linked from API & keys; verify documentation without billable traffic.
+- [x] Developer quickstart: copyable server-side cURL/Node.js/Python examples and accurate generation reference at /docs/api/generate, linked from API & keys; clipboard, syntax and desktop/mobile checks pass without paid inference.
 
 - [x] Build 10 next governed action: accept.submit_review_request@1 uses a run-bound, duplicate-safe RLS transaction; explicit ASSURE/current policy gates, zero-traffic shadow review, confirmation and canonical request link; 52 focused tests pass and genuine missing-version rejection verified.
 - [ ] Build 10 successful ACCEPT submission live read-back: UNBLOCKED — 25 version-linked runs and active ACCEPT rule `baseline-full-v1` exist (2026-10-27 seeding); read-back of a run-bound SHADOW review submission still to be exercised.
