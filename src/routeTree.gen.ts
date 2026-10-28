@@ -45,6 +45,7 @@ import { Route as AuthenticatedAppSetupRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppTeamRouteImport } from './routes/_authenticated/app.team'
 import { Route as AuthenticatedAppToolsRouteImport } from './routes/_authenticated/app.tools'
 import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_authenticated/app.troubleshoot'
+import { Route as DocsApiGenerateRouteImport } from './routes/docs.api.generate'
 import { Route as AuthenticatedAppAcceptControlRouteImport } from './routes/_authenticated/app.accept_.control'
 import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authenticated/app.admin.index'
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
@@ -275,6 +276,11 @@ const AuthenticatedAppTroubleshootRoute =
     path: '/troubleshoot',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const DocsApiGenerateRoute = DocsApiGenerateRouteImport.update({
+  id: '/docs/api/generate',
+  path: '/docs/api/generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAppAcceptControlRoute =
   AuthenticatedAppAcceptControlRouteImport.update({
     id: '/accept_/control',
@@ -557,6 +563,7 @@ export interface FileRoutesByFullPath {
   '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/tools': typeof AuthenticatedAppToolsRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
+  '/docs/api/generate': typeof DocsApiGenerateRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
@@ -634,6 +641,7 @@ export interface FileRoutesByTo {
   '/app/team': typeof AuthenticatedAppTeamRoute
   '/app/tools': typeof AuthenticatedAppToolsRoute
   '/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
+  '/docs/api/generate': typeof DocsApiGenerateRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
@@ -715,6 +723,7 @@ export interface FileRoutesById {
   '/_authenticated/app/team': typeof AuthenticatedAppTeamRoute
   '/_authenticated/app/tools': typeof AuthenticatedAppToolsRoute
   '/_authenticated/app/troubleshoot': typeof AuthenticatedAppTroubleshootRoute
+  '/docs/api/generate': typeof DocsApiGenerateRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/accept_/control': typeof AuthenticatedAppAcceptControlRoute
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
@@ -796,6 +805,7 @@ export interface FileRouteTypes {
     | '/app/team'
     | '/app/tools'
     | '/app/troubleshoot'
+    | '/docs/api/generate'
     | '/app/'
     | '/app/accept/control'
     | '/app/admin/issues'
@@ -873,6 +883,7 @@ export interface FileRouteTypes {
     | '/app/team'
     | '/app/tools'
     | '/app/troubleshoot'
+    | '/docs/api/generate'
     | '/app'
     | '/app/accept/control'
     | '/app/admin/issues'
@@ -953,6 +964,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/team'
     | '/_authenticated/app/tools'
     | '/_authenticated/app/troubleshoot'
+    | '/docs/api/generate'
     | '/_authenticated/app/'
     | '/_authenticated/app/accept_/control'
     | '/_authenticated/app/admin/issues'
@@ -1008,6 +1020,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StartRoute: typeof StartRoute
   ApiTroubleshootRoute: typeof ApiTroubleshootRoute
+  DocsApiGenerateRoute: typeof DocsApiGenerateRoute
   ApiPublicCronAssureMonitorRoute: typeof ApiPublicCronAssureMonitorRoute
   ApiPublicV1FeedbackRoute: typeof ApiPublicV1FeedbackRoute
   ApiPublicV1AcceptControlRoute: typeof ApiPublicV1AcceptControlRoute
@@ -1279,6 +1292,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/troubleshoot'
       preLoaderRoute: typeof AuthenticatedAppTroubleshootRouteImport
       parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/docs/api/generate': {
+      id: '/docs/api/generate'
+      path: '/docs/api/generate'
+      fullPath: '/docs/api/generate'
+      preLoaderRoute: typeof DocsApiGenerateRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app/accept_/control': {
       id: '/_authenticated/app/accept_/control'
@@ -1752,6 +1772,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StartRoute: StartRoute,
   ApiTroubleshootRoute: ApiTroubleshootRoute,
+  DocsApiGenerateRoute: DocsApiGenerateRoute,
   ApiPublicCronAssureMonitorRoute: ApiPublicCronAssureMonitorRoute,
   ApiPublicV1FeedbackRoute: ApiPublicV1FeedbackRoute,
   ApiPublicV1AcceptControlRoute: ApiPublicV1AcceptControlRoute,
