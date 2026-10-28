@@ -5,6 +5,8 @@ import { AppShell } from "@/components/gateway/AppShell";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { Playground } from "@/components/gateway/Playground";
+import { DeveloperQuickstart } from "@/components/gateway/DeveloperQuickstart";
+import { pageMeta } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
 import { atLeast } from "@/lib/org-queries";
 import { APP_ENVS, btnGhost, btnPrimary, inputCls, useCurrentOrg, type AppEnv } from "@/lib/registry";
@@ -12,11 +14,7 @@ import { APP_ENVS, btnGhost, btnPrimary, inputCls, useCurrentOrg, type AppEnv } 
 export const Route = createFileRoute("/_authenticated/app/developer")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Developer console — FORTUNE//GATEWAY" },
-      { name: "description", content: "Gateway and application IDs, API keys, endpoint preview and request examples." },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Developer console — FORTUNE//GATEWAY", description: "Manage application API keys and integrate the Generate API with server-side cURL, Node.js and Python quickstarts.", noindex: true }),
   }),
   component: DeveloperPage,
 });
@@ -27,8 +25,6 @@ const EXPIRY = [
   ["90", "90 days"],
   ["365", "1 year"],
 ] as const;
-
-const ENDPOINT = "https://fortune-gateway-app.lovable.app/api/public/v1";
 
 function keyStatus(k: { status: string; expires_at: string | null }) {
   if (k.status === "ACTIVE" && k.expires_at && new Date(k.expires_at) <= new Date()) return "EXPIRED";
@@ -55,7 +51,6 @@ function DeveloperPage() {
   const isAdmin = atLeast(role, "ADMIN");
   const [appId, setAppId] = useState("");
   const [gatewayId, setGatewayId] = useState("");
-  const [tab, setTab] = useState<"curl" | "ts" | "py">("curl");
   const [form, setForm] = useState({ name: "", env: "DEVELOPMENT" as AppEnv, expiry: "never", bindApp: false });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -135,13 +130,6 @@ function DeveloperPage() {
     qc.invalidateQueries({ queryKey: ["api-keys"] });
   }
 
-  const keyPh = form.env === "PRODUCTION" ? "gw_live_…" : "gw_test_…";
-  const body = `{"application": "<application-slug>", "agent": "<agent-slug>", "input": [{"role": "user", "content": "Summarise this ticket…"}]}`;
-  const examples = {
-    curl: `curl ${ENDPOINT}/ai/generate \\\n  -H "Authorization: Bearer $FORTUNE_GATEWAY_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${body}'`,
-    ts: `const res = await fetch("${ENDPOINT}/ai/generate", {\n  method: "POST",\n  headers: {\n    Authorization: \`Bearer \${process.env.FORTUNE_GATEWAY_KEY}\`,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify(${body}),\n});\nconst data = await res.json(); // data.output[0].content, data.usage, data.cost, data.trace_id`,
-    py: `import os, requests\n\nres = requests.post(\n    "${ENDPOINT}/ai/generate",\n    headers={"Authorization": f"Bearer {os.environ['FORTUNE_GATEWAY_KEY']}"},\n    json=${body},\n)\nprint(res.json())`,
-  };
 
   return (
     <AppShell live title="Developer console" subtitle="IDs, keys and integration examples for your applications.">
@@ -236,31 +224,7 @@ function DeveloperPage() {
           </div>
 
           <Playground orgId={orgId} />
-          <Panel title="Integration" action={<StatusCapsule tone="runtime">RUNTIME API — LIVE</StatusCapsule>}>
-            <p className="mb-3 text-sm text-muted-foreground">
-              <code className="font-mono">POST /v1/ai/generate</code> is live. Requests run on the managed model and every run is recorded with tokens, latency, cost and a trace id.
-              The key's environment must match the application's environment.
-            </p>
-            <div className="mb-3 flex items-center gap-2">
-              <span className="mono-label">endpoint</span>
-              <code className="font-mono text-xs">{ENDPOINT}</code>
-            </div>
-            <ol className="mb-4 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>Create a key above and store it as <code className="font-mono">FORTUNE_GATEWAY_KEY</code> in your server's secrets ({keyPh}).</li>
-              <li>Send the gateway and application IDs with every request.</li>
-              <li>Call the gateway from your server only — never put the key in a browser or mobile app.</li>
-            </ol>
-            <div className="mb-2 flex gap-1" role="tablist">
-              {(["curl", "ts", "py"] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                  className={`rounded-sm px-2 py-1 font-mono text-[11px] uppercase tracking-[0.12em] ${tab === t ? "bg-graphite text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                  {t === "curl" ? "cURL" : t === "ts" ? "TypeScript" : "Python"}
-                </button>
-              ))}
-              <span className="ml-auto"><Copy text={examples[tab]} /></span>
-            </div>
-            <pre className="overflow-x-auto rounded-sm bg-void p-3 font-mono text-[11px] leading-relaxed text-foreground">{examples[tab]}</pre>
-          </Panel>
+          <DeveloperQuickstart application={app?.slug} />
         </div>
       )}
 
