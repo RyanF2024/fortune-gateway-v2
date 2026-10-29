@@ -106,3 +106,9 @@
 - [x] Build 12 slice 1: run decision evidence reconstruction
 - [x] Build 12: governance overview + permitted-runs view
 - [ ] Build 12: drift observations, policy change impact
+
+## Launch requests (2026-10-29)
+- [ ] Billing admin panel: who paid, active plans, paid/overdue invoices — needs decision: no payment provider connected, so "paid" can only be marked manually
+- [ ] Client SDK (TypeScript types, npm package) — publishing to npm needs the owner's npm account
+- [ ] Invite-only tenant access + design-partner walkthrough (ACCEPT, ASSURE, economics)
+- [ ] Enterprise tier: custom SLOs, dedicated tenant boundary, annual invoicing
