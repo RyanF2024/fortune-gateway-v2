@@ -2174,12 +2174,17 @@ export type Database = {
           closed_at: string | null
           created_at: string
           currency: string
+          due_at: string | null
           fee_rate: number
           hosted_url: string | null
           id: string
+          invoice_kind: string
           managed_ai_cost_usd: number
           number: string | null
           organization_id: string
+          paid_at: string | null
+          paid_by: string | null
+          payment_reference: string | null
           period_end: string | null
           period_start: string | null
           platform_amount_cents: number
@@ -2196,12 +2201,17 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           currency?: string
+          due_at?: string | null
           fee_rate?: number
           hosted_url?: string | null
           id?: string
+          invoice_kind?: string
           managed_ai_cost_usd?: number
           number?: string | null
           organization_id: string
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_reference?: string | null
           period_end?: string | null
           period_start?: string | null
           platform_amount_cents?: number
@@ -2218,12 +2228,17 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           currency?: string
+          due_at?: string | null
           fee_rate?: number
           hosted_url?: string | null
           id?: string
+          invoice_kind?: string
           managed_ai_cost_usd?: number
           number?: string | null
           organization_id?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_reference?: string | null
           period_end?: string | null
           period_start?: string | null
           platform_amount_cents?: number
@@ -3121,6 +3136,68 @@ export type Database = {
             columns: ["provider_id"]
             isOneToOne: false
             referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enterprise_agreements: {
+        Row: {
+          annual_contract_usd: number
+          created_at: string
+          created_by: string | null
+          data_region: string
+          dedicated_rate_limit_per_minute: number
+          notes: string | null
+          organization_id: string
+          payment_terms_days: number
+          platform_fee_rate: number
+          slo_availability_pct: number
+          slo_max_error_rate_pct: number
+          slo_p95_latency_ms: number
+          term_end: string
+          term_start: string
+          updated_at: string
+        }
+        Insert: {
+          annual_contract_usd: number
+          created_at?: string
+          created_by?: string | null
+          data_region?: string
+          dedicated_rate_limit_per_minute?: number
+          notes?: string | null
+          organization_id: string
+          payment_terms_days?: number
+          platform_fee_rate?: number
+          slo_availability_pct?: number
+          slo_max_error_rate_pct?: number
+          slo_p95_latency_ms?: number
+          term_end: string
+          term_start: string
+          updated_at?: string
+        }
+        Update: {
+          annual_contract_usd?: number
+          created_at?: string
+          created_by?: string | null
+          data_region?: string
+          dedicated_rate_limit_per_minute?: number
+          notes?: string | null
+          organization_id?: string
+          payment_terms_days?: number
+          platform_fee_rate?: number
+          slo_availability_pct?: number
+          slo_max_error_rate_pct?: number
+          slo_p95_latency_ms?: number
+          term_end?: string
+          term_start?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enterprise_agreements_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organisations"
             referencedColumns: ["id"]
           },
         ]
@@ -5641,6 +5718,62 @@ export type Database = {
           },
         ]
       }
+      tenant_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          accepted_org: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          new_org_name: string | null
+          note: string | null
+          organization_id: string | null
+          role: Database["public"]["Enums"]["member_role"]
+          status: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          accepted_org?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          new_org_name?: string | null
+          note?: string | null
+          organization_id?: string | null
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          accepted_org?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          new_org_name?: string | null
+          note?: string | null
+          organization_id?: string | null
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tool_executions: {
         Row: {
           agent_id: string | null
@@ -6039,6 +6172,7 @@ export type Database = {
         Args: { _stage: string; _version: string }
         Returns: boolean
       }
+      accept_invitation: { Args: { _id: string }; Returns: string }
       accept_permit_payload: {
         Args: { p: Database["public"]["Tables"]["accept_permits"]["Row"] }
         Returns: string
@@ -6061,8 +6195,20 @@ export type Database = {
         }
         Returns: string
       }
+      admin_billing_overview: { Args: never; Returns: Json }
+      admin_create_invitation: {
+        Args: {
+          _email: string
+          _new_org_name: string
+          _note: string
+          _org: string
+          _role: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: string
+      }
       admin_economics: { Args: { _days: number }; Returns: Json }
       admin_exists: { Args: never; Returns: boolean }
+      admin_issue_annual_invoice: { Args: { _org: string }; Returns: string }
       admin_list_organisations: {
         Args: never
         Returns: {
@@ -6102,9 +6248,52 @@ export type Database = {
           provider: string
         }[]
       }
+      admin_partner_progress: {
+        Args: never
+        Returns: {
+          accept_approved: number
+          agent_versions: number
+          assure_approved: number
+          completed_runs: number
+          cost_usd: number
+          email: string
+          expires_at: string
+          invitation_id: string
+          organization_id: string
+          organization_name: string
+          runs: number
+          status: string
+        }[]
+      }
       admin_platform_counts: { Args: never; Returns: Json }
+      admin_revoke_invitation: { Args: { _id: string }; Returns: undefined }
+      admin_set_invoice_status: {
+        Args: {
+          _id: string
+          _reference: string
+          _status: Database["public"]["Enums"]["invoice_status"]
+        }
+        Returns: undefined
+      }
       admin_set_issue_state: {
         Args: { _id: string; _state: string }
+        Returns: undefined
+      }
+      admin_upsert_enterprise_agreement: {
+        Args: {
+          _annual: number
+          _availability: number
+          _end: string
+          _error_rate: number
+          _fee: number
+          _notes: string
+          _org: string
+          _p95: number
+          _rate_limit: number
+          _region: string
+          _start: string
+          _terms: number
+        }
         Returns: undefined
       }
       assure_test_is_protected: { Args: { _test: string }; Returns: boolean }
