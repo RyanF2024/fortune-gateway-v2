@@ -108,6 +108,7 @@
 - [ ] Build 12: drift observations, policy change impact
 
 ## Launch requests (2026-10-29)
+- [ ] Current request (2026-10-30): close public signup, invite-only acceptance flow and real partner invite; billing admin screen; typed SDK package and npm publication/docs.
 - [ ] Billing admin panel: who paid, active plans, paid/overdue invoices — needs decision: no payment provider connected, so "paid" can only be marked manually
 - [ ] Client SDK (TypeScript types, npm package) — publishing to npm needs the owner's npm account
 - [ ] Invite-only tenant access + design-partner walkthrough (ACCEPT, ASSURE, economics)
