@@ -18,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/app/admin")({
 const ADMIN_NAV = [
   { label: "Overview", to: "/app/admin" },
   { label: "Platform", to: "/app/admin/platform" },
+  { label: "Billing", to: "/app/admin/billing" },
+  { label: "Partners", to: "/app/admin/partners" },
   { label: "Sign-ups", to: "/app/admin/signups" },
   { label: "Sessions", to: "/app/admin/sessions" },
   { label: "Chat issues", to: "/app/admin/issues" },
