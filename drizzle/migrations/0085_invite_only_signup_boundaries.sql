@@ -1,0 +1,5 @@
+CREATE OR REPLACE FUNCTION public.invite_only_signup_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ BEGIN IF NOT EXISTS (SELECT 1 FROM public.tenant_invitations WHERE lower(email)=lower(NEW.email) AND status='PENDING' AND expires_at > now()) THEN RAISE EXCEPTION 'Registration is invite-only. Ask the workspace administrator for an invitation.'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER invite_only_signup_guard BEFORE INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.invite_only_signup_guard();
+REVOKE ALL ON FUNCTION public.invite_only_signup_guard() FROM PUBLIC, anon, authenticated;
+ALTER POLICY "Orgs create customer" ON public.organisations WITH CHECK (user_id = auth.uid() AND public.has_role(auth.uid(),'admin'));
+COMMENT ON FUNCTION public.invite_only_signup_guard() IS 'Application-owned auth lifecycle gate: new accounts require a pending unexpired administrator invitation; no privileges derived from metadata.';
