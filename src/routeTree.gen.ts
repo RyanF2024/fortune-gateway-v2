@@ -48,7 +48,9 @@ import { Route as AuthenticatedAppTroubleshootRouteImport } from './routes/_auth
 import { Route as DocsApiGenerateRouteImport } from './routes/docs.api.generate'
 import { Route as AuthenticatedAppAcceptControlRouteImport } from './routes/_authenticated/app.accept_.control'
 import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authenticated/app.admin.index'
+import { Route as AuthenticatedAppAdminBillingRouteImport } from './routes/_authenticated/app.admin.billing'
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
+import { Route as AuthenticatedAppAdminPartnersRouteImport } from './routes/_authenticated/app.admin.partners'
 import { Route as AuthenticatedAppAdminPlatformRouteImport } from './routes/_authenticated/app.admin.platform'
 import { Route as AuthenticatedAppAdminSessionsRouteImport } from './routes/_authenticated/app.admin.sessions'
 import { Route as AuthenticatedAppAdminSignupsRouteImport } from './routes/_authenticated/app.admin.signups'
@@ -293,10 +295,22 @@ const AuthenticatedAppAdminIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedAppAdminRoute,
   } as any)
+const AuthenticatedAppAdminBillingRoute =
+  AuthenticatedAppAdminBillingRouteImport.update({
+    id: '/billing',
+    path: '/billing',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
 const AuthenticatedAppAdminIssuesRoute =
   AuthenticatedAppAdminIssuesRouteImport.update({
     id: '/issues',
     path: '/issues',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
+const AuthenticatedAppAdminPartnersRoute =
+  AuthenticatedAppAdminPartnersRouteImport.update({
+    id: '/partners',
+    path: '/partners',
     getParentRoute: () => AuthenticatedAppAdminRoute,
   } as any)
 const AuthenticatedAppAdminPlatformRoute =
@@ -566,7 +580,9 @@ export interface FileRoutesByFullPath {
   '/docs/api/generate': typeof DocsApiGenerateRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
+  '/app/admin/billing': typeof AuthenticatedAppAdminBillingRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/app/admin/partners': typeof AuthenticatedAppAdminPartnersRoute
   '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
@@ -644,7 +660,9 @@ export interface FileRoutesByTo {
   '/docs/api/generate': typeof DocsApiGenerateRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
+  '/app/admin/billing': typeof AuthenticatedAppAdminBillingRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/app/admin/partners': typeof AuthenticatedAppAdminPartnersRoute
   '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
@@ -726,7 +744,9 @@ export interface FileRoutesById {
   '/docs/api/generate': typeof DocsApiGenerateRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/accept_/control': typeof AuthenticatedAppAcceptControlRoute
+  '/_authenticated/app/admin/billing': typeof AuthenticatedAppAdminBillingRoute
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
+  '/_authenticated/app/admin/partners': typeof AuthenticatedAppAdminPartnersRoute
   '/_authenticated/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
   '/_authenticated/app/admin/sessions': typeof AuthenticatedAppAdminSessionsRoute
   '/_authenticated/app/admin/signups': typeof AuthenticatedAppAdminSignupsRoute
@@ -808,7 +828,9 @@ export interface FileRouteTypes {
     | '/docs/api/generate'
     | '/app/'
     | '/app/accept/control'
+    | '/app/admin/billing'
     | '/app/admin/issues'
+    | '/app/admin/partners'
     | '/app/admin/platform'
     | '/app/admin/sessions'
     | '/app/admin/signups'
@@ -886,7 +908,9 @@ export interface FileRouteTypes {
     | '/docs/api/generate'
     | '/app'
     | '/app/accept/control'
+    | '/app/admin/billing'
     | '/app/admin/issues'
+    | '/app/admin/partners'
     | '/app/admin/platform'
     | '/app/admin/sessions'
     | '/app/admin/signups'
@@ -967,7 +991,9 @@ export interface FileRouteTypes {
     | '/docs/api/generate'
     | '/_authenticated/app/'
     | '/_authenticated/app/accept_/control'
+    | '/_authenticated/app/admin/billing'
     | '/_authenticated/app/admin/issues'
+    | '/_authenticated/app/admin/partners'
     | '/_authenticated/app/admin/platform'
     | '/_authenticated/app/admin/sessions'
     | '/_authenticated/app/admin/signups'
@@ -1314,11 +1340,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAppAdminRoute
     }
+    '/_authenticated/app/admin/billing': {
+      id: '/_authenticated/app/admin/billing'
+      path: '/billing'
+      fullPath: '/app/admin/billing'
+      preLoaderRoute: typeof AuthenticatedAppAdminBillingRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
     '/_authenticated/app/admin/issues': {
       id: '/_authenticated/app/admin/issues'
       path: '/issues'
       fullPath: '/app/admin/issues'
       preLoaderRoute: typeof AuthenticatedAppAdminIssuesRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
+    '/_authenticated/app/admin/partners': {
+      id: '/_authenticated/app/admin/partners'
+      path: '/partners'
+      fullPath: '/app/admin/partners'
+      preLoaderRoute: typeof AuthenticatedAppAdminPartnersRouteImport
       parentRoute: typeof AuthenticatedAppAdminRoute
     }
     '/_authenticated/app/admin/platform': {
@@ -1598,7 +1638,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAppAdminRouteChildren {
+  AuthenticatedAppAdminBillingRoute: typeof AuthenticatedAppAdminBillingRoute
   AuthenticatedAppAdminIssuesRoute: typeof AuthenticatedAppAdminIssuesRoute
+  AuthenticatedAppAdminPartnersRoute: typeof AuthenticatedAppAdminPartnersRoute
   AuthenticatedAppAdminPlatformRoute: typeof AuthenticatedAppAdminPlatformRoute
   AuthenticatedAppAdminSessionsRoute: typeof AuthenticatedAppAdminSessionsRoute
   AuthenticatedAppAdminSignupsRoute: typeof AuthenticatedAppAdminSignupsRoute
@@ -1606,7 +1648,9 @@ interface AuthenticatedAppAdminRouteChildren {
 }
 
 const AuthenticatedAppAdminRouteChildren: AuthenticatedAppAdminRouteChildren = {
+  AuthenticatedAppAdminBillingRoute: AuthenticatedAppAdminBillingRoute,
   AuthenticatedAppAdminIssuesRoute: AuthenticatedAppAdminIssuesRoute,
+  AuthenticatedAppAdminPartnersRoute: AuthenticatedAppAdminPartnersRoute,
   AuthenticatedAppAdminPlatformRoute: AuthenticatedAppAdminPlatformRoute,
   AuthenticatedAppAdminSessionsRoute: AuthenticatedAppAdminSessionsRoute,
   AuthenticatedAppAdminSignupsRoute: AuthenticatedAppAdminSignupsRoute,
