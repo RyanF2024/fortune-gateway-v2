@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { Button } from '@/components/ui/button';
+import { invitationDestination } from '@/lib/invitation-access';
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
@@ -9,7 +11,7 @@ export const Route = createFileRoute("/auth")({
     links: [{ rel: "canonical", href: "https://fortune-gateway-app.lovable.app/auth" }],
     meta: [
       { title: "Sign in — FORTUNE//GATEWAY" },
-      { name: "description", content: "Sign in or create an account to access the FORTUNE//GATEWAY control plane." },
+      { name: "description", content: "Sign in to your invited FORTUNE//GATEWAY workspace." },
       { property: "og:title", content: "Sign in — FORTUNE//GATEWAY" },
       { property: "og:description", content: "Access the AI execution and assurance control plane." },
       { property: "og:type", content: "website" },
@@ -22,15 +24,17 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const go = () => {
+      const invite = new URLSearchParams(window.location.search).get('invite') ?? sessionStorage.getItem('fg:invite');
+      if (invite) {
+        try { window.location.assign(invitationDestination(invite)); return; } catch { sessionStorage.removeItem('fg:invite'); }
+      }
       const next = sessionStorage.getItem("fg:next");
       sessionStorage.removeItem("fg:next");
       navigate({ to: next === "/portal" ? "/portal" : "/app" });
@@ -49,19 +53,8 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setNotice(null);
-    if (mode === "signin") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);
-    } else {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/app` },
-      });
-      if (error) setError(error.message);
-      else if (!data.session) setNotice("Check your inbox to confirm your email, then sign in.");
-    }
     setBusy(false);
   }
 
@@ -81,7 +74,7 @@ function AuthPage() {
           FORTUNE<span className="text-runtime">//</span>GATEWAY
         </Link>
         <h1 className="mt-6 text-xl font-semibold text-foreground">
-          {mode === "signin" ? "Sign in to the control plane" : "Create your account"}
+          Sign in to the control plane
         </h1>
         <form onSubmit={submit} className="mt-5 space-y-3">
           <label className="block">
@@ -93,26 +86,20 @@ function AuthPage() {
             <input className={input} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
           {error && <p className="text-sm text-blocked">{error}</p>}
-          {notice && <p className="text-sm text-verified">{notice}</p>}
-          <button
+          <Button
             disabled={busy}
             className="w-full rounded-sm bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
-            {busy ? "Working…" : mode === "signin" ? "Sign in" : "Sign up"}
-          </button>
+            {busy ? "Working…" : "Sign in"}
+          </Button>
         </form>
-        <button
+        <Button variant="outline"
           onClick={google}
           className="mt-3 w-full rounded-sm border border-border px-4 py-2 text-sm text-foreground hover:bg-secondary"
         >
           Continue with Google
-        </button>
-        <button
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
-        >
-          {mode === "signin" ? "No account? Create one" : "Have an account? Sign in"}
-        </button>
+        </Button>
+        <p className="mt-4 text-center text-xs text-muted-foreground">Access is invite-only. Open your invitation email to join a workspace.</p>
         <Link to="/start" className="mt-2 block text-center text-xs text-runtime hover:underline">
           Setting up a new organisation? Start here →
         </Link>
