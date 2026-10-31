@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LlmDashboardRouteImport } from './routes/llm-dashboard'
 import { Route as LlmObservabilityRouteImport } from './routes/llm-observability'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -103,6 +104,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteRoute = InviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmDashboardRoute = LlmDashboardRouteImport.update({
@@ -545,6 +551,7 @@ const ApiPublicV1AiTasksIdCancelRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/invite': typeof InviteRoute
   '/llm-dashboard': typeof LlmDashboardRoute
   '/llm-observability': typeof LlmObservabilityRoute
   '/pricing': typeof PricingRoute
@@ -627,6 +634,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/invite': typeof InviteRoute
   '/llm-dashboard': typeof LlmDashboardRoute
   '/llm-observability': typeof LlmObservabilityRoute
   '/pricing': typeof PricingRoute
@@ -709,6 +717,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/invite': typeof InviteRoute
   '/llm-dashboard': typeof LlmDashboardRoute
   '/llm-observability': typeof LlmObservabilityRoute
   '/pricing': typeof PricingRoute
@@ -793,6 +802,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/invite'
     | '/llm-dashboard'
     | '/llm-observability'
     | '/pricing'
@@ -875,6 +885,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/invite'
     | '/llm-dashboard'
     | '/llm-observability'
     | '/pricing'
@@ -956,6 +967,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/invite'
     | '/llm-dashboard'
     | '/llm-observability'
     | '/pricing'
@@ -1040,6 +1052,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  InviteRoute: typeof InviteRoute
   LlmDashboardRoute: typeof LlmDashboardRoute
   LlmObservabilityRoute: typeof LlmObservabilityRoute
   PricingRoute: typeof PricingRoute
@@ -1086,6 +1099,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite': {
+      id: '/invite'
+      path: '/invite'
+      fullPath: '/invite'
+      preLoaderRoute: typeof InviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llm-dashboard': {
@@ -1810,6 +1830,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  InviteRoute: InviteRoute,
   LlmDashboardRoute: LlmDashboardRoute,
   LlmObservabilityRoute: LlmObservabilityRoute,
   PricingRoute: PricingRoute,

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { fieldCls } from "@/lib/ui-classes";
+import { Button } from '@/components/ui/button';
 import {
   CHANGE_CLASSES, MODES, RISK_CLASSES, fitChangeToLimit, runOnboarding,
   type OnboardAgent, type OnboardChange, type OnboardLimit,
@@ -124,7 +125,8 @@ function StartPage() {
           {step === 3 && (
             <Section title="Set each agent's limits" hint="Limits cap how far any change can go live. Changes outside them are refused automatically.">
               {agents.map((a, i) => {
-                const l = limits[i]!;
+                const l = limits[i];
+                if (!l) return null;
                 const upd = (p: Partial<OnboardLimit>) => setLimits(limits.map((x, j) => j === i ? { ...x, ...p } : x));
                 return (
                   <div key={i} className="space-y-3 rounded-sm border border-border p-3">
@@ -199,36 +201,23 @@ function AccountStep() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [mode, setMode] = useState<"signup" | "signin">("signup");
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null);
-    if (mode === "signin") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setMsg({ ok: false, text: error.message });
-    } else {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/start` } });
-      if (error) setMsg({ ok: false, text: error.message });
-      else if (!data.session) setMsg({ ok: true, text: "Check your inbox to confirm your email — the link brings you back here." });
-    }
     setBusy(false);
   }
 
   return (
-    <Section title={mode === "signup" ? "Create your account" : "Sign in"} hint="You'll be the owner of the new organisation.">
+    <Section title="Sign in" hint="Access is invite-only. Accept your workspace invitation before setup.">
       <form onSubmit={submit} className="space-y-3">
         <Label text="email"><input className={fieldCls} type="email" required maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} /></Label>
         <Label text="password"><input className={fieldCls} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></Label>
         {msg && <p className={`text-sm ${msg.ok ? "text-verified" : "text-blocked"}`}>{msg.text}</p>}
-        <button disabled={busy} className="w-full rounded-sm bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
-          {busy ? "Working…" : mode === "signup" ? "Sign up" : "Sign in"}
-        </button>
+        <Button disabled={busy} className="w-full">{busy ? "Working…" : "Sign in"}</Button>
       </form>
-      <button onClick={() => lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/start` })}
-        className="w-full rounded-sm border border-border px-4 py-2 text-sm text-foreground hover:bg-secondary">Continue with Google</button>
-      <button onClick={() => setMode(mode === "signup" ? "signin" : "signup")} className="w-full text-center text-xs text-muted-foreground hover:text-foreground">
-        {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
-      </button>
+      <Button variant="outline" onClick={() => lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/start` })} className="w-full">Continue with Google</Button>
     </Section>
   );
 }
