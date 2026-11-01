@@ -8,6 +8,7 @@ import { fieldCls } from '@/lib/ui-classes';
 import { invitationIdSchema } from '@/lib/invitation-access';
 
 export const Route = createFileRoute('/invite')({
+  staticData: { sitemap: false },
   head: () => ({ meta: pageMeta({ title: 'Accept workspace invitation — FORTUNE//GATEWAY', description: 'Join your invited workspace with verified, invite-only access.', noindex: true }) }),
   validateSearch: (search: Record<string, unknown>) => ({ id: typeof search['id'] === 'string' ? search['id'] : '' }),
   component: Invitation,
