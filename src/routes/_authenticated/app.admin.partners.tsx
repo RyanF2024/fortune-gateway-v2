@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { invitePartner } from '@/lib/partner.functions';
 import { pageMeta } from '@/lib/seo';
 import { fieldCls } from '@/lib/ui-classes';
-export const Route = createFileRoute('/_authenticated/app/admin/partners')({head:()=>({meta:pageMeta({title:'Partner invitations — FORTUNE//GATEWAY',description:'Invite-only workspace access and partner governance progress.',noindex:true})}),component:Partners});
+export const Route = createFileRoute('/_authenticated/app/admin/partners')({staticData:{sitemap:false},head:()=>({meta:pageMeta({title:'Partner invitations — FORTUNE//GATEWAY',description:'Invite-only workspace access and partner governance progress.',noindex:true})}),component:Partners});
 function Partners(){
   const invite=useServerFn(invitePartner);
   const [email,setEmail]=useState('');const [workspace,setWorkspace]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');

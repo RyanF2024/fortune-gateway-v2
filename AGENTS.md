@@ -43,3 +43,4 @@
 - Generate API documentation uses browser-safe shared snippet data and the existing public runtime path; documentation never imports runtime handlers or executes paid calls, because examples must not change execution authority or leak server dependencies.
 - The standalone SDK lives in packages/sdk, uses standard fetch and the canonical public generation endpoint with no automatic retries; it cannot grant governance authority and is released independently of the web app.
 - Invite delivery uses admin-authorised canonical invitations and auth email links; the public acceptance page delegates membership to accept_invitation under caller RLS, because a link or browser state must never grant workspace access.
+- Invite-only account registration is enforced separately from customer organisation creation; authenticated users may create only self-owned customer workspaces under RLS, with tenant type and billing privileges forced by the existing guard.

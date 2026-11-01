@@ -9,6 +9,7 @@ import { billingOverviewSchema, billingTotals } from '@/lib/launch-admin';
 import { fieldCls } from '@/lib/ui-classes';
 
 export const Route = createFileRoute('/_authenticated/app/admin/billing')({
+  staticData: { sitemap: false },
   head: () => ({ meta: pageMeta({title:'Billing administration — FORTUNE//GATEWAY',description:'Recorded payments, active workspace plans, invoices and overdue balances.',noindex:true}) }),
   component: BillingAdmin,
 });
