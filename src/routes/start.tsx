@@ -17,7 +17,7 @@ export const Route = createFileRoute("/start")({
       { title: "Start your organisation — FORTUNE//GATEWAY" },
       { name: "description", content: "Create your organisation, register your agents, set their limits and submit your first change request in minutes." },
       { property: "og:title", content: "Start your organisation — FORTUNE//GATEWAY" },
-      { property: "og:description", content: "Sign up, add agents and limits, and send your first change for acceptance." },
+      { property: "og:description", content: "Sign in with invited access, add agents and limits, and submit your first change for acceptance." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

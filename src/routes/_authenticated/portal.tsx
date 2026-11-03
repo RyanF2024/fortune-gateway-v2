@@ -5,16 +5,13 @@ import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives
 import { supabase } from "@/integrations/supabase/client";
 import { PLANS, planByCode } from "@/lib/plans";
 import { atLeast } from "@/lib/org-queries";
+import { pageMeta } from "@/lib/seo";
 import { btnGhost, btnPrimary, inputCls, slugify, useCurrentOrg } from "@/lib/registry";
 
 export const Route = createFileRoute("/_authenticated/portal")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Customer Portal — FORTUNE//GATEWAY" },
-      { name: "description", content: "Choose your tier and see this month's usage and invoices." },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Customer Portal — FORTUNE//GATEWAY", description: "Choose your tier and see this month's usage and invoices.", noindex: true }),
   }),
   component: PortalPage,
 });

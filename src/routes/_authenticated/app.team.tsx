@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
+import { pageMeta } from "@/lib/seo";
 import { DataTable, Panel, StatusCapsule } from "@/components/gateway/primitives";
 import { supabase } from "@/integrations/supabase/client";
 import { atLeast, membersQuery, myOrgsQuery, ROLE_INFO, ROLE_ORDER, type MemberRole } from "@/lib/org-queries";
@@ -9,11 +10,7 @@ import { atLeast, membersQuery, myOrgsQuery, ROLE_INFO, ROLE_ORDER, type MemberR
 export const Route = createFileRoute("/_authenticated/app/team")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [
-      { title: "Team & roles — FORTUNE//GATEWAY" },
-      { name: "description", content: "Manage organisation members and their roles." },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: pageMeta({ title: "Team & roles — FORTUNE//GATEWAY", description: "Manage organisation members and their roles.", noindex: true }),
   }),
   component: TeamPage,
 });
