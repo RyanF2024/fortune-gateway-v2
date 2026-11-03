@@ -30,7 +30,12 @@ async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | nu
 }
 
 export async function runOnboarding(orgName: string, agents: OnboardAgent[], limits: OnboardLimit[], change: OnboardChange) {
-  const org = await must(supabase.from("organisations").insert({ name: orgName.trim() }).select("id").single());
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) throw new Error("Sign in before creating an organisation.");
+  if (!agents.length || agents.length !== limits.length || !agents[change.agentIndex]) {
+    throw new Error("Each agent needs limits and a valid change target.");
+  }
+  const org = await must(supabase.from("organisations").insert({ name: orgName.trim(), user_id: user.id }).select("id").single());
   const app = await must(supabase.from("applications").insert({ organization_id: org.id, name: `${orgName.trim()} agents`, slug: "agents" }).select("id").single());
   const created: { id: string; versionId: string }[] = [];
   for (const [i, a] of agents.entries()) {
@@ -40,20 +45,21 @@ export async function runOnboarding(orgName: string, agents: OnboardAgent[], lim
     const v1 = await must(supabase.rpc("create_agent_version", {
       _agent: ag.id, _system_prompt: a.instructions, _model: "", _effort: "", _cache: false, _tools: [], _notes: "Initial version (onboarding)", _activate: false,
     }));
-    const l = limits[i]!;
+    const l = limits[i];
+    if (!l) throw new Error("Each agent needs limits.");
     await must(supabase.from("accept_agent_limits").insert({
       organization_id: org.id, agent_id: ag.id, max_traffic_percent: l.maxTraffic, allowed_modes: l.modes, max_permits_per_day: l.permitsPerDay, note: "Set during onboarding",
     }).select("id").single());
     created.push({ id: ag.id, versionId: v1 as string });
   }
-  const target = created[change.agentIndex]!;
+  const target = created[change.agentIndex];
+  if (!target) throw new Error("Pick an agent for the change request.");
   const v2 = await must(supabase.rpc("create_agent_version", {
     _agent: target.id, _system_prompt: change.newInstructions, _model: "", _effort: "", _cache: false, _tools: [], _notes: change.justification.slice(0, 500), _activate: false,
   }));
-  const { data: { user } } = await supabase.auth.getUser();
   const req = await must(supabase.from("accept_requests").insert({
     organization_id: org.id, agent_id: target.id, version_id: v2 as string, change_class: change.changeClass, risk_class: change.riskClass,
-    deployment_mode: change.mode, requested_traffic_percent: change.traffic, justification: change.justification.trim(), requested_by: user!.id,
+    deployment_mode: change.mode, requested_traffic_percent: change.traffic, justification: change.justification.trim(), requested_by: user.id,
   }).select("id").single());
   return { orgId: org.id, requestId: req.id };
 }
