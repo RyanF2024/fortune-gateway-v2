@@ -1,6 +1,7 @@
 # Roadmap
 
-- [ ] Fix authenticated customer workspace creation regression without reopening public registration; verify ownership RLS and onboarding creation.
+- [x] Restore authenticated self-owned workspace creation without reopening public registration; live ownership policy/guard inspected, setup ownership explicitly bound, signed-in entry/admin pages verified, 348 tests pass and preview build OK.
+- [ ] Verify non-admin partner workspace creation end-to-end — waiting for the invited partner to accept/sign in; no other customer's account impersonated.
 
 - [x] Developer quickstart: copyable server-side cURL/Node.js/Python examples and accurate generation reference at /docs/api/generate, linked from API & keys; clipboard, syntax and desktop/mobile checks pass without paid inference.
 
@@ -110,9 +111,11 @@
 - [ ] Build 12: drift observations, policy change impact
 
 ## Launch requests (2026-10-29)
-- [ ] Current request (2026-10-31): fix partner/billing build errors, send the requested invite to ryan.fortune2012@gmail.com, and complete SDK + docs + npm release (npm credential required).
-- [ ] Current request (2026-10-30): close public signup, invite-only acceptance flow and real partner invite; billing admin screen; typed SDK package and npm publication/docs.
-- [ ] Billing admin panel: who paid, active plans, paid/overdue invoices — needs decision: no payment provider connected, so "paid" can only be marked manually
-- [ ] Client SDK (TypeScript types, npm package) — publishing to npm needs the owner's npm account
-- [ ] Invite-only tenant access + design-partner walkthrough (ACCEPT, ASSURE, economics)
+- [x] Partner/billing/invitation build errors resolved; signed-in admin pages read real data without page errors (2026-11-03).
+- [x] Close public signup on /auth and /start; invite-only acceptance page implemented; backend signup guard inspected independently of workspace creation.
+- [x] Real partner invite sent to ryan.fortune2012@gmail.com for Ryan design partner (2026-11-03); UI reports email sent and canonical pending invitation read back.
+- [x] Billing admin panel: paid workspaces, plans, paid/overdue invoices and manual payment recording; real signed-in empty billing state verified, no payment provider connected.
+- [x] Client SDK: TypeScript package and docs implemented; all six SDK tests pass.
+- [ ] Client SDK npm publication — blocked by owner's npm authentication/package publishing authority; no release claimed.
+- [ ] Design-partner walkthrough (ACCEPT, ASSURE, economics) — waiting for invitation acceptance and the partner's first governed run; no fabricated approvals or paid traffic.
 - [ ] Enterprise tier: custom SLOs, dedicated tenant boundary, annual invoicing
