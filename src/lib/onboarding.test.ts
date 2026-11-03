@@ -38,8 +38,8 @@ describe("authenticated workspace setup", () => {
     } }));
     mocks.rpc.mockResolvedValue({ data: "version-id", error: null });
     await expect(runOnboarding(" Partner ", agents, limits, base)).resolves.toEqual({ orgId: "organisations-id", requestId: "accept_requests-id" });
-    expect(inserts.organisations).toEqual({ name: "Partner", user_id: "partner-user" });
-    expect(inserts.accept_requests).toMatchObject({ organization_id: "organisations-id", requested_by: "partner-user" });
+    expect(inserts['organisations']).toEqual({ name: "Partner", user_id: "partner-user" });
+    expect(inserts['accept_requests']).toMatchObject({ organization_id: "organisations-id", requested_by: "partner-user" });
   });
 
   it("rejects missing limits before creating a partial workspace", async () => {
