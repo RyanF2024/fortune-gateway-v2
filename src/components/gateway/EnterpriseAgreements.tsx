@@ -14,7 +14,7 @@ const usd = (amount: number) => new Intl.NumberFormat('en-US', { style: 'currenc
 
 export function EnterpriseAgreements() {
   const qc = useQueryClient();
-  const [editing, setEditing] = useState<{ id: string; name: string; agreement?: Agreement } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string; agreement?: Agreement | undefined } | null>(null);
   const [issuing, setIssuing] = useState<Agreement | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
