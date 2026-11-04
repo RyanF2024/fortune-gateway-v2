@@ -118,4 +118,4 @@
 - [x] Client SDK: TypeScript package and docs implemented; all six SDK tests pass.
 - [ ] Client SDK npm publication — blocked by owner's npm authentication/package publishing authority; no release claimed.
 - [ ] Design-partner walkthrough (ACCEPT, ASSURE, economics) — waiting for invitation acceptance and the partner's first governed run; no fabricated approvals or paid traffic.
-- [ ] Enterprise tier: custom SLOs, dedicated tenant boundary, annual invoicing
+- [ ] Enterprise tier: continue with admin contract editing and annual invoice issuance using existing governed actions; SLO monitoring and verified dedicated infrastructure remain separate gaps.

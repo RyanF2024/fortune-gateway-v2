@@ -50,6 +50,7 @@ import { Route as DocsApiGenerateRouteImport } from './routes/docs.api.generate'
 import { Route as AuthenticatedAppAcceptControlRouteImport } from './routes/_authenticated/app.accept_.control'
 import { Route as AuthenticatedAppAdminIndexRouteImport } from './routes/_authenticated/app.admin.index'
 import { Route as AuthenticatedAppAdminBillingRouteImport } from './routes/_authenticated/app.admin.billing'
+import { Route as AuthenticatedAppAdminEnterpriseRouteImport } from './routes/_authenticated/app.admin.enterprise'
 import { Route as AuthenticatedAppAdminIssuesRouteImport } from './routes/_authenticated/app.admin.issues'
 import { Route as AuthenticatedAppAdminPartnersRouteImport } from './routes/_authenticated/app.admin.partners'
 import { Route as AuthenticatedAppAdminPlatformRouteImport } from './routes/_authenticated/app.admin.platform'
@@ -305,6 +306,12 @@ const AuthenticatedAppAdminBillingRoute =
   AuthenticatedAppAdminBillingRouteImport.update({
     id: '/billing',
     path: '/billing',
+    getParentRoute: () => AuthenticatedAppAdminRoute,
+  } as any)
+const AuthenticatedAppAdminEnterpriseRoute =
+  AuthenticatedAppAdminEnterpriseRouteImport.update({
+    id: '/enterprise',
+    path: '/enterprise',
     getParentRoute: () => AuthenticatedAppAdminRoute,
   } as any)
 const AuthenticatedAppAdminIssuesRoute =
@@ -588,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
   '/app/admin/billing': typeof AuthenticatedAppAdminBillingRoute
+  '/app/admin/enterprise': typeof AuthenticatedAppAdminEnterpriseRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/partners': typeof AuthenticatedAppAdminPartnersRoute
   '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
@@ -669,6 +677,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/accept/control': typeof AuthenticatedAppAcceptControlRoute
   '/app/admin/billing': typeof AuthenticatedAppAdminBillingRoute
+  '/app/admin/enterprise': typeof AuthenticatedAppAdminEnterpriseRoute
   '/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/app/admin/partners': typeof AuthenticatedAppAdminPartnersRoute
   '/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
@@ -754,6 +763,7 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/accept_/control': typeof AuthenticatedAppAcceptControlRoute
   '/_authenticated/app/admin/billing': typeof AuthenticatedAppAdminBillingRoute
+  '/_authenticated/app/admin/enterprise': typeof AuthenticatedAppAdminEnterpriseRoute
   '/_authenticated/app/admin/issues': typeof AuthenticatedAppAdminIssuesRoute
   '/_authenticated/app/admin/partners': typeof AuthenticatedAppAdminPartnersRoute
   '/_authenticated/app/admin/platform': typeof AuthenticatedAppAdminPlatformRoute
@@ -839,6 +849,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/accept/control'
     | '/app/admin/billing'
+    | '/app/admin/enterprise'
     | '/app/admin/issues'
     | '/app/admin/partners'
     | '/app/admin/platform'
@@ -920,6 +931,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/accept/control'
     | '/app/admin/billing'
+    | '/app/admin/enterprise'
     | '/app/admin/issues'
     | '/app/admin/partners'
     | '/app/admin/platform'
@@ -1004,6 +1016,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/_authenticated/app/accept_/control'
     | '/_authenticated/app/admin/billing'
+    | '/_authenticated/app/admin/enterprise'
     | '/_authenticated/app/admin/issues'
     | '/_authenticated/app/admin/partners'
     | '/_authenticated/app/admin/platform'
@@ -1367,6 +1380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminBillingRouteImport
       parentRoute: typeof AuthenticatedAppAdminRoute
     }
+    '/_authenticated/app/admin/enterprise': {
+      id: '/_authenticated/app/admin/enterprise'
+      path: '/enterprise'
+      fullPath: '/app/admin/enterprise'
+      preLoaderRoute: typeof AuthenticatedAppAdminEnterpriseRouteImport
+      parentRoute: typeof AuthenticatedAppAdminRoute
+    }
     '/_authenticated/app/admin/issues': {
       id: '/_authenticated/app/admin/issues'
       path: '/issues'
@@ -1659,6 +1679,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppAdminRouteChildren {
   AuthenticatedAppAdminBillingRoute: typeof AuthenticatedAppAdminBillingRoute
+  AuthenticatedAppAdminEnterpriseRoute: typeof AuthenticatedAppAdminEnterpriseRoute
   AuthenticatedAppAdminIssuesRoute: typeof AuthenticatedAppAdminIssuesRoute
   AuthenticatedAppAdminPartnersRoute: typeof AuthenticatedAppAdminPartnersRoute
   AuthenticatedAppAdminPlatformRoute: typeof AuthenticatedAppAdminPlatformRoute
@@ -1669,6 +1690,7 @@ interface AuthenticatedAppAdminRouteChildren {
 
 const AuthenticatedAppAdminRouteChildren: AuthenticatedAppAdminRouteChildren = {
   AuthenticatedAppAdminBillingRoute: AuthenticatedAppAdminBillingRoute,
+  AuthenticatedAppAdminEnterpriseRoute: AuthenticatedAppAdminEnterpriseRoute,
   AuthenticatedAppAdminIssuesRoute: AuthenticatedAppAdminIssuesRoute,
   AuthenticatedAppAdminPartnersRoute: AuthenticatedAppAdminPartnersRoute,
   AuthenticatedAppAdminPlatformRoute: AuthenticatedAppAdminPlatformRoute,
