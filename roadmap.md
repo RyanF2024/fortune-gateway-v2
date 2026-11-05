@@ -111,11 +111,12 @@
 - [ ] Build 12: drift observations, policy change impact
 
 ## Launch requests (2026-10-29)
+- [x] Complete billing administration: searchable paid workspaces/plans, invoice details and confirmed payment/issue/void actions, shared existing/new-workspace invite flow; signed-in desktop/mobile screens read real workspaces and accepted invite without errors, focused tests pass. No real invoices available to verify payment/issue/void read-back; no fabricated billing or unsolicited emails.
 - [x] Partner/billing/invitation build errors resolved; signed-in admin pages read real data without page errors (2026-11-03).
 - [x] Close public signup on /auth and /start; invite-only acceptance page implemented; backend signup guard inspected independently of workspace creation.
 - [x] Real partner invite sent to ryan.fortune2012@gmail.com for Ryan design partner (2026-11-03); UI reports email sent and canonical pending invitation read back.
 - [x] Billing admin panel: paid workspaces, plans, paid/overdue invoices and manual payment recording; real signed-in empty billing state verified, no payment provider connected.
 - [x] Client SDK: TypeScript package and docs implemented; all six SDK tests pass.
 - [ ] Client SDK npm publication — blocked by owner's npm authentication/package publishing authority; no release claimed.
-- [ ] Design-partner walkthrough (ACCEPT, ASSURE, economics) — waiting for invitation acceptance and the partner's first governed run; no fabricated approvals or paid traffic.
+- [ ] Design-partner walkthrough (ACCEPT, ASSURE, economics) — invitation accepted (read back 2026-11-05); waiting for the partner's first governed run; no fabricated approvals or paid traffic.
 - [ ] Enterprise tier: continue with admin contract editing and annual invoice issuance using existing governed actions; SLO monitoring and verified dedicated infrastructure remain separate gaps.
