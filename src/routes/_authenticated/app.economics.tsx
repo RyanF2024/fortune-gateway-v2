@@ -31,7 +31,7 @@ type Dim = keyof typeof DIMS;
 const confTone = (c: string) => (c === "HIGH" ? "verified" : c === "MEDIUM" ? "attention" : "runtime") as "verified" | "attention" | "runtime";
 
 function exportCsv(tasks: EcoTask[], days: number) {
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const esc = (v: unknown) => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
   const head = ["created_at", "trace_id", "status", "application", "agent", "model", "provider", "connection", "input_tokens", "output_tokens", "cost_usd", "latency_ms", "cache_hit"];
   const lines = tasks.map((t) => [t.created_at, t.trace_id, t.status, t.applications?.name, t.agents?.name, t.models?.model_identifier, t.providers?.name, t.providers?.connection_mode, t.input_tokens, t.output_tokens, t.cost_amount, t.latency_ms, t.metadata?.["cache_hit"] ? "yes" : "no"].map(esc).join(","));
   const url = URL.createObjectURL(new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" }));

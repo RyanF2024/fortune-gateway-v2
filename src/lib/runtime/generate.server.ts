@@ -25,7 +25,8 @@ const RequestSchema = z.object({
   input: z
     .array(
       z.object({
-        role: z.enum(["system", "user", "assistant", "tool"]),
+        // System instructions come only from the governed agent version, never the caller.
+        role: z.enum(["user", "assistant", "tool"]),
         content: z.string().max(100_000),
         tool_calls: z.array(z.object({ id: z.string().min(1).max(200), name: z.string().min(1).max(120), arguments: z.string().max(100_000) })).max(20).optional(),
         tool_call_id: z.string().min(1).max(200).optional(),
@@ -147,7 +148,7 @@ export async function runRequest(
   // Live agent version: supplies defaults the caller didn't set (caller values always win).
   if (ver?.model_identifier && (!parsed.model || parsed.model === "auto")) parsed.model = ver.model_identifier;
   if (ver?.cache_enabled && !parsed.cache) cacheCfg = { ttl: DEFAULT_CACHE_TTL };
-  const modelInput = (ver?.system_prompt ? [{ role: "system", content: ver.system_prompt }, ...parsed.input] : parsed.input) as GatewayMessage[];
+    const modelInput = (ver?.system_prompt ? [{ role: "system", content: ver.system_prompt }, ...parsed.input] : parsed.input) as GatewayMessage[];
 
   // Idempotency
   const requestHash = await sha256(bodyText);

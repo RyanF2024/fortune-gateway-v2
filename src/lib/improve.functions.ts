@@ -125,7 +125,7 @@ export const runExperimentStep = createServerFn({ method: "POST" })
     // Sequential per item: reserve worst-case spend and claim the single send before any provider call.
     for (const s of srcs ?? []) for (const arm of ["BASELINE", "CANDIDATE"] as const) {
       const a = arms[arm];
-      const input = ((s.input_snapshot as any[]) ?? []).filter((m) => m.role !== "system" && m.role !== "tool" && typeof m.content === "string");
+      const input = ((s.input_snapshot as any[]) ?? []).filter((m) => m.role === "user" && typeof m.content === "string");
       const msgs = (a.prompt ? [{ role: "system", content: a.prompt }, ...input] : input) as any[];
       const price = models.find((m) => m.model_identifier === a.model);
       if (!price) {
@@ -173,6 +173,8 @@ export const saveCandidateAsVersion = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: c } = await context.supabase.from("improvement_candidates").select("id, organization_id, agent_id, base_version_id, title, origin, proposal, status, eli_metadata").eq("id", data.candidateId).maybeSingle();
     if (!c) throw new Error("Candidate not found");
+    const { data: isAdmin } = await context.supabase.rpc("has_org_role", { _org: c.organization_id, _min: "ADMIN" });
+    if (!isAdmin) throw new Error("Only organisation admins can save a candidate as a version");
     assertEliAdvisoryBoundary(c.eli_metadata);
     if (c.status !== "TESTED" && c.status !== "ACCEPTED") throw new Error("Only candidates with a finished replay test can be saved as a version");
     const { data: last } = await context.supabase.from("acceptance_decisions").select("kind, verdict").eq("candidate_id", c.id).order("created_at", { ascending: false }).limit(5);

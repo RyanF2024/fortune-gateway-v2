@@ -33,6 +33,9 @@ export async function handleTroubleshoot(request: Request) {
   try {
     ({ messages } = (await request.json()) as { messages: UIMessage[] });
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) throw new Error();
+    // Only user/assistant turns are accepted; system instructions are fixed server-side.
+    if (messages.some((m) => !m || (m.role !== "user" && m.role !== "assistant") || !Array.isArray(m.parts))) throw new Error();
+    messages = messages.map((m) => ({ ...m, parts: m.parts.filter((p) => p.type === "text") }));
   } catch {
     return new Response("Invalid request", { status: 400 });
   }

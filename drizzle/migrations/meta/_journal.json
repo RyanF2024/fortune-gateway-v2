@@ -610,6 +610,13 @@
       "when": 1793541106307,
       "tag": "0086_restore_authenticated_customer_org_creation",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1793956924855,
+      "tag": "0087_tighten_plan_choice_and_catalog_reads",
+      "breakpoints": true
     }
   ]
 }
