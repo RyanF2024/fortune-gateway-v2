@@ -29,7 +29,8 @@ export function Playground({ orgId }: { orgId: string }) {
 
   async function send() {
     setRunning(true); setOut(""); setMeta({});
-    const input = [...(system.trim() ? [{ role: "system", content: system }] : []), { role: "user", content: prompt }];
+    // Public API refuses caller system messages; send extra instructions as part of the user turn.
+    const input = [{ role: "user", content: system.trim() ? `Instructions: ${system.trim()}\n\n${prompt}` : prompt }];
     try {
       const res = await fetch("/api/public/v1/ai/stream", {
         method: "POST",

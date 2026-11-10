@@ -25,8 +25,8 @@ const RequestSchema = z.object({
   input: z
     .array(
       z.object({
-        // System instructions come only from the governed agent version, never the caller.
-        role: z.enum(["user", "assistant", "tool"]),
+        // "system" is accepted by the schema but refused below for public (API-key) callers.
+        role: z.enum(["system", "user", "assistant", "tool"]),
         content: z.string().max(100_000),
         tool_calls: z.array(z.object({ id: z.string().min(1).max(200), name: z.string().min(1).max(120), arguments: z.string().max(100_000) })).max(20).optional(),
         tool_call_id: z.string().min(1).max(200).optional(),
@@ -94,6 +94,9 @@ export async function runRequest(
   } catch {
     return err(400, "INVALID_REQUEST", "Body must be valid JSON.");
   }
+  // System instructions come only from the governed agent version or trusted server-side app features, never public callers.
+  if (!preAuth && parsed.input.some((m) => m.role === "system"))
+    return err(400, "INVALID_REQUEST", "input: system messages are not accepted; set instructions on the agent version.");
   const opts = parsed.options ?? {};
   const timeoutMs = opts["timeout_ms"] === undefined ? DEFAULT_TIMEOUT_MS : Number(opts["timeout_ms"]);
   if (!Number.isInteger(timeoutMs) || timeoutMs < MIN_TIMEOUT_MS || timeoutMs > MAX_TIMEOUT_MS)
