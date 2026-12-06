@@ -27,7 +27,7 @@ export async function inspectContext(db: SupabaseClient<Database>, actor: string
   // Never send source bodies, source digests or transient assembled payload to the metadata store.
   const { segments: _segments, ...evidence } = result;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error: writeError } = await supabaseAdmin.from("context_assemblies").insert({ id: result.id, organization_id: request.org, application_id: policy.application_id, agent_id: policy.agent_id, task_id: request.task ?? null, policy_id: policy.id, actor_id: actor, target_id: target.id, status: result.status, implementation_version: result.implementation_version, policy_version: result.policy_version, integrity_digest: result.integrity, evidence: evidence as unknown as Json, duration_ms: Date.now() - started });
+  const { error: writeError } = await supabaseAdmin.from("context_assemblies").insert({ id: result.id, organization_id: request.org, application_id: policy.application_id, agent_id: policy.agent_id, task_id: request.task ?? null, policy_id: policy.id, actor_id: actor, target_id: target.id, status: result.status, implementation_version: result.implementation_version, policy_version: result.policy_version, integrity_digest: result.integrity, evidence: evidence as unknown as NonNullable<Json>, duration_ms: Date.now() - started });
   if (writeError) throw new Error("Assembly evidence could not be confirmed.");
   return evidence;
 }
