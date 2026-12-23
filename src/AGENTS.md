@@ -65,3 +65,4 @@
 - Context source ACLs are explicit tenant-member lists administered by ADMIN; scope/digest/expiry are checked anew, because membership or a source ID alone must not grant source access.
 - Context policies are immutable creator-private records and assembly metadata is actor-private; task-linked lifecycle events carry only aggregate metadata, because source references must not leak through general execution traces.
 - Context has no production generation/stream adapter seam and always reports supplied=false; readiness/delivery integration requires a separate approved change, because assembly is not execution evidence.
+- First-party products use generic `first_party_products` and `application_tenant_bindings`; the binding row id is the only tenant authority, resolved by the pure fail-closed `decideTenantBinding`, because a caller-supplied tenant reference is a lookup hint and never grants access.

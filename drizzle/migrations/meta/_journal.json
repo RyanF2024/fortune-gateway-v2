@@ -617,6 +617,13 @@
       "when": 1793956924855,
       "tag": "0087_tighten_plan_choice_and_catalog_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1798017268084,
+      "tag": "0088_first_party_products_and_tenant_bindings",
+      "breakpoints": true
     }
   ]
 }

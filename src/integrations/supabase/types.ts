@@ -1279,12 +1279,71 @@ export type Database = {
           },
         ]
       }
+      application_tenant_bindings: {
+        Row: {
+          application_id: string
+          created_at: string
+          created_by: string | null
+          display_name: string | null
+          id: string
+          organization_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+          tenant_ref: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          created_at?: string
+          created_by?: string | null
+          display_name?: string | null
+          id?: string
+          organization_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          tenant_ref: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          created_by?: string | null
+          display_name?: string | null
+          id?: string
+          organization_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          tenant_ref?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_tenant_bindings_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_tenant_bindings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
           created_at: string
           created_by: string
           description: string | null
           environment: Database["public"]["Enums"]["app_environment"]
+          first_party_product_id: string | null
           id: string
           name: string
           organization_id: string
@@ -1298,6 +1357,7 @@ export type Database = {
           created_by?: string
           description?: string | null
           environment?: Database["public"]["Enums"]["app_environment"]
+          first_party_product_id?: string | null
           id?: string
           name: string
           organization_id: string
@@ -1310,6 +1370,7 @@ export type Database = {
           created_by?: string
           description?: string | null
           environment?: Database["public"]["Enums"]["app_environment"]
+          first_party_product_id?: string | null
           id?: string
           name?: string
           organization_id?: string
@@ -1318,6 +1379,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "applications_first_party_product_id_fkey"
+            columns: ["first_party_product_id"]
+            isOneToOne: false
+            referencedRelation: "first_party_products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "applications_organization_id_fkey"
             columns: ["organization_id"]
@@ -3808,6 +3876,51 @@ export type Database = {
           },
           {
             foreignKeyName: "fabric_rollouts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      first_party_products: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          product_key: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          product_key: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          product_key?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "first_party_products_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organisations"

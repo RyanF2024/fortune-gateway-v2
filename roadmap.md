@@ -120,3 +120,10 @@
 - [ ] Client SDK npm publication — blocked by owner's npm authentication/package publishing authority; no release claimed.
 - [ ] Design-partner walkthrough (ACCEPT, ASSURE, economics) — invitation accepted (read back 2026-11-05); waiting for the partner's first governed run; no fabricated approvals or paid traffic.
 - [ ] Enterprise tier: continue with admin contract editing and annual invoice issuance using existing governed actions; SLO monitoring and verified dedicated infrastructure remain separate gaps.
+
+- [x] Build 13.1: first-party product registry and tenant bindings (migration 0088, guards verified live, 9 tests; docs/build13-1-report.md).
+- [ ] Build 13.1 follow-up: exercise binding read/write access as a signed-in non-admin member — waiting on a partner session.
+- [ ] Build 13.2: delegation issuers, asymmetric token verifier, atomic JTI consumption, tenant-scoped idempotency.
+- [ ] Build 13.3: tenant economics and atomic budget reservations.
+- [ ] Build 13.4: delegated external human approval.
+- [ ] Build 13.5: integration assurance and performance gate.
