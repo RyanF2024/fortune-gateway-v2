@@ -88,6 +88,7 @@ import { Route as ApiPublicV1NodesRegisterRouteImport } from './routes/api/publi
 import { Route as ApiPublicV1RuntimesRegisterRouteImport } from './routes/api/public/v1/runtimes/register'
 import { Route as ApiPublicV1ToolsExecuteRouteImport } from './routes/api/public/v1/tools/execute'
 import { Route as ApiPublicV1AiTasksIdRouteImport } from './routes/api/public/v1/ai/tasks.$id'
+import { Route as ApiPublicV1ApprovalsIdDecisionRouteImport } from './routes/api/public/v1/approvals/$id.decision'
 import { Route as ApiPublicV1NodesIdCapabilitiesRouteImport } from './routes/api/public/v1/nodes/$id.capabilities'
 import { Route as ApiPublicV1NodesIdHeartbeatRouteImport } from './routes/api/public/v1/nodes/$id.heartbeat'
 import { Route as ApiPublicV1NodesIdStatusRouteImport } from './routes/api/public/v1/nodes/$id.status'
@@ -531,6 +532,12 @@ const ApiPublicV1AiTasksIdRoute = ApiPublicV1AiTasksIdRouteImport.update({
   path: '/api/public/v1/ai/tasks/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1ApprovalsIdDecisionRoute =
+  ApiPublicV1ApprovalsIdDecisionRouteImport.update({
+    id: '/api/public/v1/approvals/$id/decision',
+    path: '/api/public/v1/approvals/$id/decision',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1NodesIdCapabilitiesRoute =
   ApiPublicV1NodesIdCapabilitiesRouteImport.update({
     id: '/api/public/v1/nodes/$id/capabilities',
@@ -641,6 +648,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/approvals/$id/decision': typeof ApiPublicV1ApprovalsIdDecisionRoute
   '/api/public/v1/nodes/$id/capabilities': typeof ApiPublicV1NodesIdCapabilitiesRoute
   '/api/public/v1/nodes/$id/heartbeat': typeof ApiPublicV1NodesIdHeartbeatRoute
   '/api/public/v1/nodes/$id/status': typeof ApiPublicV1NodesIdStatusRoute
@@ -724,6 +732,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/approvals/$id/decision': typeof ApiPublicV1ApprovalsIdDecisionRoute
   '/api/public/v1/nodes/$id/capabilities': typeof ApiPublicV1NodesIdCapabilitiesRoute
   '/api/public/v1/nodes/$id/heartbeat': typeof ApiPublicV1NodesIdHeartbeatRoute
   '/api/public/v1/nodes/$id/status': typeof ApiPublicV1NodesIdStatusRoute
@@ -811,6 +820,7 @@ export interface FileRoutesById {
   '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
   '/api/public/v1/tools/execute': typeof ApiPublicV1ToolsExecuteRoute
   '/api/public/v1/ai/tasks/$id': typeof ApiPublicV1AiTasksIdRouteWithChildren
+  '/api/public/v1/approvals/$id/decision': typeof ApiPublicV1ApprovalsIdDecisionRoute
   '/api/public/v1/nodes/$id/capabilities': typeof ApiPublicV1NodesIdCapabilitiesRoute
   '/api/public/v1/nodes/$id/heartbeat': typeof ApiPublicV1NodesIdHeartbeatRoute
   '/api/public/v1/nodes/$id/status': typeof ApiPublicV1NodesIdStatusRoute
@@ -898,6 +908,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/runtimes/register'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/approvals/$id/decision'
     | '/api/public/v1/nodes/$id/capabilities'
     | '/api/public/v1/nodes/$id/heartbeat'
     | '/api/public/v1/nodes/$id/status'
@@ -981,6 +992,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/runtimes/register'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/approvals/$id/decision'
     | '/api/public/v1/nodes/$id/capabilities'
     | '/api/public/v1/nodes/$id/heartbeat'
     | '/api/public/v1/nodes/$id/status'
@@ -1067,6 +1079,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/runtimes/register'
     | '/api/public/v1/tools/execute'
     | '/api/public/v1/ai/tasks/$id'
+    | '/api/public/v1/approvals/$id/decision'
     | '/api/public/v1/nodes/$id/capabilities'
     | '/api/public/v1/nodes/$id/heartbeat'
     | '/api/public/v1/nodes/$id/status'
@@ -1099,6 +1112,7 @@ export interface RootRouteChildren {
   ApiPublicV1RuntimesRegisterRoute: typeof ApiPublicV1RuntimesRegisterRoute
   ApiPublicV1ToolsExecuteRoute: typeof ApiPublicV1ToolsExecuteRoute
   ApiPublicV1AiTasksIdRoute: typeof ApiPublicV1AiTasksIdRouteWithChildren
+  ApiPublicV1ApprovalsIdDecisionRoute: typeof ApiPublicV1ApprovalsIdDecisionRoute
   ApiPublicV1NodesIdCapabilitiesRoute: typeof ApiPublicV1NodesIdCapabilitiesRoute
   ApiPublicV1NodesIdHeartbeatRoute: typeof ApiPublicV1NodesIdHeartbeatRoute
   ApiPublicV1NodesIdStatusRoute: typeof ApiPublicV1NodesIdStatusRoute
@@ -1660,6 +1674,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1AiTasksIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/approvals/$id/decision': {
+      id: '/api/public/v1/approvals/$id/decision'
+      path: '/api/public/v1/approvals/$id/decision'
+      fullPath: '/api/public/v1/approvals/$id/decision'
+      preLoaderRoute: typeof ApiPublicV1ApprovalsIdDecisionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/nodes/$id/capabilities': {
       id: '/api/public/v1/nodes/$id/capabilities'
       path: '/api/public/v1/nodes/$id/capabilities'
@@ -1894,6 +1915,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1RuntimesRegisterRoute: ApiPublicV1RuntimesRegisterRoute,
   ApiPublicV1ToolsExecuteRoute: ApiPublicV1ToolsExecuteRoute,
   ApiPublicV1AiTasksIdRoute: ApiPublicV1AiTasksIdRouteWithChildren,
+  ApiPublicV1ApprovalsIdDecisionRoute: ApiPublicV1ApprovalsIdDecisionRoute,
   ApiPublicV1NodesIdCapabilitiesRoute: ApiPublicV1NodesIdCapabilitiesRoute,
   ApiPublicV1NodesIdHeartbeatRoute: ApiPublicV1NodesIdHeartbeatRoute,
   ApiPublicV1NodesIdStatusRoute: ApiPublicV1NodesIdStatusRoute,

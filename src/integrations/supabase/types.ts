@@ -3185,6 +3185,7 @@ export type Database = {
         Row: {
           algorithm: string
           application_id: string
+          approval_enabled: boolean
           created_at: string
           created_by: string | null
           id: string
@@ -3201,6 +3202,7 @@ export type Database = {
         Insert: {
           algorithm: string
           application_id: string
+          approval_enabled?: boolean
           created_at?: string
           created_by?: string | null
           id?: string
@@ -3216,6 +3218,7 @@ export type Database = {
         Update: {
           algorithm?: string
           application_id?: string
+          approval_enabled?: boolean
           created_at?: string
           created_by?: string | null
           id?: string
@@ -3255,8 +3258,10 @@ export type Database = {
           issuer: string
           jti: string
           organization_id: string
+          purpose: string
           task_id: string | null
           tenant_binding_id: string
+          tool_execution_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3268,8 +3273,10 @@ export type Database = {
           issuer: string
           jti: string
           organization_id: string
+          purpose?: string
           task_id?: string | null
           tenant_binding_id: string
+          tool_execution_id?: string | null
         }
         Update: {
           actor_ref?: string | null
@@ -3280,8 +3287,10 @@ export type Database = {
           issuer?: string
           jti?: string
           organization_id?: string
+          purpose?: string
           task_id?: string | null
           tenant_binding_id?: string
+          tool_execution_id?: string | null
         }
         Relationships: [
           {
@@ -3317,6 +3326,13 @@ export type Database = {
             columns: ["tenant_binding_id"]
             isOneToOne: false
             referencedRelation: "application_tenant_bindings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delegation_token_consumptions_tool_execution_id_fkey"
+            columns: ["tool_execution_id"]
+            isOneToOne: false
+            referencedRelation: "tool_executions"
             referencedColumns: ["id"]
           },
         ]
@@ -6309,9 +6325,15 @@ export type Database = {
       }
       tool_executions: {
         Row: {
+          action_hash: string | null
+          actor_ref: string | null
           agent_id: string | null
           api_key_id: string | null
           application_id: string | null
+          approval_channel: string | null
+          approval_issuer_id: string | null
+          approval_jti: string | null
+          approver_ref: string | null
           created_at: string
           decided_at: string | null
           decided_by: string | null
@@ -6324,14 +6346,22 @@ export type Database = {
           reason: string
           risk_class: string
           task_id: string | null
+          tenant_binding_id: string | null
+          tenant_ref: string | null
           tool_id: string
           trace_id: string
         }
         ComputedFields: never
         Insert: {
+          action_hash?: string | null
+          actor_ref?: string | null
           agent_id?: string | null
           api_key_id?: string | null
           application_id?: string | null
+          approval_channel?: string | null
+          approval_issuer_id?: string | null
+          approval_jti?: string | null
+          approver_ref?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -6344,13 +6374,21 @@ export type Database = {
           reason: string
           risk_class: string
           task_id?: string | null
+          tenant_binding_id?: string | null
+          tenant_ref?: string | null
           tool_id: string
           trace_id: string
         }
         Update: {
+          action_hash?: string | null
+          actor_ref?: string | null
           agent_id?: string | null
           api_key_id?: string | null
           application_id?: string | null
+          approval_channel?: string | null
+          approval_issuer_id?: string | null
+          approval_jti?: string | null
+          approver_ref?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -6363,6 +6401,8 @@ export type Database = {
           reason?: string
           risk_class?: string
           task_id?: string | null
+          tenant_binding_id?: string | null
+          tenant_ref?: string | null
           tool_id?: string
           trace_id?: string
         }
@@ -6389,6 +6429,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tool_executions_approval_issuer_id_fkey"
+            columns: ["approval_issuer_id"]
+            isOneToOne: false
+            referencedRelation: "delegation_issuers"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "tool_executions_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
@@ -6400,6 +6447,13 @@ export type Database = {
             columns: ["task_id"]
             isOneToOne: false
             referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tool_executions_tenant_binding_id_fkey"
+            columns: ["tenant_binding_id"]
+            isOneToOne: false
+            referencedRelation: "application_tenant_bindings"
             referencedColumns: ["id"]
           },
           {
@@ -6911,6 +6965,22 @@ export type Database = {
       decide_tool_execution: {
         Args: { _approve: boolean; _id: string; _note?: string }
         Returns: undefined
+      }
+      decide_tool_execution_delegated: {
+        Args: {
+          _action_hash: string
+          _app: string
+          _approve: boolean
+          _approver_ref: string
+          _binding: string
+          _expires_at: string
+          _id: string
+          _issuer_id: string
+          _jti: string
+          _note?: string
+          _org: string
+        }
+        Returns: string
       }
       ensure_managed_runtime: {
         Args: { _org: string }

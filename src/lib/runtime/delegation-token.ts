@@ -8,6 +8,9 @@ export const DELEGATION_HEADER = "x-gateway-delegation-token";
 export const DELEGATION_AUDIENCE = "fortune-gateway";
 export const DELEGATION_ALGORITHMS = ["ES256", "EdDSA"] as const;
 export type DelegationAlgorithm = (typeof DELEGATION_ALGORITHMS)[number];
+/** What a token may be spent on. A token without a `purpose` claim is an execution token; the two never substitute. */
+export const DELEGATION_PURPOSES = ["execution", "tool_approval"] as const;
+export type DelegationPurpose = (typeof DELEGATION_PURPOSES)[number];
 /** Longest accepted token lifetime (exp - iat) and tolerated clock difference, in seconds. */
 export const MAX_TOKEN_LIFETIME_S = 120;
 export const CLOCK_SKEW_S = 30;
@@ -26,7 +29,7 @@ export type DelegationErrorCode =
   | "DELEGATION_ISSUER_UNKNOWN" | "DELEGATION_ISSUER_REVOKED" | "DELEGATION_SIGNATURE_INVALID"
   | "DELEGATION_CLAIMS_INVALID" | "DELEGATION_TOKEN_EXPIRED" | "DELEGATION_TOKEN_NOT_YET_VALID"
   | "DELEGATION_TOKEN_LIFETIME_EXCEEDED" | "DELEGATION_AUDIENCE_MISMATCH" | "DELEGATION_REQUEST_MISMATCH"
-  | "DELEGATION_PRODUCT_MISMATCH" | "DELEGATION_TOKEN_REPLAYED";
+  | "DELEGATION_PRODUCT_MISMATCH" | "DELEGATION_TOKEN_REPLAYED" | "DELEGATION_PURPOSE_MISMATCH";
 export type DelegationFailure = { ok: false; status: 400 | 401 | 403; code: DelegationErrorCode; message: string };
 const fail = (code: DelegationErrorCode, message: string, status: 400 | 401 | 403 = 401): DelegationFailure => ({ ok: false, status, code, message });
 
@@ -122,8 +125,12 @@ async function verifySignature(d: DecodedToken, jwk: JsonWebKey): Promise<boolea
 const int = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null);
 
 /** Claim checks, applied only after the signature verified. `now` is epoch milliseconds. */
-export function validateDelegationClaims(d: DecodedToken, issuerId: string, opts: { now: number; requestHash: string }): { ok: true; value: VerifiedDelegation } | DelegationFailure {
+export function validateDelegationClaims(d: DecodedToken, issuerId: string, opts: { now: number; requestHash: string; purpose?: DelegationPurpose }): { ok: true; value: VerifiedDelegation } | DelegationFailure {
   const c = d.claims;
+  // Build 13.4: an approval assertion can never start a run, and a run token can never decide an approval.
+  const purpose = c["purpose"] === undefined ? "execution" : c["purpose"];
+  if (purpose !== (opts.purpose ?? "execution"))
+    return fail("DELEGATION_PURPOSE_MISMATCH", "This delegation token was issued for a different purpose.", 403);
   const aud = c["aud"];
   if (!(aud === DELEGATION_AUDIENCE || (Array.isArray(aud) && aud.length === 1 && aud[0] === DELEGATION_AUDIENCE)))
     return fail("DELEGATION_AUDIENCE_MISMATCH", `The delegation token audience (aud) must be '${DELEGATION_AUDIENCE}'.`);
@@ -155,8 +162,8 @@ export function validateDelegationClaims(d: DecodedToken, issuerId: string, opts
  */
 export async function verifyDelegationToken(
   token: unknown,
-  opts: { now: number; requestHash: string; resolveKey: (issuer: string, keyId: string) => Promise<IssuerKey | null> },
-): Promise<{ ok: true; value: VerifiedDelegation } | DelegationFailure> {
+  opts: { now: number; requestHash: string; purpose?: DelegationPurpose; resolveKey: (issuer: string, keyId: string) => Promise<IssuerKey | null> },
+): Promise<{ ok: true; value: VerifiedDelegation; claims?: Record<string, unknown> } | DelegationFailure> {
   const d = decodeDelegationToken(token);
   if (!d.ok) return d;
   const key = await opts.resolveKey(d.issuer, d.keyId);
@@ -165,7 +172,9 @@ export async function verifyDelegationToken(
   if (key.algorithm !== d.algorithm) return fail("DELEGATION_ALGORITHM_NOT_ALLOWED", "The token algorithm does not match the registered issuer key.");
   if (!isPublicJwk(key.public_key_jwk, key.algorithm)) return fail("DELEGATION_ISSUER_UNKNOWN", "The registered issuer key is not a usable public key.");
   if (!(await verifySignature(d, key.public_key_jwk))) return fail("DELEGATION_SIGNATURE_INVALID", "The delegation token signature is not valid.");
-  return validateDelegationClaims(d, key.id, opts);
+  const r = validateDelegationClaims(d, key.id, opts);
+  // Extra claims are exposed only for purposes that define them, and only after signature and claim checks passed.
+  return r.ok && opts.purpose === "tool_approval" ? { ...r, claims: d.claims } : r;
 }
 
 export type ClaimOutcome = "CLAIMED" | "IDEMPOTENT_REPLAY" | "IDEMPOTENCY_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS"

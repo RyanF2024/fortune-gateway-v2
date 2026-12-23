@@ -11,6 +11,7 @@ import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
 import { resolveDelegation, type DelegationContext } from "./delegation.server";
 import { claimRefusal } from "./delegation-token";
+import { toolActionHash } from "./approval-assertion";
 import { TENANT_MAX_OUTPUT_TOKENS, decideReservation, inputTokenCeiling, worstCaseReservation, type ReserveRow } from "./tenant-budget";
 import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./gateway-adapter.server";
 import { planFabric, runFabric } from "@/lib/fabric/run.server";
@@ -612,14 +613,18 @@ export async function runRequest(
           let args: unknown = {};
           try { args = JSON.parse(c.arguments || "{}"); } catch { args = { _raw: c.arguments }; }
           const d = decideTool(t.risk_class, t.slug, !!agent, contract);
+          const actionHash = await toolActionHash({ application_id: app.id, tenant_binding_id: delegation?.tenantBindingId ?? null, tool: t.slug,
+            risk_class: t.risk_class, input: args, requested_by: delegation?.actorRef ?? null, task_id: taskId });
           const { data: te } = await db.from("tool_executions").insert({
+            action_hash: actionHash,
+            ...(delegation ? { tenant_binding_id: delegation.tenantBindingId, tenant_ref: delegation.tenantRef, actor_ref: delegation.actorRef } : {}),
             organization_id: org, tool_id: t.id, task_id: taskId, application_id: app.id, agent_id: agent?.id ?? null, api_key_id: key.key_id,
             risk_class: t.risk_class, decision: d.decision, reason: d.reason, input: args as any, trace_id: traceId,
             decided_at: d.decision === "PENDING_APPROVAL" ? null : new Date().toISOString(),
           }).select("id").single();
           if (te && d.decision !== "DENIED") await recordUsage(db, org, [{ meter: "tool_calls", qty: 1, idem: `tool:${te.id}` }]);
           toolCalls.push({ id: c.call_id, execution_id: te?.id ?? null, tool: t.slug, arguments: c.arguments, risk_class: t.risk_class,
-            decision: d.decision.toLowerCase(), allowed: d.decision === "ALLOWED", reason: d.reason });
+            decision: d.decision.toLowerCase(), allowed: d.decision === "ALLOWED", reason: d.reason, action_hash: actionHash });
           emit("TOOL_CALL_REQUESTED", { tool: t.slug, decision: d.decision, execution_id: te?.id ?? null }, execId);
         }
         if (toolCalls.length) sink("tool_calls", { tool_calls: toolCalls });
