@@ -125,6 +125,7 @@
 - [ ] Build 13.1 follow-up: exercise binding read/write access as a signed-in non-admin member — waiting on a partner session.
 - [x] Build 13.2: delegation issuers, ES256/EdDSA token verifier, atomic single-use tokens, tenant-scoped idempotency (migration 0089, 19 new tests, live end-to-end check; docs/build13-2-report.md).
 - [ ] Build 13.2 follow-up: delegation on tool authorisation/task endpoints; issuer and binding management screen; live non-delegated regression run.
-- [ ] Build 13.3: tenant economics and atomic budget reservations.
+- [x] Build 13.3: tenant budgets (USD and/or tokens), worst-case reservations under row lock, automatic settlement, per-tenant usage on Economics and GET /v1/economics/tenants (migrations 0090–0091, 10 new tests, live concurrency check; docs/build13-3-report.md).
+- [ ] Build 13.3 follow-up: budgeted runs on policy-bound dispatch (refused today); tenant line on invoices; tenant budget alerts; budget access as a non-admin member; signed-in look at the Tenants panel with real tenants.
 - [ ] Build 13.4: delegated external human approval.
 - [ ] Build 13.5: integration assurance and performance gate.

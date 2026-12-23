@@ -11,6 +11,7 @@ import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
 import { resolveDelegation, type DelegationContext } from "./delegation.server";
 import { claimRefusal } from "./delegation-token";
+import { TENANT_MAX_OUTPUT_TOKENS, decideReservation, inputTokenCeiling, worstCaseReservation, type ReserveRow } from "./tenant-budget";
 import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./gateway-adapter.server";
 import { planFabric, runFabric } from "@/lib/fabric/run.server";
 import { canResumeAfterOutput } from "@/lib/fabric/hybrid-safety";
@@ -461,6 +462,26 @@ export async function runRequest(
     emit("CACHE_MISS", {});
   }
 
+  // Build 13.3 tenant budget: before anything is sent, reserve this run's worst case against the tenant's
+  // monthly budget under the budget's row lock. A budgeted run carries a hard output cap so the hold is a true ceiling.
+  let outputCap: number | undefined;
+  if (delegation) {
+    let want: { usd: number; tokens: number };
+    try { want = worstCaseReservation(plan, inputTokenCeiling(modelInput, toolDefs)); }
+    catch { return finishFailed(503, "TENANT_BUDGET_UNAVAILABLE", "The tenant budget could not be checked; nothing was sent."); }
+    const { data: rs, error: rsErr } = await db.rpc("reserve_tenant_budget", { _org: org, _app: app.id, _binding: delegation.tenantBindingId, _task: taskId, _usd: want.usd, _tokens: want.tokens });
+    if (rsErr) console.error("[runtime] tenant budget reservation failed", traceId, rsErr.message);
+    const row = rsErr ? null : ((rs?.[0] ?? null) as ReserveRow | null);
+    const d = decideReservation(row, want);
+    if (d.kind === "refused") return finishFailed(d.status, d.code, d.message, { stage: "tenant_budget", requested_usd: want.usd, requested_tokens: want.tokens });
+    if (d.kind === "reserved") {
+      // The controlled dispatch path cannot carry the output cap, so a budgeted tenant run is refused there rather than run uncapped.
+      if (fabricPlan) return finishFailed(422, "TENANT_BUDGET_UNENFORCEABLE", "This tenant has a budget, and policy-bound dispatch cannot enforce its output cap yet; nothing was sent.");
+      outputCap = TENANT_MAX_OUTPUT_TOKENS;
+      emit("TENANT_BUDGET_RESERVED", { tenant_binding_id: delegation.tenantBindingId, reserved_usd: want.usd, reserved_tokens: want.tokens, max_output_tokens: outputCap, limit_usd: row?.limit_usd ?? null, token_limit: row?.token_limit ?? null });
+    }
+  }
+
   const ignored = Object.keys(opts).filter((k) => !APPLIED_OPTIONS.has(k));
   const isCancelled = async () => {
     const { data, error } = await db.from("ai_tasks").select("status").eq("id", taskId).maybeSingle();
@@ -566,11 +587,11 @@ export async function runRequest(
       }
       if (provider.slug === "lovable-ai") {
         result = await runManagedAdapter(model.model_identifier, modelInput, ctrl.signal, deltaFn,
-          toolDefs.length ? { defs: toolDefs, choice: parsed.tool_choice ?? "auto" } : undefined, reasoningEffort);
+          toolDefs.length ? { defs: toolDefs, choice: parsed.tool_choice ?? "auto" } : undefined, reasoningEffort, outputCap);
       } else {
         const { data: secret } = await db.rpc("get_provider_secret", { _provider: provider.id });
         result = secret && isByokType(provider.provider_type)
-          ? await runByokAdapter(provider.provider_type, secret, model.model_identifier, modelInput, ctrl.signal, deltaFn)
+          ? await runByokAdapter(provider.provider_type, secret, model.model_identifier, modelInput, ctrl.signal, deltaFn, outputCap)
           : { ok: false, status: 422, code: "PROVIDER_NOT_CONNECTED", message: "This provider has no stored key.", retryable: false };
       }
       clearTimeout(timer); clearInterval(poll); request.signal.removeEventListener("abort", onAbort);

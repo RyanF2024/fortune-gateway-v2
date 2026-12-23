@@ -631,6 +631,20 @@
       "when": 1798019328339,
       "tag": "0089_delegated_execution_and_scoped_idempotency",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798021652827,
+      "tag": "0090_tenant_budgets_and_reservations",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798021785186,
+      "tag": "0091_tenant_budget_audit_label",
+      "breakpoints": true
     }
   ]
 }

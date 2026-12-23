@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/gateway/AppShell";
 import { BudgetsPanel } from "@/components/gateway/BudgetsPanel";
+import { TenantEconomicsPanel } from "@/components/gateway/TenantEconomicsPanel";
 import { FortuneView, PastPeriods, WhatIf } from "@/components/gateway/EconomicsExtras";
 import { NoOrg, OrgPicker } from "@/components/gateway/OrgPicker";
 import { OutcomeEvidencePanel } from "@/components/gateway/OutcomeEvidencePanel";
@@ -92,6 +93,7 @@ function Economics() {
           <OutcomeEvidencePanel orgId={orgId} days={days} mode="economics" className="mt-6" />
 
           <BudgetsPanel orgId={orgId} canEdit={role === "ADMIN" || role === "ORG_OWNER" || role === "PLATFORM_OWNER"} className="mt-6" />
+          <TenantEconomicsPanel orgId={orgId} canEdit={role === "ADMIN" || role === "ORG_OWNER" || role === "PLATFORM_OWNER"} className="mt-6" />
 
           <Panel title={`AI spend · last ${days} days`} className="mt-6">
             {calc.k.runs === 0 ? <p className="text-sm text-muted-foreground">No runs in this window yet. Send a request from the Developer page playground.</p> : (

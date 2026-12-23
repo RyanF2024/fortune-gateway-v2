@@ -42,3 +42,36 @@ export async function handleEconomicsSummary(request: Request) {
   };
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Trace-Id": traceId, ...rateHeaders } });
 }
+
+/** Build 13.3: per-tenant usage and budget state from canonical runs. App-scoped keys see only their application's tenants. */
+export async function handleTenantEconomics(request: Request) {
+  const traceId = newTraceId();
+  const auth = await authenticate(request, traceId);
+  if (auth instanceof Response) return auth;
+  const { db, key, rateHeaders } = auth;
+  const params = new URL(request.url).searchParams;
+  const tenantRef = params.get("tenant_ref");
+  if (tenantRef !== null && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(tenantRef)) return errorResponse(400, "INVALID_REQUEST", "tenant_ref is not a valid tenant reference", traceId, undefined, rateHeaders);
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const { data, error } = await db.rpc("tenant_usage_summary", { _org: key.organization_id, _from: monthStart, ...(key.application_id ? { _app: key.application_id } : {}) });
+  if (error) return errorResponse(503, "ECONOMICS_UNAVAILABLE", "Tenant usage is temporarily unavailable; try again shortly.", traceId, undefined, rateHeaders);
+  const num = (v: unknown) => Number(v ?? 0);
+  const tenants = (data ?? []).filter((r) => tenantRef === null || r.tenant_ref === tenantRef).map((r) => {
+    const limitUsd = r.monthly_limit_usd === null ? null : num(r.monthly_limit_usd);
+    const tokenLimit = r.monthly_token_limit === null ? null : num(r.monthly_token_limit);
+    return {
+      tenant_ref: r.tenant_ref, tenant_binding_id: r.tenant_binding_id, application_id: r.application_id, status: String(r.binding_status).toLowerCase(),
+      usage: { runs: num(r.runs), completed: num(r.completed), failed: num(r.failed), input_tokens: num(r.input_tokens), output_tokens: num(r.output_tokens), total_tokens: num(r.total_tokens), cost_usd: num(r.cost_usd) },
+      held: { usd: num(r.held_usd), tokens: num(r.held_tokens), runs: num(r.open_holds) },
+      // No budget means no hard limit: remaining is null, never zero.
+      budget: r.budget_id === null ? null : {
+        monthly_limit_usd: limitUsd, monthly_token_limit: tokenLimit,
+        remaining_usd: limitUsd === null ? null : Math.max(0, limitUsd - num(r.month_usd) - num(r.held_usd)),
+        remaining_tokens: tokenLimit === null ? null : Math.max(0, tokenLimit - num(r.month_tokens) - num(r.held_tokens)),
+      },
+    };
+  });
+  return new Response(JSON.stringify({ trace_id: traceId, period_start: monthStart, scope: key.application_id ? "application" : "organization", currency: "USD", tenants }),
+    { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Trace-Id": traceId, ...rateHeaders } });
+}

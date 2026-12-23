@@ -82,6 +82,7 @@ import { Route as ApiPublicV1AiGenerateRouteImport } from './routes/api/public/v
 import { Route as ApiPublicV1AiStreamRouteImport } from './routes/api/public/v1/ai/stream'
 import { Route as ApiPublicV1AssureControlRouteImport } from './routes/api/public/v1/assure/control'
 import { Route as ApiPublicV1EconomicsSummaryRouteImport } from './routes/api/public/v1/economics/summary'
+import { Route as ApiPublicV1EconomicsTenantsRouteImport } from './routes/api/public/v1/economics/tenants'
 import { Route as ApiPublicV1IntelligenceResourcesRouteImport } from './routes/api/public/v1/intelligence/resources'
 import { Route as ApiPublicV1NodesRegisterRouteImport } from './routes/api/public/v1/nodes/register'
 import { Route as ApiPublicV1RuntimesRegisterRouteImport } from './routes/api/public/v1/runtimes/register'
@@ -496,6 +497,12 @@ const ApiPublicV1EconomicsSummaryRoute =
     path: '/api/public/v1/economics/summary',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1EconomicsTenantsRoute =
+  ApiPublicV1EconomicsTenantsRouteImport.update({
+    id: '/api/public/v1/economics/tenants',
+    path: '/api/public/v1/economics/tenants',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1IntelligenceResourcesRoute =
   ApiPublicV1IntelligenceResourcesRouteImport.update({
     id: '/api/public/v1/intelligence/resources',
@@ -628,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
+  '/api/public/v1/economics/tenants': typeof ApiPublicV1EconomicsTenantsRoute
   '/api/public/v1/intelligence/resources': typeof ApiPublicV1IntelligenceResourcesRoute
   '/api/public/v1/nodes/register': typeof ApiPublicV1NodesRegisterRoute
   '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
@@ -710,6 +718,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
+  '/api/public/v1/economics/tenants': typeof ApiPublicV1EconomicsTenantsRoute
   '/api/public/v1/intelligence/resources': typeof ApiPublicV1IntelligenceResourcesRoute
   '/api/public/v1/nodes/register': typeof ApiPublicV1NodesRegisterRoute
   '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
@@ -796,6 +805,7 @@ export interface FileRoutesById {
   '/api/public/v1/ai/stream': typeof ApiPublicV1AiStreamRoute
   '/api/public/v1/assure/control': typeof ApiPublicV1AssureControlRoute
   '/api/public/v1/economics/summary': typeof ApiPublicV1EconomicsSummaryRoute
+  '/api/public/v1/economics/tenants': typeof ApiPublicV1EconomicsTenantsRoute
   '/api/public/v1/intelligence/resources': typeof ApiPublicV1IntelligenceResourcesRoute
   '/api/public/v1/nodes/register': typeof ApiPublicV1NodesRegisterRoute
   '/api/public/v1/runtimes/register': typeof ApiPublicV1RuntimesRegisterRoute
@@ -882,6 +892,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
+    | '/api/public/v1/economics/tenants'
     | '/api/public/v1/intelligence/resources'
     | '/api/public/v1/nodes/register'
     | '/api/public/v1/runtimes/register'
@@ -964,6 +975,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
+    | '/api/public/v1/economics/tenants'
     | '/api/public/v1/intelligence/resources'
     | '/api/public/v1/nodes/register'
     | '/api/public/v1/runtimes/register'
@@ -1049,6 +1061,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/ai/stream'
     | '/api/public/v1/assure/control'
     | '/api/public/v1/economics/summary'
+    | '/api/public/v1/economics/tenants'
     | '/api/public/v1/intelligence/resources'
     | '/api/public/v1/nodes/register'
     | '/api/public/v1/runtimes/register'
@@ -1080,6 +1093,7 @@ export interface RootRouteChildren {
   ApiPublicV1AiStreamRoute: typeof ApiPublicV1AiStreamRoute
   ApiPublicV1AssureControlRoute: typeof ApiPublicV1AssureControlRoute
   ApiPublicV1EconomicsSummaryRoute: typeof ApiPublicV1EconomicsSummaryRoute
+  ApiPublicV1EconomicsTenantsRoute: typeof ApiPublicV1EconomicsTenantsRoute
   ApiPublicV1IntelligenceResourcesRoute: typeof ApiPublicV1IntelligenceResourcesRoute
   ApiPublicV1NodesRegisterRoute: typeof ApiPublicV1NodesRegisterRoute
   ApiPublicV1RuntimesRegisterRoute: typeof ApiPublicV1RuntimesRegisterRoute
@@ -1604,6 +1618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1EconomicsSummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/economics/tenants': {
+      id: '/api/public/v1/economics/tenants'
+      path: '/api/public/v1/economics/tenants'
+      fullPath: '/api/public/v1/economics/tenants'
+      preLoaderRoute: typeof ApiPublicV1EconomicsTenantsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/intelligence/resources': {
       id: '/api/public/v1/intelligence/resources'
       path: '/api/public/v1/intelligence/resources'
@@ -1867,6 +1888,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AiStreamRoute: ApiPublicV1AiStreamRoute,
   ApiPublicV1AssureControlRoute: ApiPublicV1AssureControlRoute,
   ApiPublicV1EconomicsSummaryRoute: ApiPublicV1EconomicsSummaryRoute,
+  ApiPublicV1EconomicsTenantsRoute: ApiPublicV1EconomicsTenantsRoute,
   ApiPublicV1IntelligenceResourcesRoute: ApiPublicV1IntelligenceResourcesRoute,
   ApiPublicV1NodesRegisterRoute: ApiPublicV1NodesRegisterRoute,
   ApiPublicV1RuntimesRegisterRoute: ApiPublicV1RuntimesRegisterRoute,

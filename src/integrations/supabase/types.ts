@@ -6110,6 +6110,146 @@ export type Database = {
           },
         ]
       }
+      tenant_budget_reservations: {
+        Row: {
+          actual_tokens: number | null
+          actual_usd: number | null
+          application_id: string
+          created_at: string
+          limit_usd: number | null
+          organization_id: string
+          period_start: string
+          reserved_tokens: number
+          reserved_usd: number
+          settled_at: string | null
+          status: string
+          task_id: string
+          tenant_binding_id: string
+          token_limit: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          actual_tokens?: number | null
+          actual_usd?: number | null
+          application_id: string
+          created_at?: string
+          limit_usd?: number | null
+          organization_id: string
+          period_start: string
+          reserved_tokens: number
+          reserved_usd: number
+          settled_at?: string | null
+          status?: string
+          task_id: string
+          tenant_binding_id: string
+          token_limit?: number | null
+        }
+        Update: {
+          actual_tokens?: number | null
+          actual_usd?: number | null
+          application_id?: string
+          created_at?: string
+          limit_usd?: number | null
+          organization_id?: string
+          period_start?: string
+          reserved_tokens?: number
+          reserved_usd?: number
+          settled_at?: string | null
+          status?: string
+          task_id?: string
+          tenant_binding_id?: string
+          token_limit?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_budget_reservations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_budget_reservations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_budget_reservations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_budget_reservations_tenant_binding_id_fkey"
+            columns: ["tenant_binding_id"]
+            isOneToOne: false
+            referencedRelation: "application_tenant_bindings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_budgets: {
+        Row: {
+          application_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          monthly_limit_usd: number | null
+          monthly_token_limit: number | null
+          organization_id: string
+          tenant_binding_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          monthly_limit_usd?: number | null
+          monthly_token_limit?: number | null
+          organization_id: string
+          tenant_binding_id: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          monthly_limit_usd?: number | null
+          monthly_token_limit?: number | null
+          organization_id?: string
+          tenant_binding_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_budgets_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_budgets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_budgets_tenant_binding_id_fkey"
+            columns: ["tenant_binding_id"]
+            isOneToOne: true
+            referencedRelation: "application_tenant_bindings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_invitations: {
         Row: {
           accepted_at: string | null
@@ -6943,6 +7083,25 @@ export type Database = {
         Args: { _amount: number; _task: string }
         Returns: boolean
       }
+      reserve_tenant_budget: {
+        Args: {
+          _app: string
+          _binding: string
+          _org: string
+          _task: string
+          _tokens: number
+          _usd: number
+        }
+        Returns: {
+          committed_tokens: number
+          committed_usd: number
+          held_tokens: number
+          held_usd: number
+          limit_usd: number
+          outcome: string
+          token_limit: number
+        }[]
+      }
       revoke_api_key: { Args: { _id: string }; Returns: undefined }
       role_rank: {
         Args: { _r: Database["public"]["Enums"]["member_role"] }
@@ -6981,6 +7140,32 @@ export type Database = {
       }
       stop_shadow_test: { Args: { _id: string }; Returns: undefined }
       submit_run_accept_review: { Args: { _task_id: string }; Returns: Json }
+      tenant_usage_summary: {
+        Args: { _app?: string; _from?: string; _org: string }
+        Returns: {
+          application_id: string
+          application_name: string
+          binding_status: string
+          budget_id: string
+          completed: number
+          cost_usd: number
+          display_name: string
+          failed: number
+          held_tokens: number
+          held_usd: number
+          input_tokens: number
+          month_tokens: number
+          month_usd: number
+          monthly_limit_usd: number
+          monthly_token_limit: number
+          open_holds: number
+          output_tokens: number
+          runs: number
+          tenant_binding_id: string
+          tenant_ref: string
+          total_tokens: number
+        }[]
+      }
       verify_api_key: {
         Args: { _raw: string }
         Returns: {

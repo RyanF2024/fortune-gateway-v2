@@ -38,12 +38,12 @@ async function* sseData(body: ReadableStream<Uint8Array>) {
 
 type Req = { url: string; headers: Record<string, string>; body: unknown };
 
-function buildRequest(type: ByokType, model: string, messages: GatewayMessage[], secret: string): Req {
+function buildRequest(type: ByokType, model: string, messages: GatewayMessage[], secret: string, maxOutputTokens?: number): Req {
   if (type === "OPENAI") {
     return {
       url: "https://api.openai.com/v1/chat/completions",
       headers: { Authorization: `Bearer ${secret}` },
-      body: { model, messages, stream: true, stream_options: { include_usage: true } },
+      body: { model, messages, stream: true, stream_options: { include_usage: true }, ...(maxOutputTokens ? { max_completion_tokens: maxOutputTokens } : {}) },
     };
   }
   const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
@@ -52,7 +52,7 @@ function buildRequest(type: ByokType, model: string, messages: GatewayMessage[],
     return {
       url: "https://api.anthropic.com/v1/messages",
       headers: { "x-api-key": secret, "anthropic-version": "2023-06-01" },
-      body: { model, max_tokens: 4096, stream: true, ...(system ? { system } : {}), messages: turns.map((m) => ({ role: m.role, content: m.content })) },
+      body: { model, max_tokens: maxOutputTokens ? Math.min(4096, maxOutputTokens) : 4096, stream: true, ...(system ? { system } : {}), messages: turns.map((m) => ({ role: m.role, content: m.content })) },
     };
   }
   return {
@@ -61,14 +61,17 @@ function buildRequest(type: ByokType, model: string, messages: GatewayMessage[],
     body: {
       ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
       contents: turns.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+      ...(maxOutputTokens ? { generationConfig: { maxOutputTokens } } : {}),
     },
   };
 }
 
 export async function runByokAdapter(
   type: ByokType, secret: string, model: string, messages: GatewayMessage[], signal: AbortSignal, onDelta?: (t: string) => void,
+  /** Hard provider-side output cap. Omitted = unchanged default behaviour. */
+  maxOutputTokens?: number,
 ): Promise<AdapterResult> {
-  const req = buildRequest(type, model, messages, secret);
+  const req = buildRequest(type, model, messages, secret, maxOutputTokens);
   let res: Response;
   try {
     res = await fetch(req.url, { method: "POST", signal, headers: { "Content-Type": "application/json", ...req.headers }, body: JSON.stringify(req.body) });
