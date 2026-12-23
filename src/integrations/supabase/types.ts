@@ -989,12 +989,15 @@ export type Database = {
       }
       ai_tasks: {
         Row: {
+          actor_ref: string | null
           agent_id: string | null
           api_key_id: string | null
           application_id: string
           completed_at: string | null
           cost_amount: number
           created_at: string
+          delegation_issuer_id: string | null
+          delegation_jti: string | null
           environment: Database["public"]["Enums"]["app_environment"]
           error_code: string | null
           error_message: string | null
@@ -1021,17 +1024,22 @@ export type Database = {
           started_at: string | null
           status: Database["public"]["Enums"]["task_status"]
           task_type: string
+          tenant_binding_id: string | null
+          tenant_ref: string | null
           total_tokens: number
           trace_id: string
         }
         ComputedFields: never
         Insert: {
+          actor_ref?: string | null
           agent_id?: string | null
           api_key_id?: string | null
           application_id: string
           completed_at?: string | null
           cost_amount?: number
           created_at?: string
+          delegation_issuer_id?: string | null
+          delegation_jti?: string | null
           environment: Database["public"]["Enums"]["app_environment"]
           error_code?: string | null
           error_message?: string | null
@@ -1058,16 +1066,21 @@ export type Database = {
           started_at?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           task_type?: string
+          tenant_binding_id?: string | null
+          tenant_ref?: string | null
           total_tokens?: number
           trace_id: string
         }
         Update: {
+          actor_ref?: string | null
           agent_id?: string | null
           api_key_id?: string | null
           application_id?: string
           completed_at?: string | null
           cost_amount?: number
           created_at?: string
+          delegation_issuer_id?: string | null
+          delegation_jti?: string | null
           environment?: Database["public"]["Enums"]["app_environment"]
           error_code?: string | null
           error_message?: string | null
@@ -1094,6 +1107,8 @@ export type Database = {
           started_at?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           task_type?: string
+          tenant_binding_id?: string | null
+          tenant_ref?: string | null
           total_tokens?: number
           trace_id?: string
         }
@@ -1117,6 +1132,13 @@ export type Database = {
             columns: ["application_id"]
             isOneToOne: false
             referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_delegation_issuer_id_fkey"
+            columns: ["delegation_issuer_id"]
+            isOneToOne: false
+            referencedRelation: "delegation_issuers"
             referencedColumns: ["id"]
           },
           {
@@ -1145,6 +1167,13 @@ export type Database = {
             columns: ["selected_provider_id"]
             isOneToOne: false
             referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_tasks_tenant_binding_id_fkey"
+            columns: ["tenant_binding_id"]
+            isOneToOne: false
+            referencedRelation: "application_tenant_bindings"
             referencedColumns: ["id"]
           },
         ]
@@ -3152,6 +3181,146 @@ export type Database = {
         }
         Relationships: []
       }
+      delegation_issuers: {
+        Row: {
+          algorithm: string
+          application_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          issuer: string
+          key_id: string
+          organization_id: string
+          public_key_jwk: NonNullable<Json>
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          algorithm: string
+          application_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          issuer: string
+          key_id: string
+          organization_id: string
+          public_key_jwk: NonNullable<Json>
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          algorithm?: string
+          application_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          issuer?: string
+          key_id?: string
+          organization_id?: string
+          public_key_jwk?: NonNullable<Json>
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delegation_issuers_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delegation_issuers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delegation_token_consumptions: {
+        Row: {
+          actor_ref: string | null
+          application_id: string
+          consumed_at: string
+          delegation_issuer_id: string
+          expires_at: string
+          issuer: string
+          jti: string
+          organization_id: string
+          task_id: string | null
+          tenant_binding_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_ref?: string | null
+          application_id: string
+          consumed_at?: string
+          delegation_issuer_id: string
+          expires_at: string
+          issuer: string
+          jti: string
+          organization_id: string
+          task_id?: string | null
+          tenant_binding_id: string
+        }
+        Update: {
+          actor_ref?: string | null
+          application_id?: string
+          consumed_at?: string
+          delegation_issuer_id?: string
+          expires_at?: string
+          issuer?: string
+          jti?: string
+          organization_id?: string
+          task_id?: string | null
+          tenant_binding_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delegation_token_consumptions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delegation_token_consumptions_delegation_issuer_id_fkey"
+            columns: ["delegation_issuer_id"]
+            isOneToOne: false
+            referencedRelation: "delegation_issuers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delegation_token_consumptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delegation_token_consumptions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delegation_token_consumptions_tenant_binding_id_fkey"
+            columns: ["tenant_binding_id"]
+            isOneToOne: false
+            referencedRelation: "application_tenant_bindings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deployment_events: {
         Row: {
           created_at: string
@@ -4031,28 +4200,41 @@ export type Database = {
       }
       idempotency_keys: {
         Row: {
+          application_id: string | null
           created_at: string
           idempotency_key: string
           organization_id: string
           request_hash: string
           task_id: string
+          tenant_binding_id: string | null
         }
         ComputedFields: never
         Insert: {
+          application_id?: string | null
           created_at?: string
           idempotency_key: string
           organization_id: string
           request_hash: string
           task_id: string
+          tenant_binding_id?: string | null
         }
         Update: {
+          application_id?: string | null
           created_at?: string
           idempotency_key?: string
           organization_id?: string
           request_hash?: string
           task_id?: string
+          tenant_binding_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "idempotency_keys_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "idempotency_keys_organization_id_fkey"
             columns: ["organization_id"]
@@ -4065,6 +4247,13 @@ export type Database = {
             columns: ["task_id"]
             isOneToOne: false
             referencedRelation: "ai_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "idempotency_keys_tenant_binding_id_fkey"
+            columns: ["tenant_binding_id"]
+            isOneToOne: false
+            referencedRelation: "application_tenant_bindings"
             referencedColumns: ["id"]
           },
         ]
@@ -6518,6 +6707,24 @@ export type Database = {
       assure_version_approved: { Args: { _version: string }; Returns: boolean }
       cancel_rollout: { Args: { _id: string }; Returns: undefined }
       choose_plan: { Args: { _org: string; _plan: string }; Returns: undefined }
+      claim_delegated_request: {
+        Args: {
+          _actor_ref: string
+          _app: string
+          _binding: string
+          _expires_at: string
+          _idempotency_key: string
+          _issuer_id: string
+          _jti: string
+          _org: string
+          _request_hash: string
+          _task_id: string
+        }
+        Returns: {
+          outcome: string
+          prior_task_id: string
+        }[]
+      }
       claim_first_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       claim_shadow_slot: { Args: { _id: string }; Returns: boolean }
       close_due_invoices: { Args: { _org?: string }; Returns: number }

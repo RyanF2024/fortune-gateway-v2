@@ -9,6 +9,8 @@ import { authenticate, errorBody, errorResponse, newTraceId, resolveApplication,
 import { cacheKey, readCache, writeCache, DEFAULT_CACHE_TTL, MAX_CACHE_TTL } from "./cache.server";
 import { afterRun, recordUsage } from "./metering.server";
 import { decideTool } from "./tools.server";
+import { resolveDelegation, type DelegationContext } from "./delegation.server";
+import { claimRefusal } from "./delegation-token";
 import { REASONING_EFFORTS, type GatewayToolDef, type ReasoningEffort } from "./gateway-adapter.server";
 import { planFabric, runFabric } from "@/lib/fabric/run.server";
 import { canResumeAfterOutput } from "@/lib/fabric/hybrid-safety";
@@ -121,6 +123,18 @@ export async function runRequest(
   if (!("app" in resolved)) return err(resolved.status, resolved.code, resolved.message);
   const app = resolved.app;
 
+  // Build 13.2 delegated execution: a first-party product application must present a verified delegation
+  // token; the recorded tenant binding it resolves to is the tenant authority for everything below.
+  let delegation: DelegationContext | null = null;
+  try {
+    const d = await resolveDelegation(db, request, app, JSON.parse(bodyText));
+    if (!d.ok) return err(d.status, d.code, d.message);
+    delegation = d.delegation;
+  } catch (e) {
+    console.error("[runtime] delegation check failed", traceId, e instanceof Error ? e.message : e);
+    return err(503, "DELEGATION_UNAVAILABLE", "The delegation token could not be checked right now; nothing was sent.");
+  }
+
   // Resolve agent
   let agent: { id: string; slug: string; status: string; active_version_id: string | null } | null = null;
   let ver: { id: string; version_number: number; system_prompt: string; model_identifier: string | null; reasoning_effort: string | null; cache_enabled: boolean } | null = null;
@@ -153,19 +167,26 @@ export async function runRequest(
   if (ver?.cache_enabled && !parsed.cache) cacheCfg = { ttl: DEFAULT_CACHE_TTL };
     const modelInput = (ver?.system_prompt ? [{ role: "system", content: ver.system_prompt }, ...parsed.input] : parsed.input) as GatewayMessage[];
 
-  // Idempotency
-  const requestHash = await sha256(bodyText);
+  // Idempotency: scoped to (organisation, application, tenant binding, key). Delegated requests hash the
+  // canonical body (the same value the token signed) so key order and whitespace never cause a false conflict.
+  const requestHash = delegation ? delegation.requestHash : await sha256(bodyText);
+  const replayOf = async (priorTaskId: string): Promise<RunOutcome> => {
+    const { data: t } = await db.from("ai_tasks").select("*").eq("id", priorTaskId).single();
+    if (!t || !TERMINAL.includes(t.status)) return err(409, "IDEMPOTENCY_IN_PROGRESS", "A request with this idempotency key is still running.");
+    const [{ data: m }, { data: p }] = await Promise.all([
+      t.selected_model_id ? db.from("models").select("id, name").eq("id", t.selected_model_id).maybeSingle() : Promise.resolve({ data: null }),
+      t.selected_provider_id ? db.from("providers").select("id, name").eq("id", t.selected_provider_id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    return { kind: "replay", body: { ...taskToResponse(t, m, p), idempotent_replay: true }, traceId: t.trace_id };
+  };
   if (parsed.idempotency_key) {
-    const { data: prior } = await db.from("idempotency_keys").select("request_hash, task_id").eq("organization_id", org).eq("idempotency_key", parsed.idempotency_key).maybeSingle();
+    const scoped = db.from("idempotency_keys").select("request_hash, task_id").eq("organization_id", org).eq("application_id", app.id).eq("idempotency_key", parsed.idempotency_key);
+    const { data: prior, error: priorErr } = await (delegation ? scoped.eq("tenant_binding_id", delegation.tenantBindingId) : scoped.is("tenant_binding_id", null)).maybeSingle();
+    if (priorErr) return err(503, "INTERNAL_ERROR", "Could not check the idempotency key; nothing was sent.");
     if (prior) {
       if (prior.request_hash !== requestHash) return err(409, "IDEMPOTENCY_CONFLICT", "This idempotency key was used with a different request body.");
-      const { data: t } = await db.from("ai_tasks").select("*").eq("id", prior.task_id).single();
-      if (!t || !TERMINAL.includes(t.status)) return err(409, "IDEMPOTENCY_IN_PROGRESS", "A request with this idempotency key is still running.");
-      const [{ data: m }, { data: p }] = await Promise.all([
-        t.selected_model_id ? db.from("models").select("id, name").eq("id", t.selected_model_id).maybeSingle() : Promise.resolve({ data: null }),
-        t.selected_provider_id ? db.from("providers").select("id, name").eq("id", t.selected_provider_id).maybeSingle() : Promise.resolve({ data: null }),
-      ]);
-      return { kind: "replay", body: { ...taskToResponse(t, m, p), idempotent_replay: true }, traceId: t.trace_id };
+      // A genuine retry returns the recorded result without spending the delegation token again.
+      return replayOf(prior.task_id);
     }
   }
 
@@ -282,6 +303,7 @@ export async function runRequest(
     organization_id: org, application_id: app.id, agent_id: agent?.id ?? null, api_key_id: key.key_id,
     environment: key.environment as any, input_snapshot: parsed.input as any, requested_model: parsed.model ?? "auto",
     requested_provider: parsed.provider ?? "auto", idempotency_key: parsed.idempotency_key ?? null, trace_id: traceId, request_mode: mode,
+    ...(delegation ? { tenant_binding_id: delegation.tenantBindingId, tenant_ref: delegation.tenantRef, actor_ref: delegation.actorRef, delegation_issuer_id: delegation.issuerId, delegation_jti: delegation.jti } : {}),
     metadata: { ...(parsed.metadata ?? {}), routing_policy: parsed.routing_policy ?? "default", ...(ver ? { agent_version_id: ver.id, agent_version: ver.version_number } : {}), ...(rollout ? { rollout_id: rollout.id, rollout_arm: rollout.arm, rollout_share: rollout.share } : {}) } as any, status: "ROUTING", started_at: new Date().toISOString(),
   }).select("id").single();
   if (taskErr || !task) {
@@ -291,8 +313,24 @@ export async function runRequest(
   const taskId = task.id as string;
   sink("task.created", { id: taskId, trace_id: traceId });
 
-  if (parsed.idempotency_key) {
-    const { error } = await db.from("idempotency_keys").insert({ organization_id: org, idempotency_key: parsed.idempotency_key, request_hash: requestHash, task_id: taskId });
+  if (delegation) {
+    // Atomic in one database transaction: earlier matching request, then single-use token, then reservation.
+    const { data: claim, error: claimErr } = await db.rpc("claim_delegated_request", {
+      _org: org, _app: app.id, _binding: delegation.tenantBindingId, _issuer_id: delegation.issuerId, _jti: delegation.jti,
+      _expires_at: new Date(delegation.expiresAt).toISOString(), _actor_ref: delegation.actorRef,
+      _idempotency_key: (parsed.idempotency_key ?? null) as string, _request_hash: requestHash, _task_id: taskId,
+    });
+    const outcome = claimErr ? null : claim?.[0]?.outcome;
+    if (outcome !== "CLAIMED") {
+      if (claimErr) console.error("[runtime] delegated claim failed", traceId, claimErr.message);
+      const refusal = claimRefusal(outcome);
+      await db.from("ai_tasks").update({ status: "CANCELLED", error_code: refusal?.code ?? "IDEMPOTENT_REPLAY", error_message: refusal?.message ?? "Superseded by an earlier identical request." }).eq("id", taskId);
+      if (outcome === "IDEMPOTENT_REPLAY" && claim?.[0]?.prior_task_id) return replayOf(claim[0].prior_task_id);
+      const r = refusal ?? { status: 409, code: "IDEMPOTENCY_IN_PROGRESS", message: "A request with this idempotency key is still running." };
+      return err(r.status, r.code, r.message, taskId);
+    }
+  } else if (parsed.idempotency_key) {
+    const { error } = await db.from("idempotency_keys").insert({ organization_id: org, application_id: app.id, idempotency_key: parsed.idempotency_key, request_hash: requestHash, task_id: taskId });
     if (error) {
       await db.from("ai_tasks").update({ status: "CANCELLED", error_code: "IDEMPOTENCY_RACE" }).eq("id", taskId);
       return err(409, "IDEMPOTENCY_IN_PROGRESS", "A request with this idempotency key is already running.", taskId);
@@ -315,6 +353,7 @@ export async function runRequest(
   emit("TASK_CREATED", { request_mode: mode });
   emit("AUTHENTICATED", { key_id: key.key_id, environment: key.environment });
   emit("APPLICATION_RESOLVED", { application: app.slug });
+  if (delegation) emit("DELEGATION_VERIFIED", { tenant_binding_id: delegation.tenantBindingId, issuer_id: delegation.issuerId, key_id: delegation.keyId, actor_ref: delegation.actorRef, jti: delegation.jti });
   if (agent) emit("AGENT_RESOLVED", { agent: agent.slug, version: ver?.version_number ?? null, rollout: rollout ? `${rollout.arm} (${rollout.share}%)` : null });
 
   let cutover: CutoverContext | null = null;

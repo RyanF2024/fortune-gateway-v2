@@ -624,6 +624,13 @@
       "when": 1798017268084,
       "tag": "0088_first_party_products_and_tenant_bindings",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798019328339,
+      "tag": "0089_delegated_execution_and_scoped_idempotency",
+      "breakpoints": true
     }
   ]
 }

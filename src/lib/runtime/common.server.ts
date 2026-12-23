@@ -74,7 +74,7 @@ export async function authenticate(request: Request, traceId: string): Promise<{
 
 /** Resolve an application by slug inside the key's organisation, enforcing key scope and environment isolation. */
 export async function resolveApplication(db: Db, key: AuthedKey, slug: string) {
-  const { data: app } = await db.from("applications").select("id, slug, status, environment").eq("organization_id", key.organization_id).eq("slug", slug).maybeSingle();
+  const { data: app } = await db.from("applications").select("id, slug, status, environment, first_party_product_id").eq("organization_id", key.organization_id).eq("slug", slug).maybeSingle();
   if (!app) return { status: 404, code: "APPLICATION_NOT_FOUND", message: `No application '${slug}' in this organisation.` } as const;
   if (key.application_id && key.application_id !== app.id) return { status: 403, code: "KEY_SCOPE_VIOLATION", message: "This API key is scoped to a different application." } as const;
   if (app.environment !== key.environment) return { status: 403, code: "ENVIRONMENT_MISMATCH", message: `Key environment ${key.environment} cannot call a ${app.environment} application.` } as const;

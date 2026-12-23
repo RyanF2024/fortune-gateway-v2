@@ -4,3 +4,4 @@
 - Typed generation requests and canonical responses.
 - Fetch-based server-only client with explicit cancellation/timeout.
 - Structured API errors; no automatic retries or governance mutations.
+- `generate(request, { delegationToken })` sends `X-Gateway-Delegation-Token` for first-party product applications.

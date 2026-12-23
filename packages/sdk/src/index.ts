@@ -24,7 +24,11 @@ export interface GenerateResponse {
   trace_id: string; cache_hit?: boolean; idempotent_replay?: boolean; error?: APIErrorDetail;
 }
 export interface ClientOptions { apiKey: string; baseUrl?: string; fetch?: typeof globalThis.fetch }
-export interface RequestOptions { signal?: AbortSignal; timeoutMs?: number }
+export interface RequestOptions {
+  signal?: AbortSignal; timeoutMs?: number;
+  /** Single-use delegation token for first-party product applications, sent as X-Gateway-Delegation-Token. Sign it on your server; never ship the signing key to a browser. */
+  delegationToken?: string;
+}
 
 export class FortuneGatewayError extends Error {
   readonly name = 'FortuneGatewayError';
@@ -68,7 +72,7 @@ export class FortuneGateway {
     const timer = options.timeoutMs === undefined ? undefined : setTimeout(() => controller.abort(new DOMException('Client timeout; execution may still be running.', 'TimeoutError')), options.timeoutMs);
     try {
       const response = await this.#fetch(new URL('/api/public/v1/ai/generate', this.#base), {
-        method: 'POST', headers: { Authorization: `Bearer ${this.#apiKey}`, 'Content-Type': 'application/json' },
+        method: 'POST', headers: { Authorization: `Bearer ${this.#apiKey}`, 'Content-Type': 'application/json', ...(options.delegationToken ? { 'X-Gateway-Delegation-Token': options.delegationToken } : {}) },
         body: JSON.stringify(request), signal: controller.signal, redirect: 'error',
       });
       let body: unknown;

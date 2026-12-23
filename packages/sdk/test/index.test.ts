@@ -14,6 +14,11 @@ describe('Generate SDK', () => {
     expect(options?.body).toBe(JSON.stringify(request));
     expect(options?.redirect).toBe('error');
   });
+  it('sends a delegation token only in the canonical header', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(result));
+    await new FortuneGateway({ apiKey: 'test-key', fetch: fetcher }).generate(request, { delegationToken: 'a.b.c' });
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual({Authorization:'Bearer test-key','Content-Type':'application/json','X-Gateway-Delegation-Token':'a.b.c'});
+  });
   it('preserves errors, trace, task and Retry-After without retrying', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({id:'task-1',object:'error',error:{code:'RECONCILIATION_REQUIRED',message:'Uncertain',retryable:false},trace_id:'trace-1'},{status:409,headers:{'Retry-After':'60'}}));
     const client = new FortuneGateway({apiKey:'test',fetch:fetcher});

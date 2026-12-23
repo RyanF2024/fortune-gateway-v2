@@ -39,6 +39,10 @@ No automatic client retries. Provider retries still follow server options and go
 
 `FortuneGatewayError` includes `status`, `code`, `traceId`, `taskId`, `retryable` and raw `retryAfter`. Transport and abort failures retain their original error. Malformed envelopes raise `INVALID_RESPONSE`. The SDK never issues permits, approves versions, bypasses policy, or runs tools on behalf of the caller. Streaming and task-read/cancel helpers are not part of this release; use their documented HTTP endpoints directly.
 
+## Delegated requests
+
+First-party product applications act on behalf of a tenant and must pass a single-use token signed on your server with ES256 or EdDSA: `client.generate(request, { delegationToken })`. It is sent as `X-Gateway-Delegation-Token`. The SDK does not sign tokens and never holds your private key; a retry of the same request may reuse the same token together with the same `idempotency_key`.
+
 ## Release
 
 Run package tests, build, and `npm pack --dry-run`; inspect the package list. With an npm account authorised to publish the package name, run `npm publish --access public` from this directory. Use secure npm authentication; never commit tokens. Publish requires a confirmed package name and ownership; check `npm view fortune-gateway-sdk version` afterward. No license grant is assumed; the project owner must choose a license before public distribution if desired.

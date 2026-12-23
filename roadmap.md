@@ -123,7 +123,8 @@
 
 - [x] Build 13.1: first-party product registry and tenant bindings (migration 0088, guards verified live, 9 tests; docs/build13-1-report.md).
 - [ ] Build 13.1 follow-up: exercise binding read/write access as a signed-in non-admin member — waiting on a partner session.
-- [ ] Build 13.2: delegation issuers, asymmetric token verifier, atomic JTI consumption, tenant-scoped idempotency.
+- [x] Build 13.2: delegation issuers, ES256/EdDSA token verifier, atomic single-use tokens, tenant-scoped idempotency (migration 0089, 19 new tests, live end-to-end check; docs/build13-2-report.md).
+- [ ] Build 13.2 follow-up: delegation on tool authorisation/task endpoints; issuer and binding management screen; live non-delegated regression run.
 - [ ] Build 13.3: tenant economics and atomic budget reservations.
 - [ ] Build 13.4: delegated external human approval.
 - [ ] Build 13.5: integration assurance and performance gate.
