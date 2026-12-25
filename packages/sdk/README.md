@@ -46,3 +46,13 @@ First-party product applications act on behalf of a tenant and must pass a singl
 ## Release
 
 Run package tests, build, and `npm pack --dry-run`; inspect the package list. With an npm account authorised to publish the package name, run `npm publish --access public` from this directory. Use secure npm authentication; never commit tokens. Publish requires a confirmed package name and ownership; check `npm view fortune-gateway-sdk version` afterward. No license grant is assumed; the project owner must choose a license before public distribution if desired.
+
+## Supervisor approval of a pending tool call
+
+A tool call that returns `pending_approval` can be decided by a supervisor in your product, without a Gateway admin account:
+
+```ts
+const call = await client.decideApproval(toolExecutionId, { decision: 'approve' }, { delegationToken: assertion });
+```
+
+`assertion` is a single-use token signed on your server by an issuer key that has approval signing enabled. Besides the usual claims it carries `purpose: "tool_approval"`, `approval_id` (the tool call id), `decision` and `action_hash` (returned with the tool call). `sub` is the supervisor and must differ from the person who requested the call. `request_hash` covers this request's body.

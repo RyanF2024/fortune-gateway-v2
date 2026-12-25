@@ -23,6 +23,16 @@ export interface GenerateResponse {
   cost: { amount: number; currency: 'USD' }; latency_ms: number | null;
   trace_id: string; cache_hit?: boolean; idempotent_replay?: boolean; error?: APIErrorDetail;
 }
+export interface ToolExecution {
+  id: string; object: 'tool.execution'; tool: string; risk_class: string;
+  decision: 'allowed' | 'denied' | 'pending_approval' | 'approved' | 'rejected';
+  reason: string | null; allowed: boolean; decided_at: string | null; trace_id: string;
+  /** Fingerprint of the exact recorded action; a supervisor's assertion must carry it. */
+  action_hash: string | null;
+  tenant_ref?: string | null; requested_by?: string | null;
+  decided_via?: 'gateway_admin' | 'delegated'; approver?: string | null; idempotent_replay?: boolean;
+}
+export interface ApprovalDecisionRequest { decision: 'approve' | 'reject'; note?: string }
 export interface ClientOptions { apiKey: string; baseUrl?: string; fetch?: typeof globalThis.fetch }
 export interface RequestOptions {
   signal?: AbortSignal; timeoutMs?: number;
@@ -63,7 +73,7 @@ export class FortuneGateway {
     if (this.#base.protocol !== 'https:' && !(this.#base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(this.#base.hostname))) throw new TypeError('HTTPS is required except for localhost.');
     this.#fetch = options.fetch ?? globalThis.fetch;
   }
-  async generate(request: GenerateRequest, options: RequestOptions = {}): Promise<GenerateResponse> {
+  async #post(path: string, payload: unknown, options: RequestOptions): Promise<{ status: number; body: unknown; envelope: Record<string, unknown> | null; headers: Headers }> {
     if (options.timeoutMs !== undefined && (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0)) throw new TypeError('timeoutMs must be positive.');
     const controller = new AbortController();
     const abort = () => controller.abort(options.signal?.reason);
@@ -71,9 +81,9 @@ export class FortuneGateway {
     else options.signal?.addEventListener('abort', abort, { once: true });
     const timer = options.timeoutMs === undefined ? undefined : setTimeout(() => controller.abort(new DOMException('Client timeout; execution may still be running.', 'TimeoutError')), options.timeoutMs);
     try {
-      const response = await this.#fetch(new URL('/api/public/v1/ai/generate', this.#base), {
+      const response = await this.#fetch(new URL(path, this.#base), {
         method: 'POST', headers: { Authorization: `Bearer ${this.#apiKey}`, 'Content-Type': 'application/json', ...(options.delegationToken ? { 'X-Gateway-Delegation-Token': options.delegationToken } : {}) },
-        body: JSON.stringify(request), signal: controller.signal, redirect: 'error',
+        body: JSON.stringify(payload), signal: controller.signal, redirect: 'error',
       });
       let body: unknown;
       try { body = await response.json(); } catch {
@@ -84,11 +94,29 @@ export class FortuneGateway {
       if (!response.ok) throw new FortuneGatewayError(text(error?.['message']) ?? `Gateway request failed (${response.status}).`, response.status,
         text(error?.['code']) ?? 'HTTP_ERROR', text(envelope?.['trace_id']) ?? response.headers.get('X-Trace-Id'),
         typeof error?.['retryable'] === 'boolean' ? error['retryable'] : undefined, response.headers.get('Retry-After'), text(envelope?.['id']));
-      if (!isResponse(body)) throw new FortuneGatewayError('The gateway returned an invalid response envelope.', response.status, 'INVALID_RESPONSE', response.headers.get('X-Trace-Id'), undefined, null, text(envelope?.['id']));
-      return body;
+      return { status: response.status, body, envelope, headers: response.headers };
     } finally {
       if (timer !== undefined) clearTimeout(timer);
       options.signal?.removeEventListener('abort', abort);
     }
+  }
+  async generate(request: GenerateRequest, options: RequestOptions = {}): Promise<GenerateResponse> {
+    const r = await this.#post('/api/public/v1/ai/generate', request, options);
+    if (!isResponse(r.body)) throw new FortuneGatewayError('The gateway returned an invalid response envelope.', r.status, 'INVALID_RESPONSE', r.headers.get('X-Trace-Id'), undefined, null, text(r.envelope?.['id']));
+    return r.body;
+  }
+  /**
+   * Records a tenant supervisor's decision on a tool call that is waiting for human approval.
+   * The assertion is a single-use token signed on your server with purpose "tool_approval" and the claims
+   * approval_id, decision and action_hash. The Gateway refuses the requester's own decision. Never retried automatically.
+   */
+  async decideApproval(toolExecutionId: string, request: ApprovalDecisionRequest, options: RequestOptions & { delegationToken: string }): Promise<ToolExecution> {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(toolExecutionId)) throw new TypeError('toolExecutionId must be a UUID.');
+    if (!options?.delegationToken?.trim()) throw new TypeError('A signed approval assertion (delegationToken) is required.');
+    const r = await this.#post(`/api/public/v1/approvals/${toolExecutionId}/decision`, request, options);
+    const v = r.envelope;
+    if (!(v && v['object'] === 'tool.execution' && typeof v['id'] === 'string' && typeof v['decision'] === 'string' && typeof v['allowed'] === 'boolean'))
+      throw new FortuneGatewayError('The gateway returned an invalid response envelope.', r.status, 'INVALID_RESPONSE', r.headers.get('X-Trace-Id'), undefined, null, null);
+    return r.body as ToolExecution;
   }
 }

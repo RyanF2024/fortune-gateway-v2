@@ -34,6 +34,12 @@ const RISK: Record<string, string> = {
 const riskTone = (r: string) => (r === "R3" ? "blocked" : r === "R2" ? "attention" : "verified") as "blocked" | "attention" | "verified";
 const decisionTone = (d: string) => (d === "ALLOWED" || d === "APPROVED" ? "verified" : d === "PENDING_APPROVAL" ? "attention" : "blocked") as "verified" | "attention" | "blocked";
 
+type CallParties = { tenant_ref: string | null; actor_ref: string | null; approver_ref: string | null; approval_channel: string | null };
+/** Who asked, on behalf of which tenant. Blank for calls that were not made for a tenant. */
+const requester = (c: CallParties) => (c.tenant_ref ? `${c.actor_ref ?? "not recorded"} · tenant ${c.tenant_ref}` : "—");
+const decider = (c: CallParties) =>
+  c.approval_channel === "DELEGATED" ? `${c.approver_ref ?? "not recorded"} · tenant supervisor` : c.approval_channel === "GATEWAY_ADMIN" ? "Gateway admin" : "—";
+
 const schema = z.object({
   name: z.string().trim().min(2, "Name needs at least 2 characters").max(80),
   slug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-_.]+$/, "Slug: lowercase letters, numbers, - _ ."),
@@ -58,7 +64,7 @@ function ToolsPage() {
   const calls = useQuery({
     queryKey: ["tool-calls", orgId], enabled: !!orgId, refetchInterval: 10000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("tool_executions").select("id, decision, reason, risk_class, created_at, trace_id, tools(slug), agents(slug)")
+      const { data, error } = await supabase.from("tool_executions").select("id, decision, reason, risk_class, created_at, trace_id, tenant_ref, actor_ref, approver_ref, approval_channel, tools(slug), agents(slug)")
         .eq("organization_id", orgId).order("created_at", { ascending: false }).limit(100);
       if (error) throw error; return data ?? [];
     },
@@ -95,11 +101,11 @@ function ToolsPage() {
           {err && <p className="text-sm text-blocked">{err}</p>}
 
           <Panel title={`Waiting for approval (${pending.length})`}>
-            {!pending.length ? <p className="text-sm text-muted-foreground">Nothing waiting. R3 tool calls appear here for an admin to approve or reject.</p> : (
+            {!pending.length ? <p className="text-sm text-muted-foreground">Nothing waiting. R3 tool calls appear here for an admin to approve or reject. Calls made for a tenant can also be decided by that tenant's supervisor.</p> : (
               <DataTable
-                columns={["when", "tool", "agent", "reason", ""]}
+                columns={["when", "tool", "agent", "requested by", "reason", ""]}
                 rows={pending.map((c) => [
-                  new Date(c.created_at).toLocaleString(), c.tools?.slug ?? "—", c.agents?.slug ?? "—", c.reason,
+                  new Date(c.created_at).toLocaleString(), c.tools?.slug ?? "—", c.agents?.slug ?? "—", requester(c), c.reason,
                   isAdmin ? (
                     <div key="a" className="flex gap-2">
                       <button className={btnPrimary} onClick={() => decide(c.id, true)}>Approve</button>
@@ -143,10 +149,10 @@ function ToolsPage() {
           <Panel title="Recent tool calls">
             {!calls.data?.length ? <p className="text-sm text-muted-foreground">No tool calls yet. Send one to POST /v1/tools/execute.</p> : (
               <DataTable
-                columns={["when", "tool", "risk", "agent", "decision", "reason"]}
+                columns={["when", "tool", "risk", "agent", "requested by", "decision", "decided by", "reason"]}
                 rows={calls.data.map((c) => [
-                  new Date(c.created_at).toLocaleString(), c.tools?.slug ?? "—", c.risk_class, c.agents?.slug ?? "—",
-                  <StatusCapsule key="d" tone={decisionTone(c.decision)}>{c.decision}</StatusCapsule>, c.reason,
+                  new Date(c.created_at).toLocaleString(), c.tools?.slug ?? "—", c.risk_class, c.agents?.slug ?? "—", requester(c),
+                  <StatusCapsule key="d" tone={decisionTone(c.decision)}>{c.decision}</StatusCapsule>, decider(c), c.reason,
                 ])}
               />
             )}
