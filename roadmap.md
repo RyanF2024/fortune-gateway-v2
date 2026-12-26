@@ -127,5 +127,6 @@
 - [ ] Build 13.2 follow-up: delegation on tool authorisation/task endpoints; issuer and binding management screen; live non-delegated regression run.
 - [x] Build 13.3: tenant budgets (USD and/or tokens), worst-case reservations under row lock, automatic settlement, per-tenant usage on Economics and GET /v1/economics/tenants (migrations 0090–0091, 10 new tests, live concurrency check; docs/build13-3-report.md).
 - [ ] Build 13.3 follow-up: budgeted runs on policy-bound dispatch (refused today); tenant line on invoices; tenant budget alerts; budget access as a non-admin member; signed-in look at the Tenants panel with real tenants.
-- [ ] Build 13.4: delegated external human approval.
+- [x] Build 13.4: delegated external human approval — signed supervisor assertions on POST /v1/approvals/{id}/decision, separation of duties, single use, frozen recorded action, SDK decideApproval (migration 0092, 20 new tests, live check incl. concurrency; docs/build13-4-report.md).
+- [ ] Build 13.4 follow-up: screen to register issuer keys and switch on approval signing; signed-in check of the admin approval path and the Tools screen columns; waiting-call notification and expiry.
 - [ ] Build 13.5: integration assurance and performance gate.
